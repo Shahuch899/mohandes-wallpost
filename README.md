@@ -1,28 +1,16 @@
-# مهندس والپست
+# React + Vite
 
-سامانه آنلاین مدیریت فروش، نمایندگان، حسابداری و محاسبات وال‌پست.
+This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
 
-## اهداف پروژه
+Currently, two official plugins are available:
 
-- وب‌سایت مرکزی و پنل مدیریت
-- مدیریت محصولات، خریدها، فروش و هزینه‌ها
-- محاسبه سود و گزارش‌های مالی
-- مدیریت نمایندگان و پورسانت
-- ثبت پروژه‌ها و سفارش‌ها
-- محاسبه و برآورد وال‌پست از روی نقشه
-- تولید فاکتور PDF همراه کاتالوگ و آموزش اجرا
-- مدیریت محتوای فنی و تبلیغات
-- دسترسی امن کاربران و ثبت سوابق تغییرات
-- پشتیبان‌گیری و بازیابی اطلاعات
-- امکان اتصال کنترل‌شده به هوش مصنوعی
+- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
+- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
 
-## فناوری‌های برنامه
+## React Compiler
 
-- Python
-- Django
-- PostgreSQL
-- Git و GitHub
+The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
 
-## وضعیت
+## Expanding the Oxlint configuration
 
-پروژه در مرحله راه‌اندازی محیط توسعه است.
+If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
