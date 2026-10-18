@@ -143,9 +143,78 @@ const modules = [
   { number: '04', icon: '✓', title: 'کنترل ضوابط', description: 'بررسی اطلاعات و ضوابط فنی' },
 ]
 
+function AuthScreen({ mode, setMode, form, setForm, message, busy, onSubmit }) {
+  const registerMode = mode === 'register'
+  const fieldStyle = {
+    width: '100%', boxSizing: 'border-box', padding: '12px 13px',
+    border: '1px solid #d9dee7', borderRadius: '10px', fontSize: '15px',
+    background: '#fff', color: '#20242b', outlineOffset: '2px',
+  }
+  const labelStyle = { display: 'grid', gap: '7px', fontWeight: 600, color: '#303846', fontSize: '14px' }
+  const buttonStyle = {
+    width: '100%', border: 0, borderRadius: '10px', padding: '13px 16px',
+    background: '#f2bd27', color: '#171717', fontWeight: 800, fontSize: '15px',
+    cursor: busy ? 'wait' : 'pointer', opacity: busy ? 0.7 : 1,
+  }
+
+  return (
+    <div dir="rtl" style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: '20px', boxSizing: 'border-box', background: '#f3f5f8', fontFamily: 'Tahoma, Arial, sans-serif' }}>
+      <section style={{ width: 'min(440px, 100%)', boxSizing: 'border-box', background: '#fff', border: '1px solid #e1e5eb', borderRadius: '20px', padding: '28px', boxShadow: '0 18px 55px rgba(30,41,59,.09)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '13px', marginBottom: '22px' }}>
+          <div style={{ width: '52px', height: '52px', display: 'grid', placeItems: 'center', borderRadius: '14px', background: '#f2bd27', color: '#171717', fontSize: '28px', fontWeight: 900 }}>و</div>
+          <div>
+            <h1 style={{ margin: 0, fontSize: '22px', color: '#171b22' }}>مهندس وال‌پست</h1>
+            <p style={{ margin: '5px 0 0', color: '#697386', fontSize: '13px' }}>ورود امن به فضای کاری</p>
+          </div>
+        </div>
+        <h2 style={{ margin: '0 0 8px', fontSize: '20px', color: '#20242b' }}>{registerMode ? 'ساخت حساب کاربری' : 'ورود به حساب کاربری'}</h2>
+        <p style={{ margin: '0 0 22px', color: '#5e6878', lineHeight: 1.8, fontSize: '14px' }}>
+          {registerMode ? 'برای استفاده از محیط کاری یک حساب بساز.' : 'ایمیل و رمز عبور حساب خود را وارد کن.'}
+        </p>
+        <form onSubmit={onSubmit} style={{ display: 'grid', gap: '15px' }}>
+          <label style={labelStyle}>
+            ایمیل
+            <input
+              type="email" name="email" value={form.email} onChange={(event) => setForm((old) => ({ ...old, email: event.target.value }))}
+              autoComplete="email" required maxLength={254} style={fieldStyle} placeholder="name@example.com"
+            />
+          </label>
+          <label style={labelStyle}>
+            رمز عبور {registerMode ? '(حداقل ۱۲ نویسه)' : ''}
+            <input
+              type="password" name="password" value={form.password} onChange={(event) => setForm((old) => ({ ...old, password: event.target.value }))}
+              autoComplete={registerMode ? 'new-password' : 'current-password'} required minLength={registerMode ? 12 : 1} maxLength={128}
+              style={fieldStyle} placeholder={registerMode ? 'حداقل ۱۲ نویسه' : 'رمز عبور'}
+            />
+          </label>
+          {message && <p role="status" style={{ margin: 0, padding: '11px 12px', background: '#fff4e5', border: '1px solid #f2d1a3', borderRadius: '9px', color: '#7a4310', fontSize: '13px', lineHeight: 1.8 }}>{message}</p>}
+          <button type="submit" disabled={busy} style={buttonStyle}>{busy ? 'لطفاً صبر کن…' : registerMode ? 'ساخت حساب و ورود' : 'ورود'}</button>
+        </form>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', marginTop: '18px', color: '#596273', fontSize: '14px' }}>
+          <span>{registerMode ? 'قبلاً حساب ساخته‌ای؟' : 'حساب نداری؟'}</span>
+          <button type="button" onClick={() => setMode(registerMode ? 'login' : 'register')} style={{ border: 0, background: 'transparent', padding: '5px', color: '#8a6500', fontWeight: 800, cursor: 'pointer' }}>
+            {registerMode ? 'وارد شو' : 'حساب بساز'}
+          </button>
+        </div>
+        <p style={{ margin: '20px 0 0', paddingTop: '14px', borderTop: '1px solid #eceff3', color: '#737d8e', fontSize: '11px', lineHeight: 1.8 }}>
+          نسخهٔ آزمایشی: تأیید ایمیل و بازیابی رمز عبور هنوز فعال نشده است. فعلاً اطلاعات محرمانه یا پرونده‌های حساس واقعی بارگذاری نکن.
+        </p>
+      </section>
+    </div>
+  )
+}
+
 export default function App() {
+  const authEnabled = import.meta.env.PROD
+  const [authUser, setAuthUser] = useState(null)
+  const [authLoading, setAuthLoading] = useState(authEnabled)
+  const [authMode, setAuthMode] = useState('register')
+  const [authForm, setAuthForm] = useState({ email: '', password: '' })
+  const [authMessage, setAuthMessage] = useState('')
+  const [authBusy, setAuthBusy] = useState(false)
+  const [userStorageReady, setUserStorageReady] = useState(!authEnabled)
   const [selected, setSelected] = useState(null)
-  const [projects, setProjects] = useState(loadProjects)
+  const [projects, setProjects] = useState(() => authEnabled ? [] : loadProjects())
   const [form, setForm] = useState(emptyForm)
   const [files, setFiles] = useState([])
   const [message, setMessage] = useState('')
@@ -153,6 +222,7 @@ export default function App() {
   const [analysisProjectId, setAnalysisProjectId] = useState('')
   const [analysisFileId, setAnalysisFileId] = useState('')
   const [analysisRecords, setAnalysisRecords] = useState(() => {
+    if (authEnabled) return {}
     try {
       return JSON.parse(localStorage.getItem(ANALYSIS_KEY) || '{}')
     } catch {
@@ -172,20 +242,137 @@ export default function App() {
   const activePlanEntities = Array.isArray(activeAnalysisRecord.entities) ? activeAnalysisRecord.entities : []
 
   useEffect(() => {
+    if (!authEnabled) {
+      setAuthLoading(false)
+      return undefined
+    }
+    let cancelled = false
+    fetch('/api/auth/me', { credentials: 'same-origin', cache: 'no-store' })
+      .then(async (response) => {
+        const data = await response.json().catch(() => ({}))
+        if (!cancelled && response.ok && data.ok && data.user) setAuthUser(data.user)
+        if (!cancelled && !response.ok && response.status !== 401) {
+          setAuthMessage(data.message || 'سرویس حساب کاربری پاسخ مناسبی نداد.')
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setAuthMessage('اتصال به سرویس حساب کاربری برقرار نشد. وضعیت انتشار آخرین نسخه را بررسی کن.')
+      })
+      .finally(() => {
+        if (!cancelled) setAuthLoading(false)
+      })
+    return () => { cancelled = true }
+  }, [authEnabled])
+
+  useEffect(() => {
+    if (!authEnabled || authLoading || !authUser?.id) return
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(projects))
+      const userProjectsKey = `${STORAGE_KEY}:user:${authUser.id}`
+      let savedProjects = localStorage.getItem(userProjectsKey)
+      if (savedProjects === null) {
+        const legacyProjects = localStorage.getItem(STORAGE_KEY)
+        if (legacyProjects !== null) {
+          localStorage.setItem(userProjectsKey, legacyProjects)
+          localStorage.removeItem(STORAGE_KEY)
+          savedProjects = legacyProjects
+        }
+      }
+      setProjects(savedProjects ? JSON.parse(savedProjects) : [])
+
+      const userAnalysisKey = `${ANALYSIS_KEY}:user:${authUser.id}`
+      let savedAnalysis = localStorage.getItem(userAnalysisKey)
+      if (savedAnalysis === null) {
+        const legacyAnalysis = localStorage.getItem(ANALYSIS_KEY)
+        if (legacyAnalysis !== null) {
+          localStorage.setItem(userAnalysisKey, legacyAnalysis)
+          localStorage.removeItem(ANALYSIS_KEY)
+          savedAnalysis = legacyAnalysis
+        }
+      }
+      setAnalysisRecords(savedAnalysis ? JSON.parse(savedAnalysis) : {})
+    } catch (error) {
+      console.error('Could not load per-user local data:', error)
+      setProjects([])
+      setAnalysisRecords({})
+      setMessage('اطلاعات محلی قبلی بارگذاری نشد؛ نسخهٔ پشتیبان آن را نگه دار.')
+    } finally {
+      setUserStorageReady(true)
+    }
+  }, [authEnabled, authLoading, authUser?.id])
+
+  useEffect(() => {
+    if (authEnabled && (!authUser?.id || authLoading || !userStorageReady)) return
+    const key = authEnabled ? `${STORAGE_KEY}:user:${authUser.id}` : STORAGE_KEY
+    try {
+      localStorage.setItem(key, JSON.stringify(projects))
     } catch {
       setMessage('ذخیره اطلاعات پروژه ناموفق بود. فضای ذخیره مرورگر را بررسی کنید.')
     }
-  }, [projects])
+  }, [projects, authEnabled, authUser?.id, authLoading, userStorageReady])
 
   useEffect(() => {
+    if (authEnabled && (!authUser?.id || authLoading || !userStorageReady)) return
+    const key = authEnabled ? `${ANALYSIS_KEY}:user:${authUser.id}` : ANALYSIS_KEY
     try {
-      localStorage.setItem(ANALYSIS_KEY, JSON.stringify(analysisRecords))
+      localStorage.setItem(key, JSON.stringify(analysisRecords))
     } catch {
       setMessage('ذخیره اطلاعات بررسی نقشه ناموفق بود. فضای ذخیره مرورگر را بررسی کن.')
     }
-  }, [analysisRecords])
+  }, [analysisRecords, authEnabled, authUser?.id, authLoading, userStorageReady])
+
+  async function submitAuth(event) {
+    event.preventDefault()
+    if (authBusy) return
+    const email = authForm.email.trim().toLowerCase()
+    if (authMode === 'register' && authForm.password.length < 12) {
+      setAuthMessage('رمز عبور باید دست‌کم ۱۲ نویسه باشد.')
+      return
+    }
+    setAuthBusy(true)
+    setAuthMessage('')
+    try {
+      const response = await fetch(`/api/auth/${authMode}`, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password: authForm.password }),
+      })
+      const data = await response.json().catch(() => ({}))
+      if (!response.ok || !data.ok || !data.user) {
+        setAuthMessage(data.message || 'درخواست انجام نشد؛ دوباره امتحان کن.')
+        return
+      }
+      setUserStorageReady(false)
+      setAuthUser(data.user)
+      setAuthForm({ email, password: '' })
+      setAuthMessage('')
+    } catch (error) {
+      console.error('Authentication request failed:', error)
+      setAuthMessage('ارتباط با سرور برقرار نشد. اتصال اینترنت و انتشار Cloudflare را بررسی کن.')
+    } finally {
+      setAuthBusy(false)
+    }
+  }
+
+  async function logout() {
+    try {
+      await fetch('/api/auth/logout', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: '{}',
+      })
+    } catch (error) {
+      console.error('Logout request failed:', error)
+    }
+    setAuthUser(null)
+    setAuthForm({ email: '', password: '' })
+    setAuthMode('login')
+    setAuthMessage('')
+    setProjects([])
+    setAnalysisRecords({})
+    setUserStorageReady(false)
+  }
 
   function updateField(event) {
     setForm({ ...form, [event.target.name]: event.target.value })
@@ -569,6 +756,13 @@ async function openSavedFile(file) {
     setMessage('پرونده ساختاریافته تحلیل دانلود شد.')
   }
 
+  if (authEnabled && authLoading) {
+    return <div dir="rtl" style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', fontFamily: 'Tahoma, Arial, sans-serif', color: '#444' }}>در حال بررسی حساب کاربری…</div>
+  }
+  if (authEnabled && !authUser) {
+    return <AuthScreen mode={authMode} setMode={(mode) => { setAuthMode(mode); setAuthMessage('') }} form={authForm} setForm={setAuthForm} message={authMessage} busy={authBusy} onSubmit={submitAuth} />
+  }
+
   return (
     <div className="app" dir="rtl">
       <aside className="sidebar">
@@ -610,8 +804,9 @@ async function openSavedFile(file) {
           <div className="user-badge">
             <div className="user-avatar">م</div>
             <div>
-              <strong>مهندس وال‌پست</strong>
-              <span>مدیریت پروژه</span>
+              <strong>{authEnabled && authUser ? authUser.email : 'مهندس وال‌پست'}</strong>
+              <span>{authEnabled && authUser ? 'حساب کاربری' : 'مدیریت پروژه'}</span>
+              {authEnabled && authUser && <button type="button" onClick={logout} style={{ marginTop: '5px', border: 0, background: 'transparent', padding: 0, color: '#7b5b00', cursor: 'pointer', fontSize: '12px' }}>خروج از حساب</button>}
             </div>
           </div>
         </header>
@@ -663,6 +858,7 @@ async function openSavedFile(file) {
           <section className="work-panel">
             <h2>ثبت پروژه و بارگذاری نقشه</h2>
             <p>اطلاعات ساختمان را وارد کن و نقشه‌های PDF یا عکس را به پروژه پیوست کن.</p>
+            {authEnabled && <p className="form-message" role="note">حساب کاربری ابری فعال است؛ اما اطلاعات پروژه‌ها و فایل‌های نقشه در این نسخه هنوز در مرورگر همین دستگاه نگهداری می‌شوند و به D1 یا فضای فایل ابری منتقل نشده‌اند.</p>}
 
             <form className="project-form" onSubmit={saveProject}>
               <label>

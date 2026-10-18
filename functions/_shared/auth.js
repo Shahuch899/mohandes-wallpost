@@ -1,0 +1,205 @@
+const COOKIE_NAME = '__Host-mw_session'
+const SESSION_TTL_SECONDS = 7 * 24 * 60 * 60
+const encoder = new TextEncoder()
+
+export function jsonResponse(data, status = 200, extraHeaders = {}) {
+  const headers = new Headers(extraHeaders)
+  headers.set('Content-Type', 'application/json; charset=utf-8')
+  headers.set('Cache-Control', 'no-store')
+  headers.set('X-Content-Type-Options', 'nosniff')
+  return new Response(JSON.stringify(data), { status, headers })
+}
+
+export function hasDatabase(env) {
+  return Boolean(env && env.DB)
+}
+
+export function isSameOrigin(request) {
+  const origin = request.headers.get('Origin')
+  if (!origin) return false
+  try {
+    return new URL(origin).origin === new URL(request.url).origin
+  } catch {
+    return false
+  }
+}
+
+export async function readJsonBody(request, maxBytes = 8192) {
+  const contentType = request.headers.get('Content-Type') || ''
+  if (!contentType.toLowerCase().includes('application/json')) {
+    return { ok: false, message: 'درخواست باید از نوع JSON باشد.' }
+  }
+  const raw = await request.text()
+  if (encoder.encode(raw).byteLength > maxBytes) {
+    return { ok: false, message: 'حجم درخواست بیش از حد مجاز است.' }
+  }
+  try {
+    const data = JSON.parse(raw)
+    if (!data || typeof data !== 'object' || Array.isArray(data)) {
+      return { ok: false, message: 'اطلاعات ارسالی معتبر نیست.' }
+    }
+    return { ok: true, data }
+  } catch {
+    return { ok: false, message: 'ساختار اطلاعات ارسالی معتبر نیست.' }
+  }
+}
+
+function bytesToBase64(bytes) {
+  let binary = ''
+  for (let i = 0; i < bytes.length; i += 1) binary += String.fromCharCode(bytes[i])
+  return btoa(binary)
+}
+
+function base64ToBytes(value) {
+  const binary = atob(value)
+  const bytes = new Uint8Array(binary.length)
+  for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i)
+  return bytes
+}
+
+function bytesToBase64Url(bytes) {
+  return bytesToBase64(bytes).replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_')
+}
+
+export async function sha256Hex(value) {
+  const bytes = await crypto.subtle.digest('SHA-256', encoder.encode(value))
+  return Array.from(new Uint8Array(bytes), (byte) => byte.toString(16).padStart(2, '0')).join('')
+}
+
+async function derivePasswordHash(password, salt) {
+  const key = await crypto.subtle.importKey('raw', encoder.encode(password), 'PBKDF2', false, ['deriveBits'])
+  const bits = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', salt, iterations: 310000, hash: 'SHA-256' },
+    key,
+    256,
+  )
+  return new Uint8Array(bits)
+}
+
+export async function makePasswordHash(password, saltBytes) {
+  const hash = await derivePasswordHash(password, saltBytes)
+  return bytesToBase64(hash)
+}
+
+export async function verifyPassword(password, saltBase64, expectedBase64) {
+  let salt
+  let expected
+  try {
+    salt = base64ToBytes(saltBase64)
+    expected = base64ToBytes(expectedBase64)
+  } catch {
+    return false
+  }
+  const actual = await derivePasswordHash(password, salt)
+  if (actual.length !== expected.length) return false
+  let difference = 0
+  for (let i = 0; i < actual.length; i += 1) difference |= actual[i] ^ expected[i]
+  return difference === 0
+}
+
+async function checkOneRateLimit(db, key, windowSeconds, maxAttempts) {
+  const bucket = await sha256Hex(key)
+  const now = Math.floor(Date.now() / 1000)
+  const existing = await db.prepare(
+    'SELECT window_started_at, attempts, blocked_until FROM auth_rate_limits WHERE bucket = ?1 LIMIT 1',
+  ).bind(bucket).first()
+
+  if (existing && Number(existing.blocked_until || 0) > now) return false
+
+  if (!existing || now - Number(existing.window_started_at) >= windowSeconds) {
+    await db.prepare(
+      `INSERT INTO auth_rate_limits (bucket, window_started_at, attempts, blocked_until)
+       VALUES (?1, ?2, 1, 0)
+       ON CONFLICT(bucket) DO UPDATE SET window_started_at = excluded.window_started_at,
+         attempts = 1, blocked_until = 0`,
+    ).bind(bucket, now).run()
+    return true
+  }
+
+  const attempts = Number(existing.attempts || 0)
+  if (attempts >= maxAttempts) {
+    await db.prepare('UPDATE auth_rate_limits SET blocked_until = ?1 WHERE bucket = ?2')
+      .bind(now + windowSeconds, bucket).run()
+    return false
+  }
+
+  await db.prepare('UPDATE auth_rate_limits SET attempts = attempts + 1 WHERE bucket = ?1')
+    .bind(bucket).run()
+  return true
+}
+
+export async function checkAuthRateLimit(db, request, action, identity = '') {
+  const ip = request.headers.get('CF-Connecting-IP') || 'unknown-ip'
+  if (action === 'register') {
+    const ipAllowed = await checkOneRateLimit(db, `register:ip:${ip}`, 3600, 10)
+    if (!ipAllowed) return false
+    if (identity) return checkOneRateLimit(db, `register:email:${identity}`, 3600, 4)
+    return true
+  }
+  const ipAllowed = await checkOneRateLimit(db, `login:ip:${ip}`, 900, 20)
+  if (!ipAllowed) return false
+  if (identity) return checkOneRateLimit(db, `login:email:${identity}`, 900, 8)
+  return true
+}
+
+function readCookie(request, name) {
+  const cookie = request.headers.get('Cookie') || ''
+  for (const part of cookie.split(';')) {
+    const separator = part.indexOf('=')
+    if (separator < 0) continue
+    if (part.slice(0, separator).trim() === name) return part.slice(separator + 1).trim()
+  }
+  return null
+}
+
+export function sessionCookie(token, maxAge = SESSION_TTL_SECONDS) {
+  return `${COOKIE_NAME}=${token}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${maxAge}`
+}
+
+export async function createSession(db, userId) {
+  const randomBytes = crypto.getRandomValues(new Uint8Array(32))
+  const token = bytesToBase64Url(randomBytes)
+  const tokenHash = await sha256Hex(token)
+  const expiresAt = new Date(Date.now() + SESSION_TTL_SECONDS * 1000).toISOString()
+  const id = crypto.randomUUID()
+  await db.prepare(
+    'INSERT INTO sessions (id, user_id, token_hash, expires_at) VALUES (?1, ?2, ?3, ?4)',
+  ).bind(id, userId, tokenHash, expiresAt).run()
+  return { token, expiresAt }
+}
+
+export async function currentUser(request, env) {
+  if (!hasDatabase(env)) return null
+  const token = readCookie(request, COOKIE_NAME)
+  if (!token) return null
+  const tokenHash = await sha256Hex(token)
+  const row = await env.DB.prepare(
+    `SELECT s.id AS session_id, s.user_id AS id, u.email AS email, u.role AS role
+     FROM sessions s JOIN users u ON u.id = s.user_id
+     WHERE s.token_hash = ?1 AND s.expires_at > ?2 AND u.is_active = 1 LIMIT 1`,
+  ).bind(tokenHash, new Date().toISOString()).first()
+  if (!row) return null
+  await env.DB.prepare('UPDATE sessions SET last_seen_at = CURRENT_TIMESTAMP WHERE id = ?1')
+    .bind(row.session_id).run().catch(() => {})
+  return { id: row.id, email: row.email, role: row.role }
+}
+
+export async function deleteCurrentSession(request, env) {
+  if (!hasDatabase(env)) return
+  const token = readCookie(request, COOKIE_NAME)
+  if (!token) return
+  const tokenHash = await sha256Hex(token)
+  await env.DB.prepare('DELETE FROM sessions WHERE token_hash = ?1').bind(tokenHash).run()
+}
+
+export function clearSessionCookie() {
+  return `${COOKIE_NAME}=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0`
+}
+
+export function normalizeEmail(value) {
+  return String(value || '').trim().toLowerCase()
+}
+
+export function validEmail(email) {
+  return email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+}
