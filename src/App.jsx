@@ -325,8 +325,44 @@ export default function App() {
             } catch (filesError) {
               console.warn('Cloud drawing list is unavailable:', filesError)
             }
-            const localAttachments = localProject?.attachments || []
-            const knownCloudIds = new Set(localAttachments.filter((file) => file.cloud).map((file) => file.id))
+            let localAttachments = localProject?.attachments || []
+            if (localAttachments.length > 0) {
+              const updatedLocalAttachments = []
+              for (const localFile of localAttachments) {
+                if (localFile.cloud || localFile.cloudId) {
+                  updatedLocalAttachments.push(localFile)
+                  continue
+                }
+                try {
+                  const localRecord = await getAttachment(localFile.id)
+                  if (!localRecord?.blob) {
+                    updatedLocalAttachments.push(localFile)
+                    continue
+                  }
+                  const payload = new FormData()
+                  payload.set('projectId', remoteProject.id)
+                  payload.set('file', new File([localRecord.blob], localFile.name, {
+                    type: localFile.type || localRecord.blob.type || 'application/octet-stream',
+                  }))
+                  const uploadResponse = await fetch('/api/files', {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    body: payload,
+                  })
+                  const uploadData = await uploadResponse.json().catch(() => ({}))
+                  updatedLocalAttachments.push(
+                    uploadResponse.ok && uploadData.ok && uploadData.file
+                      ? { ...localFile, cloudId: uploadData.file.id }
+                      : localFile
+                  )
+                } catch (migrationError) {
+                  console.warn('Could not migrate a local drawing to cloud:', migrationError)
+                  updatedLocalAttachments.push(localFile)
+                }
+              }
+              localAttachments = updatedLocalAttachments
+            }
+            const knownCloudIds = new Set(localAttachments.map((file) => file.cloudId).filter(Boolean))
             const attachments = [
               ...localAttachments,
               ...cloudAttachments.filter((file) => !knownCloudIds.has(file.id)),
@@ -582,7 +618,7 @@ export default function App() {
         }
 
         if (projectSavedInCloud && files.length > 0) {
-          const cloudAttachments = []
+          const cloudIdsByLocalId = new Map()
           for (let index = 0; index < files.length; index += 1) {
             const payload = new FormData()
             payload.set('projectId', project.id)
@@ -597,16 +633,17 @@ export default function App() {
               if (!uploadResponse.ok || !uploadData.ok || !uploadData.file) {
                 throw new Error(uploadData.message || 'بارگذاری ابری فایل انجام نشد.')
               }
-              cloudAttachments.push(uploadData.file)
+              cloudIdsByLocalId.set(attachments[index].id, uploadData.file.id)
             } catch (uploadError) {
               console.warn('Cloud drawing upload failed:', uploadError)
-              cloudWarning = cloudWarning || 'فایل‌ها فعلاً فقط در همین مرورگر ذخیره شده‌اند؛ فضای ابری هنوز آماده نیست یا بارگذاری ناموفق بود.'
+              cloudWarning = cloudWarning || 'بعضی فایل‌ها فعلاً فقط در همین مرورگر ذخیره شده‌اند؛ فضای ابری هنوز آماده نیست یا بارگذاری ناموفق بود.'
             }
           }
-          project.attachments = [
-            ...project.attachments,
-            ...cloudAttachments,
-          ]
+          project.attachments = project.attachments.map((file) => (
+            cloudIdsByLocalId.has(file.id)
+              ? { ...file, cloudId: cloudIdsByLocalId.get(file.id) }
+              : file
+          ))
         }
       }
 
@@ -631,7 +668,7 @@ export default function App() {
 
     try {
       if (authEnabled) {
-        for (const file of (project.attachments || []).filter((item) => item.cloud)) {
+        for (const file of (project.attachments || []).filter((item) => item.cloud || item.cloudId)) {
           const fileResponse = await fetch(`/api/files?id=${encodeURIComponent(file.id)}`, {
             method: 'DELETE',
             credentials: 'same-origin',
@@ -661,16 +698,23 @@ export default function App() {
 async function openSavedFile(file) {
   try {
     let blob = null
-    if (file.cloud) {
-      const response = await fetch(`/api/files?id=${encodeURIComponent(file.id)}`, {
-        credentials: 'same-origin',
-        cache: 'no-store',
-      })
-      if (!response.ok) {
-        const data = await response.json().catch(() => ({}))
-        throw new Error(data.message || 'دریافت فایل ابری ناموفق بود.')
+    if (file.cloud || file.cloudId) {
+      try {
+        const cloudId = file.cloudId || file.id
+        const response = await fetch(`/api/files?id=${encodeURIComponent(cloudId)}`, {
+          credentials: 'same-origin',
+          cache: 'no-store',
+        })
+        if (!response.ok) {
+          const data = await response.json().catch(() => ({}))
+          throw new Error(data.message || 'دریافت فایل ابری ناموفق بود.')
+        }
+        blob = await response.blob()
+      } catch (cloudError) {
+        if (file.cloud) throw cloudError
+        const record = await getAttachment(file.id)
+        blob = record?.blob || null
       }
-      blob = await response.blob()
     } else {
       const record = await getAttachment(file.id)
       blob = record?.blob || null
