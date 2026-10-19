@@ -362,7 +362,7 @@ export default function App() {
               }
               localAttachments = updatedLocalAttachments
             }
-            const knownCloudIds = new Set(localAttachments.map((file) => file.cloudId).filter(Boolean))
+            const knownCloudIds = new Set(localAttachments.flatMap((file) => [file.cloud ? file.id : null, file.cloudId]).filter(Boolean))
             const attachments = [
               ...localAttachments,
               ...cloudAttachments.filter((file) => !knownCloudIds.has(file.id)),
@@ -669,7 +669,7 @@ export default function App() {
     try {
       if (authEnabled) {
         for (const file of (project.attachments || []).filter((item) => item.cloud || item.cloudId)) {
-          const fileResponse = await fetch(`/api/files?id=${encodeURIComponent(file.id)}`, {
+          const fileResponse = await fetch(`/api/files?id=${encodeURIComponent(file.cloudId || file.id)}`, {
             method: 'DELETE',
             credentials: 'same-origin',
           })
