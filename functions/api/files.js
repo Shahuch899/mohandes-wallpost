@@ -16,8 +16,8 @@ const ALLOWED_TYPES = new Set([
 
 function safeFilename(value) {
   const name = String(value || 'drawing')
-    .replace(/[\\/\\r\\n\\0]/g, '_')
-    .replace(/[^\\p{L}\\p{N} ._()\\-]/gu, '_')
+    .replace(/[\/\\\r\n\0]/g, '_')
+    .replace(/[^\p{L}\p{N} ._()-]/gu, '_')
     .trim()
     .slice(0, 180)
   return name || 'drawing'
