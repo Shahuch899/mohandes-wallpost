@@ -17,8 +17,9 @@ Do not make the bucket public. Files are delivered only through the authenticate
 - `GET /api/files?id=<file-id>`: stream a private file after checking ownership.
 - `POST /api/files`: multipart fields `projectId` and `file`; maximum 15 MiB, 10 cloud files per project, PDF/JPEG/PNG/WebP signatures checked.
 - `DELETE /api/files?id=<file-id>`: delete a file owned by the signed-in user.
+- `DELETE /api/projects?id=<project-id>`: delete the owned project and its associated private R2 objects/metadata.
 
-The frontend still uses browser IndexedDB for local attachments until the upload/download UI is wired and tested. Existing files are not automatically uploaded by this backend-only step.
+The frontend upload/download flow is wired in the feature branch, but it remains staged until the D1 migration and private R2 binding are configured and the branch is approved for production.
 
 ## Frontend behavior
 
