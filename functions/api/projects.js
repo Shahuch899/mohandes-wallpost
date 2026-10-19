@@ -158,6 +158,29 @@ export async function onRequestDelete({ request, env }) {
   }
 
   try {
+    const project = await env.DB.prepare(
+      'SELECT id FROM projects WHERE id = ?1 AND owner_id = ?2 LIMIT 1'
+    ).bind(id, auth.user.id).first()
+    if (!project) return jsonResponse({ ok: true, deleted: false })
+
+    // Clean up private drawing objects even if a client bypasses the frontend.
+    const filesResult = await env.DB.prepare(
+      'SELECT id, object_key FROM project_files WHERE project_id = ?1 AND owner_id = ?2'
+    ).bind(id, auth.user.id).all()
+    const files = filesResult.results || []
+    if (files.length > 0 && (!env.FILES || typeof env.FILES.delete !== 'function')) {
+      return jsonResponse({ ok: false, message: 'فضای فایل ابری در دسترس نیست؛ پروژه حذف نشد.' }, 503)
+    }
+
+    for (const file of files) {
+      await env.FILES.delete(file.object_key)
+    }
+    if (files.length > 0) {
+      await env.DB.prepare(
+        'DELETE FROM project_files WHERE project_id = ?1 AND owner_id = ?2'
+      ).bind(id, auth.user.id).run()
+    }
+
     const result = await env.DB.prepare(
       'DELETE FROM projects WHERE id = ?1 AND owner_id = ?2'
     ).bind(id, auth.user.id).run()
