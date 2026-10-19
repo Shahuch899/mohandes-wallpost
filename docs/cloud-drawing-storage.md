@@ -19,3 +19,10 @@ Do not make the bucket public. Files are delivered only through the authenticate
 - `DELETE /api/files?id=<file-id>`: delete a file owned by the signed-in user.
 
 The frontend still uses browser IndexedDB for local attachments until the upload/download UI is wired and tested. Existing files are not automatically uploaded by this backend-only step.
+
+## Frontend behavior
+
+- Newly selected files are saved in browser IndexedDB first, then uploaded to R2 after the project record is saved.
+- If cloud upload fails, the local copy is retained and the UI reports that cloud sync was not completed.
+- When a signed-in user opens the project list, local attachments for projects already present in D1 are uploaded when possible. Their local metadata records the cloud file ID so later opens and deletes can use the cloud copy. The local IndexedDB copy is retained as a fallback.
+- Existing local-only projects are first migrated to D1; their attachments can be migrated on a subsequent project-list load after the cloud project exists.
