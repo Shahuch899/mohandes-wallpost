@@ -4,10 +4,11 @@ on:
   push:
     branches:
       - master
-      - ai/project-management-updates
+      - 'ai/**'
   pull_request:
     branches:
       - master
+      - ai/project-management-updates
 
 permissions:
   contents: read
