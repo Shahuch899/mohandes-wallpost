@@ -214,6 +214,7 @@ export default function App() {
   const [authBusy, setAuthBusy] = useState(false)
   const [userStorageReady, setUserStorageReady] = useState(!authEnabled)
   const [selected, setSelected] = useState(null)
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [projects, setProjects] = useState(() => authEnabled ? [] : loadProjects())
   const [form, setForm] = useState(emptyForm)
   const [files, setFiles] = useState([])
@@ -377,6 +378,11 @@ export default function App() {
   function updateField(event) {
     setForm({ ...form, [event.target.name]: event.target.value })
     setMessage('')
+  }
+
+  function navigateTo(section = null) {
+    setSelected(section)
+    setMobileMenuOpen(false)
   }
 
   function selectFiles(event) {
@@ -767,28 +773,40 @@ async function openSavedFile(file) {
     <div className="app" dir="rtl">
       <aside className="sidebar">
         <div className="brand">
-          <div className="brand-logo">و</div>
-          <div>
+          <div className="brand-logo" aria-hidden="true">و</div>
+          <div className="brand-copy">
             <h2>مهندس وال‌پست</h2>
             <span>دستیار هوشمند مهندسی</span>
           </div>
+          <button
+            type="button"
+            className="mobile-menu-toggle"
+            aria-expanded={mobileMenuOpen}
+            aria-controls="primary-navigation"
+            onClick={() => setMobileMenuOpen((open) => !open)}
+          >
+            <span aria-hidden="true">{mobileMenuOpen ? '×' : '☰'}</span>
+            {mobileMenuOpen ? 'بستن منو' : 'منو'}
+          </button>
         </div>
 
-        <div className="menu-label">منوی اصلی</div>
-        <button className={`menu-item ${!selected ? 'active' : ''}`} onClick={() => setSelected(null)}>
-          <span>▦</span> داشبورد
-        </button>
-        <button className="menu-item" onClick={() => setSelected('مدیریت پروژه‌ها')}>
-          <span>▤</span> پروژه‌های من
-        </button>
-        <button className="menu-item" onClick={() => setSelected('تحلیل هوشمند نقشه')}>
-          <span>⌘</span> تحلیل نقشه
-        </button>
-        <button className="menu-item" onClick={() => setSelected('محاسبات وال‌پست')}>
-          <span>⌗</span> محاسبات وال‌پست
-        </button>
+        <nav id="primary-navigation" className={`sidebar-nav ${mobileMenuOpen ? 'is-open' : ''}`} aria-label="منوی اصلی">
+          <div className="menu-label">منوی اصلی</div>
+          <button type="button" className={`menu-item ${!selected ? 'active' : ''}`} aria-current={!selected ? 'page' : undefined} onClick={() => navigateTo(null)}>
+            <span aria-hidden="true">▦</span> داشبورد
+          </button>
+          <button type="button" className={`menu-item ${selected === 'مدیریت پروژه‌ها' ? 'active' : ''}`} aria-current={selected === 'مدیریت پروژه‌ها' ? 'page' : undefined} onClick={() => navigateTo('مدیریت پروژه‌ها')}>
+            <span aria-hidden="true">▤</span> پروژه‌های من
+          </button>
+          <button type="button" className={`menu-item ${selected === 'تحلیل هوشمند نقشه' ? 'active' : ''}`} aria-current={selected === 'تحلیل هوشمند نقشه' ? 'page' : undefined} onClick={() => navigateTo('تحلیل هوشمند نقشه')}>
+            <span aria-hidden="true">⌘</span> تحلیل نقشه
+          </button>
+          <button type="button" className={`menu-item ${selected === 'محاسبات وال‌پست' ? 'active' : ''}`} aria-current={selected === 'محاسبات وال‌پست' ? 'page' : undefined} onClick={() => navigateTo('محاسبات وال‌پست')}>
+            <span aria-hidden="true">⌗</span> محاسبات وال‌پست
+          </button>
+        </nav>
 
-<div className="sidebar-bottom">        
+        <div className="sidebar-bottom">
           <div className="status-dot" />
           نسخه اولیه نرم‌افزار
           <small>در حال توسعه</small>
