@@ -1,0 +1,36 @@
+name: بررسی خودکار سایت
+
+on:
+  push:
+    branches:
+      - master
+      - ai/project-management-updates
+  pull_request:
+    branches:
+      - master
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: بررسی ساخت و کد
+    runs-on: ubuntu-latest
+    steps:
+      - name: دریافت کد
+        uses: actions/checkout@v4
+
+      - name: راه‌اندازی Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: نصب وابستگی‌ها
+        run: npm ci
+
+      - name: بررسی خطاهای کدنویسی
+        run: npm run lint
+
+      - name: ساخت نسخه سایت
+        run: npm run build
