@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 
 const digits = (value) => String(value).replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d))
 const num = (value) => {
@@ -7,6 +7,22 @@ const num = (value) => {
 }
 const money = (value) => Math.round(value || 0).toLocaleString('fa-IR')
 const fa = (value, max = 2) => Number(value || 0).toLocaleString('fa-IR', { maximumFractionDigits: max })
+
+const DB_NAME = 'mohandes-wallpost-files'
+const STORE_NAME = 'attachments'
+
+async function loadDrawingBlob(id) {
+  const db = await new Promise((resolve, reject) => {
+    const request = indexedDB.open(DB_NAME, 1)
+    request.onsuccess = () => resolve(request.result)
+    request.onerror = () => reject(request.error)
+  })
+  return new Promise((resolve, reject) => {
+    const request = db.transaction(STORE_NAME, 'readonly').objectStore(STORE_NAME).get(id)
+    request.onsuccess = () => { db.close(); resolve(request.result?.blob || null) }
+    request.onerror = () => { db.close(); reject(request.error) }
+  })
+}
 
 const defaultItems = [
   { id: 'end', name: 'وادار انتهایی', spec: 'ناودانی U / C مطابق طراحی', unit: 'متر', qty: 0, price: '0' },
@@ -32,10 +48,29 @@ export default function WallpostEstimate({ projects = [], onOpenProjects }) {
   const [items, setItems] = useState(defaultItems)
   const [notes, setNotes] = useState('مقادیر اولیه بوده و پیش از اجرا باید با نقشه و جزئیات اتصال کنترل شوند.')
   const [calculated, setCalculated] = useState(false)
+  const [drawingUrl, setDrawingUrl] = useState('')
+  const [drawingError, setDrawingError] = useState('')
+  const [markers, setMarkers] = useState([])
 
   const project = projects.find((p) => p.id === projectId) || null
   const drawings = project?.attachments || []
   const selectedDrawing = drawings.find((f) => f.id === drawingId) || drawings[0] || null
+
+  useEffect(() => {
+    let objectUrl = ''
+    let cancelled = false
+    setDrawingUrl('')
+    setDrawingError('')
+    setMarkers([])
+    if (!selectedDrawing?.id) return undefined
+    loadDrawingBlob(selectedDrawing.id).then((blob) => {
+      if (cancelled) return
+      if (!blob) { setDrawingError('فایل در حافظه این مرورگر پیدا نشد. همان مرورگری را استفاده کن که نقشه را در آن بارگذاری کردی.'); return }
+      objectUrl = URL.createObjectURL(blob)
+      setDrawingUrl(objectUrl)
+    }).catch(() => { if (!cancelled) setDrawingError('خواندن فایل ناموفق بود؛ دوباره صفحه را باز کن یا فایل را مجدداً بارگذاری کن.') })
+    return () => { cancelled = true; if (objectUrl) URL.revokeObjectURL(objectUrl) }
+  }, [selectedDrawing?.id])
 
   const estimate = useMemo(() => {
     const L = num(wallLength), H = num(wallHeight), S = num(maxSpan)
@@ -93,6 +128,27 @@ export default function WallpostEstimate({ projects = [], onOpenProjects }) {
     <section className="work-panel estimate-panel">
       <h2>محاسبات وال‌پست و صدور فاکتور</h2>
       <p>نقشه پروژه را انتخاب کن، مشخصات دیوار را وارد کن، برآورد مصالح بگیر و قیمت‌ها را برای فاکتور تنظیم کن.</p>
+      {selectedDrawing && (
+        <section className="dimension-tool">
+          <h3>پیش‌نمایش نقشه انتخاب‌شده</h3>
+          <p>برای تصویر، روی محل موردنظر بزن تا نشانگر دستی ثبت شود. این علامت‌گذاری کمکی است و تشخیص خودکار دیوارها یا تأیید مهندسی محسوب نمی‌شود.</p>
+          {drawingError && <p className="form-message" role="status">{drawingError}</p>}
+          {drawingUrl && selectedDrawing.name?.match(/\.(png|jpe?g|webp|gif|bmp)$/i) && (
+            <div className="drawing-markup" onClick={(event) => {
+              const rect = event.currentTarget.getBoundingClientRect()
+              const x = ((event.clientX - rect.left) / rect.width) * 100
+              const y = ((event.clientY - rect.top) / rect.height) * 100
+              setMarkers((current) => [...current, { x, y, id: Date.now() }])
+            }}>
+              <img src={drawingUrl} alt={'نقشه ' + selectedDrawing.name} />
+              {markers.map((marker, index) => <span key={marker.id} className="drawing-marker" style={{ left: marker.x + '%', top: marker.y + '%' }} title={'نشانگر ' + (index + 1)}>{index + 1}</span>)}
+            </div>
+          )}
+          {drawingUrl && selectedDrawing.name?.match(/\.pdf$/i) && <iframe className="drawing-pdf-preview" src={drawingUrl} title={'پیش‌نمایش ' + selectedDrawing.name} />}
+          {drawingUrl && !selectedDrawing.name?.match(/\.(png|jpe?g|webp|gif|bmp|pdf)$/i) && <p>پیش‌نمایش این نوع فایل در صفحه پشتیبانی نشده است؛ از مدیریت پروژه‌ها برای باز کردن فایل استفاده کن.</p>}
+          {markers.length > 0 && <div className="form-actions no-print"><span>نشانگرهای دستی: {markers.length}</span><button type="button" className="secondary-button" onClick={() => setMarkers([])}>پاک‌کردن نشانگرها</button></div>}
+        </section>
+      )}
       <div className="project-form">
         <label>پروژه
           <select value={projectId} onChange={(e) => { setProjectId(e.target.value); setDrawingId(''); setCalculated(false) }}>
