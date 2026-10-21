@@ -1101,3 +1101,25 @@ footer span:first-child {
 .engineering-assistant .assistant-result li {
   line-height: 1.85;
 }
+
+
+.wallpost-rule-note {
+  display: block;
+  margin-top: 5px;
+  padding: 7px 9px;
+  border-right: 3px solid #b98b16;
+  border-radius: 5px;
+  background: #fff9e8;
+  color: #57430b !important;
+}
+
+.wallpost-rule-alert {
+  display: block;
+  margin-top: 5px;
+  padding: 7px 9px;
+  border-right: 3px solid #bd3434;
+  border-radius: 5px;
+  background: #fff0f0;
+  color: #8f2020 !important;
+  font-weight: 700;
+}
