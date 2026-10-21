@@ -1,0 +1,8 @@
+name = "mohandes-wallpost"
+pages_build_output_dir = "./dist"
+compatibility_date = "2026-10-21"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "mohandes-wallpost-db"
+database_id = "a40521cb-886b-4647-badd-59a59f9b4943"
