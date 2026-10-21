@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import './App.css'
 import WallpostCalculator from './WallpostCalculator.jsx'
+import WallpostEstimate from './WallpostEstimate.jsx'
 
 const STORAGE_KEY = 'mohandes-wallpost-projects'
 const DB_NAME = 'mohandes-wallpost-files'
@@ -1291,11 +1292,18 @@ async function openSavedFile(file) {
           </section>
         )}
 
-        {selected && selected !== 'مدیریت پروژه‌ها' && selected !== 'تحلیل هوشمند نقشه' && (
+        {selected === 'محاسبات وال‌پست' && (
+          <>
+            <button className="close-button" onClick={() => setSelected(null)}>بازگشت به داشبورد ×</button>
+            <WallpostEstimate projects={projects} onOpenProjects={() => setSelected('مدیریت پروژه‌ها')} />
+          </>
+        )}
+
+        {selected === 'کنترل ضوابط' && (
           <section className="work-panel">
             <button className="close-button" onClick={() => setSelected(null)}>بازگشت به داشبورد ×</button>
-            <h2>{selected}</h2>
-            <p>این بخش هنوز فعال نشده است. ابتدا زیرساخت پروژه‌ها و نگهداری نقشه‌ها را آماده می‌کنیم.</p>
+            <h2>کنترل ضوابط</h2>
+            <p>این بخش پس از تکمیل برآورد و جانمایی، برای کنترل ضوابط فنی و ثبت موارد نیازمند تأیید مهندس توسعه داده می‌شود.</p>
           </section>
         )}
 
