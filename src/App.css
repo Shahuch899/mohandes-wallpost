@@ -1053,3 +1053,51 @@ footer span:first-child {
   color: #9b2929 !important;
   font-size: 12px !important;
 }
+
+
+.detected-entity {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 12px 13px;
+  margin: 8px 0;
+  border: 1px solid #e5e8ed;
+  border-radius: 10px;
+  background: #fff;
+  cursor: pointer;
+  line-height: 1.7;
+}
+
+.detected-entity:has(input:checked) {
+  border-color: #c79b22;
+  background: #fffaf0;
+}
+
+.detected-entity > input {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  margin-top: 4px;
+  accent-color: #c2920b;
+}
+
+.detected-entity > span {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.detected-entity small {
+  color: #626b78;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.engineering-assistant .assistant-result h4 {
+  margin: 20px 0 10px;
+}
+
+.engineering-assistant .assistant-result p,
+.engineering-assistant .assistant-result li {
+  line-height: 1.85;
+}
