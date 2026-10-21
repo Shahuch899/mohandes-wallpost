@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { evaluateWallpostRules, estimateAssemblyChannels } from './wallpostRules.js'
+import { estimateWallpostHardware } from './wallpostHardware.js'
 
 function toNumber(value) {
   const map = { '۰':'0','۱':'1','۲':'2','۳':'3','۴':'4','۵':'5','۶':'6','۷':'7','۸':'8','۹':'9','٠':'0','١':'1','٢':'2','٣':'3','٤':'4','٥':'5','٦':'6','٧':'7','٨':'8','٩':'9' }
@@ -51,6 +52,10 @@ export default function EngineeringAssistant() {
   const [wallHeight, setWallHeight] = useState('')
   const [wallThickness, setWallThickness] = useState('')
   const [wallType, setWallType] = useState('خارجی')
+  const [slidingPostCount, setSlidingPostCount] = useState('0')
+  const [columnChannelCount, setColumnChannelCount] = useState('0')
+  const [beamChannelCount, setBeamChannelCount] = useState('0')
+  const [fastenerType, setFastenerType] = useState('screwPlug')
   const [result, setResult] = useState('')
   const [fileMessage, setFileMessage] = useState('')
   const [rotation, setRotation] = useState(0)
@@ -60,6 +65,12 @@ export default function EngineeringAssistant() {
   const [analysisMessage, setAnalysisMessage] = useState('')
   const [confirmedEntities, setConfirmedEntities] = useState([])
   const photoUrl = useMemo(() => photo ? URL.createObjectURL(photo) : '', [photo])
+  const hardwareEstimate = useMemo(() => estimateWallpostHardware({
+    slidingPostCount: toNumber(slidingPostCount),
+    columnChannelCount: toNumber(columnChannelCount),
+    beamChannelCount: toNumber(beamChannelCount),
+    fastenerType,
+  }), [slidingPostCount, columnChannelCount, beamChannelCount, fastenerType])
 
   useEffect(() => () => { if (photoUrl) URL.revokeObjectURL(photoUrl) }, [photoUrl])
 
@@ -155,6 +166,11 @@ export default function EngineeringAssistant() {
     if (!(Number.isFinite(height) && height > 0)) lines.push('نیاز به تکمیل: ارتفاع دیوار را با واحد متر وارد و با نقشه کنترل کن.')
     if (!(Number.isFinite(thickness) && thickness > 0)) lines.push('نیاز به تکمیل: ضخامت دیوار را با واحد سانتی‌متر وارد و با مشخصات مصالح تطبیق بده.')
     lines.push('', 'اطلاعات و توضیحات ثبت‌شده:', description.trim() || 'توضیحی وارد نشده است.')
+    lines.push('', 'فهرست اولیه مصالح و اتصالات (بر اساس تعدادهای واردشده):')
+    hardwareEstimate.items.filter((item) => item.quantity > 0).forEach((item) => {
+      lines.push(`- ${item.name}: ${item.quantity} ${item.unit}`)
+    })
+    lines.push(...hardwareEstimate.warnings.map((warning) => 'هشدار فهرست مصالح: ' + warning))
     if (analysis) {
       lines.push('', 'خلاصه تحلیل هوش مصنوعی:', analysis.summary || 'خلاصه ثبت نشده است.')
       lines.push('نوع نقشه: ' + (analysis.drawingType || 'نامشخص'))
@@ -395,6 +411,35 @@ export default function EngineeringAssistant() {
           <button className="secondary-button" type="button" onClick={() => { setPhoto(null); setDescription(''); setWallLength(''); setSpacing(''); setWallHeight(''); setWallThickness(''); setResult(''); setAnalysis(null); setAnalysisMessage(''); setConfirmedEntities([]); setFileMessage(''); setRotation(0); setZoom(1) }}>پاک کردن فرم</button>
         </div>
       </form>
+
+      <section className="scan-card" aria-labelledby="hardware-estimate-title">
+        <h3 id="hardware-estimate-title">۴. فهرست اولیه قطعات و اتصالات</h3>
+        <p>تعدادها را پس از بررسی نقشه وارد کن. این بخش هنوز تعداد وادارها و ناودانی‌ها را به‌طور خودکار از هندسه نقشه استخراج نمی‌کند.</p>
+        <div className="project-form">
+          <label>تعداد وادارهای انتهایی/کشویی
+            <input inputMode="numeric" value={slidingPostCount} onChange={(event) => setSlidingPostCount(event.target.value)} />
+          </label>
+          <label>ناودانی ۳۰ سانتی‌متری کنار ستون (عدد)
+            <input inputMode="numeric" value={columnChannelCount} onChange={(event) => setColumnChannelCount(event.target.value)} />
+          </label>
+          <label>ناودانی ۲۰ سانتی‌متری زیر تیر (عدد)
+            <input inputMode="numeric" value={beamChannelCount} onChange={(event) => setBeamChannelCount(event.target.value)} />
+          </label>
+          <label>روش اتصال ناودانی
+            <select value={fastenerType} onChange={(event) => setFastenerType(event.target.value)}>
+              <option value="screwPlug">پیچ ۱۰×۸۰ و رول‌پلاک</option>
+              <option value="anchorBolt">انکربولت ۱۰×۸۰</option>
+            </select>
+          </label>
+        </div>
+        <h4>خروجی برآورد قطعات</h4>
+        <ul className="hardware-estimate-list">
+          {hardwareEstimate.items.filter((item) => item.quantity > 0).map((item) => (
+            <li key={item.key}><strong>{item.quantity} {item.unit}</strong> — {item.name}</li>
+          ))}
+        </ul>
+        <ul>{hardwareEstimate.warnings.map((warning, index) => <li key={index}>{warning}</li>)}</ul>
+      </section>
 
       {result && <div className="assistant-result" aria-live="polite"><h3>گزارش قابل دانلود</h3><pre>{result}</pre><button className="primary-button" type="button" onClick={downloadReport}>دانلود گزارش</button></div>}
       <p className="form-message" role="note">توجه فنی: تشخیص خودکار به‌صورت اولیه انجام می‌شود و ممکن است خطوط یا نوشته‌ها را اشتباه بخواند. طول‌هایی که از اندازه‌گذاری قابل‌خواندن قابل اثبات نباشند عمداً نامشخص می‌مانند. پیش از هر محاسبه یا تصمیم اجرایی، نتیجه باید با نقشهٔ معماری و سازه توسط مهندس مسئول کنترل شود.</p>
