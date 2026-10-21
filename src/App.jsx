@@ -215,7 +215,7 @@ export default function App() {
   const authEnabled = import.meta.env.PROD
   const [authUser, setAuthUser] = useState(null)
   const [authLoading, setAuthLoading] = useState(authEnabled)
-  const [authMode, setAuthMode] = useState(() => new URLSearchParams(window.location.search).has('resetToken') ? 'reset' : 'register')
+  const [authMode, setAuthMode] = useState(() => new URLSearchParams(window.location.search).has('resetToken') ? 'reset' : 'login')
   const [resetToken] = useState(() => new URLSearchParams(window.location.search).get('resetToken') || '')
   const [authForm, setAuthForm] = useState({ email: '', password: '' })
   const [authMessage, setAuthMessage] = useState('')
