@@ -484,6 +484,7 @@ export default function App() {
           return
         }
         window.history.replaceState({}, '', window.location.pathname)
+        setAuthUser(null)
         setAuthForm({ email, password: '' })
         setAuthMode('login')
         setAuthMessage(data.message || 'رمز عبور تغییر کرد. حالا با رمز جدید وارد شو.')
@@ -1021,7 +1022,7 @@ async function openSavedFile(file) {
   if (authEnabled && authLoading) {
     return <div dir="rtl" style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', fontFamily: 'Tahoma, Arial, sans-serif', color: '#444' }}>در حال بررسی حساب کاربری…</div>
   }
-  if (authEnabled && !authUser) {
+  if (authEnabled && (!authUser || authMode === 'reset')) {
     return <AuthScreen mode={authMode} setMode={(mode) => { setAuthMode(mode); setAuthMessage('') }} form={authForm} setForm={setAuthForm} message={authMessage} busy={authBusy} onSubmit={submitAuth} />
   }
 
