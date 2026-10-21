@@ -6,6 +6,7 @@ on:
       - master
       - fix/password-recovery-minimal
       - feature/plan-camera-engineering-assistant
+      - feature/combined-auth-engineering
   pull_request:
     branches:
       - master
@@ -26,6 +27,8 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci
+      - name: Run wallpost calculation tests
+        run: npm test
       - name: Build production website
         run: npm run build
       - name: Check code quality
