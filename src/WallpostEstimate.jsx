@@ -51,6 +51,7 @@ export default function WallpostEstimate({ projects = [], onOpenProjects }) {
   const [drawingUrl, setDrawingUrl] = useState('')
   const [drawingError, setDrawingError] = useState('')
   const [markers, setMarkers] = useState([])
+  const [markersReady, setMarkersReady] = useState(false)
   const [markerType, setMarkerType] = useState('وادار میانی')
 
   const project = projects.find((p) => p.id === projectId) || null
@@ -63,7 +64,15 @@ export default function WallpostEstimate({ projects = [], onOpenProjects }) {
     setDrawingUrl('')
     setDrawingError('')
     setMarkers([])
+    setMarkersReady(false)
     if (!selectedDrawing?.id) return undefined
+    try {
+      const saved = JSON.parse(localStorage.getItem('mohandes-wallpost-plan-markers') || '{}')
+      setMarkers(Array.isArray(saved[selectedDrawing.id]) ? saved[selectedDrawing.id] : [])
+    } catch {
+      setMarkers([])
+    }
+    setMarkersReady(true)
     loadDrawingBlob(selectedDrawing.id).then((blob) => {
       if (cancelled) return
       if (!blob) { setDrawingError('فایل در حافظه این مرورگر پیدا نشد. همان مرورگری را استفاده کن که نقشه را در آن بارگذاری کردی.'); return }
@@ -72,6 +81,17 @@ export default function WallpostEstimate({ projects = [], onOpenProjects }) {
     }).catch(() => { if (!cancelled) setDrawingError('خواندن فایل ناموفق بود؛ دوباره صفحه را باز کن یا فایل را مجدداً بارگذاری کن.') })
     return () => { cancelled = true; if (objectUrl) URL.revokeObjectURL(objectUrl) }
   }, [selectedDrawing?.id])
+
+  useEffect(() => {
+    if (!selectedDrawing?.id || !markersReady) return
+    try {
+      const saved = JSON.parse(localStorage.getItem('mohandes-wallpost-plan-markers') || '{}')
+      saved[selectedDrawing.id] = markers
+      localStorage.setItem('mohandes-wallpost-plan-markers', JSON.stringify(saved))
+    } catch {
+      setDrawingError('ذخیره نشانگرها در این مرورگر انجام نشد؛ فضای ذخیره‌سازی را بررسی کن.')
+    }
+  }, [markers, markersReady, selectedDrawing?.id])
 
   const estimate = useMemo(() => {
     const L = num(wallLength), H = num(wallHeight), S = num(maxSpan)
@@ -147,7 +167,7 @@ export default function WallpostEstimate({ projects = [], onOpenProjects }) {
               setMarkers((current) => [...current, { x, y, id: Date.now(), type: markerType }])
             }}>
               <img src={drawingUrl} alt={'نقشه ' + selectedDrawing.name} />
-              {markers.map((marker, index) => <span key={marker.id} className="drawing-marker" style={{ left: marker.x + '%', top: marker.y + '%' }} title={marker.type + ' - نشانگر ' + (index + 1)}>{index + 1}</span>)}
+              {markers.map((marker, index) => <button type="button" key={marker.id} className="drawing-marker" style={{ left: marker.x + '%', top: marker.y + '%' }} title={marker.type + ' - برای حذف کلیک کن'} aria-label={'حذف نشانگر ' + (index + 1)} onClick={(event) => { event.stopPropagation(); setMarkers((current) => current.filter((item) => item.id !== marker.id)) }}>{index + 1}</button>)}
             </div>
           )}
           {drawingUrl && selectedDrawing.name?.match(/\.pdf$/i) && <iframe className="drawing-pdf-preview" src={drawingUrl} title={'پیش‌نمایش ' + selectedDrawing.name} />}
