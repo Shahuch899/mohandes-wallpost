@@ -29,10 +29,13 @@ export async function onRequestPost({ request, env }) {
     const user = await env.DB.prepare('SELECT id, email FROM users WHERE email = ?1 AND is_active = 1 LIMIT 1').bind(email).first()
     const publicMessage = 'اگر این ایمیل در سایت حساب داشته باشد، لینک بازیابی ارسال می‌شود. صندوق ورودی و پوشهٔ هرزنامه را بررسی کن.'
     if (!user) return jsonResponse({ ok: true, message: publicMessage })
-    if (!env.RESEND_API_KEY || !env.MAIL_FROM) {
+    if (!env.RESEND_API_KEY) {
       console.error('Password recovery email is not configured.')
-      return jsonResponse({ ok: false, message: 'ارسال ایمیل بازیابی هنوز تنظیم نشده است. باید تنظیمات ایمیل سایت کامل شود.' }, 503)
+      return jsonResponse({ ok: false, message: 'ارسال ایمیل بازیابی هنوز تنظیم نشده است. باید کلید سرویس ایمیل اضافه شود.' }, 503)
     }
+    // Resend's shared testing sender works without a custom domain, but only for the Resend account owner's email.
+    // Production deployments serving other users must set MAIL_FROM to an address on a verified domain.
+    const mailFrom = env.MAIL_FROM || 'Mohandes Wallpost <onboarding@resend.dev>'
 
     const random = crypto.getRandomValues(new Uint8Array(32))
     const token = tokenFromBytes(random)
@@ -47,7 +50,7 @@ export async function onRequestPost({ request, env }) {
       method: 'POST',
       headers: { Authorization: 'Bearer ' + env.RESEND_API_KEY, 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        from: env.MAIL_FROM,
+        from: mailFrom,
         to: [user.email],
         subject: 'بازیابی رمز عبور مهندس وال‌پست',
         html: '<div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;line-height:2;color:#20242b"><h2>بازیابی رمز عبور</h2><p>برای انتخاب رمز جدید روی دکمهٔ زیر بزن. این لینک فقط ۳۰ دقیقه اعتبار دارد و یک‌بار قابل استفاده است.</p><p><a href="' + resetUrl.href + '" style="display:inline-block;background:#f2bd27;color:#171717;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:bold">انتخاب رمز جدید</a></p><p>اگر این درخواست را نداده‌ای، این ایمیل را نادیده بگیر.</p></div>',
