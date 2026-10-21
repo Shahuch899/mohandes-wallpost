@@ -926,6 +926,16 @@ async function openSavedFile(file) {
                     multiple
                     onChange={selectFiles}
                   />
+                  <label className="camera-upload-button">
+                    <span aria-hidden="true">📷</span>
+                    عکس گرفتن مستقیم از نقشه با دوربین گوشی
+                    <input
+                      type="file"
+                      accept="image/*"
+                      capture="environment"
+                      onChange={selectFiles}
+                    />
+                  </label>
                 </div>
 
                 {files.length > 0 && (
