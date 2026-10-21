@@ -5,7 +5,7 @@ on:
     branches:
       - master
       - fix/password-recovery-minimal
-      - feat/plan-capture-assistant
+      - feature/plan-camera-engineering-assistant
   pull_request:
     branches:
       - master
