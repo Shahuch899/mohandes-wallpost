@@ -1013,3 +1013,23 @@ footer span:first-child {
 .scan-preview .form-actions > span {
   flex: 1 1 100%;
 }
+
+.camera-upload-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: #fff;
+  color: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.camera-upload-button input {
+  width: min(100%, 240px);
+  font-size: 11px;
+}
