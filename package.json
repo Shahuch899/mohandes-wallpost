@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "oxlint",
+    "test": "node --test src/wallpostRules.test.js src/wallpostHardware.test.js src/wallpostGeometry.test.js src/wallpostTakeoff.test.js",
     "preview": "vite preview"
   },
   "dependencies": {

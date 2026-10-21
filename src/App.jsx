@@ -1,6 +1,8 @@
 
 import { useEffect, useState } from 'react'
 import './App.css'
+import EngineeringAssistant from './EngineeringAssistant.jsx'
+import RegulationsChecklist from './RegulationsChecklist.jsx'
 
 const STORAGE_KEY = 'mohandes-wallpost-projects'
 const DB_NAME = 'mohandes-wallpost-files'
@@ -75,7 +77,7 @@ async function getAttachment(id) {
   })
 }
 
-async function deleteProjectAttachments(projectId) {
+async function deleteProjectAttachments(projectId, ownerId = null) {
   const db = await openFileDatabase()
 
   return new Promise((resolve, reject) => {
@@ -88,7 +90,8 @@ async function deleteProjectAttachments(projectId) {
     request.onsuccess = () => {
       const cursor = request.result
       if (cursor) {
-        cursor.delete()
+        const recordOwner = cursor.value?.ownerId
+        if (!ownerId || !recordOwner || recordOwner === ownerId) cursor.delete()
         cursor.continue()
       }
     }
@@ -145,6 +148,9 @@ const modules = [
 
 function AuthScreen({ mode, setMode, form, setForm, message, busy, onSubmit }) {
   const registerMode = mode === 'register'
+  const loginMode = mode === 'login'
+  const forgotMode = mode === 'forgot'
+  const resetMode = mode === 'reset'
   const fieldStyle = {
     width: '100%', boxSizing: 'border-box', padding: '12px 13px',
     border: '1px solid #d9dee7', borderRadius: '10px', fontSize: '15px',
@@ -167,37 +173,41 @@ function AuthScreen({ mode, setMode, form, setForm, message, busy, onSubmit }) {
             <p style={{ margin: '5px 0 0', color: '#697386', fontSize: '13px' }}>ورود امن به فضای کاری</p>
           </div>
         </div>
-        <h2 style={{ margin: '0 0 8px', fontSize: '20px', color: '#20242b' }}>{registerMode ? 'ساخت حساب کاربری' : 'ورود به حساب کاربری'}</h2>
+        <h2 style={{ margin: '0 0 8px', fontSize: '20px', color: '#20242b' }}>{registerMode ? 'ساخت حساب کاربری' : forgotMode ? 'بازیابی رمز عبور' : resetMode ? 'انتخاب رمز جدید' : 'ورود به حساب کاربری'}</h2>
         <p style={{ margin: '0 0 22px', color: '#5e6878', lineHeight: 1.8, fontSize: '14px' }}>
-          {registerMode ? 'برای استفاده از محیط کاری یک حساب بساز.' : 'ایمیل و رمز عبور حساب خود را وارد کن.'}
+          {registerMode ? 'برای استفاده از محیط کاری یک حساب بساز.' : forgotMode ? 'ایمیل حساب قبلی‌ات را وارد کن تا لینک بازیابی برایت ارسال شود.' : resetMode ? 'یک رمز جدید و قوی انتخاب کن؛ لینک بازیابی فقط ۳۰ دقیقه اعتبار دارد.' : 'ایمیل و رمز عبور حساب خود را وارد کن.'}
         </p>
         <form onSubmit={onSubmit} style={{ display: 'grid', gap: '15px' }}>
-          <label style={labelStyle}>
+          {!resetMode && <label style={labelStyle}>
             ایمیل
             <input
               type="email" name="email" value={form.email} onChange={(event) => setForm((old) => ({ ...old, email: event.target.value }))}
               autoComplete="email" required maxLength={254} style={fieldStyle} placeholder="name@example.com"
             />
-          </label>
-          <label style={labelStyle}>
-            رمز عبور {registerMode ? '(حداقل ۱۲ نویسه)' : ''}
+          </label>}
+          {!forgotMode && <label style={labelStyle}>
+            {resetMode ? 'رمز عبور جدید (حداقل ۱۲ نویسه)' : `رمز عبور ${registerMode ? '(حداقل ۱۲ نویسه)' : ''}`}
             <input
               type="password" name="password" value={form.password} onChange={(event) => setForm((old) => ({ ...old, password: event.target.value }))}
-              autoComplete={registerMode ? 'new-password' : 'current-password'} required minLength={registerMode ? 12 : 1} maxLength={128}
-              style={fieldStyle} placeholder={registerMode ? 'حداقل ۱۲ نویسه' : 'رمز عبور'}
+              autoComplete={registerMode || resetMode ? 'new-password' : 'current-password'} required minLength={registerMode || resetMode ? 12 : 1} maxLength={128}
+              style={fieldStyle} placeholder={registerMode || resetMode ? 'حداقل ۱۲ نویسه' : 'رمز عبور'}
             />
-          </label>
+          </label>}
           {message && <p role="status" style={{ margin: 0, padding: '11px 12px', background: '#fff4e5', border: '1px solid #f2d1a3', borderRadius: '9px', color: '#7a4310', fontSize: '13px', lineHeight: 1.8 }}>{message}</p>}
-          <button type="submit" disabled={busy} style={buttonStyle}>{busy ? 'لطفاً صبر کن…' : registerMode ? 'ساخت حساب و ورود' : 'ورود'}</button>
+          <button type="submit" disabled={busy} style={buttonStyle}>{busy ? 'لطفاً صبر کن…' : registerMode ? 'ساخت حساب و ورود' : forgotMode ? 'ارسال لینک بازیابی' : resetMode ? 'ثبت رمز جدید' : 'ورود'}</button>
+          {loginMode && <button type="button" onClick={() => setMode('forgot')} style={{ border: 0, background: 'transparent', padding: '7px', color: '#8a6500', fontWeight: 700, cursor: 'pointer' }}>رمز عبور را فراموش کرده‌ام</button>}
         </form>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', marginTop: '18px', color: '#596273', fontSize: '14px' }}>
+        {(registerMode || loginMode) && <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', marginTop: '18px', color: '#596273', fontSize: '14px' }}>
           <span>{registerMode ? 'قبلاً حساب ساخته‌ای؟' : 'حساب نداری؟'}</span>
           <button type="button" onClick={() => setMode(registerMode ? 'login' : 'register')} style={{ border: 0, background: 'transparent', padding: '5px', color: '#8a6500', fontWeight: 800, cursor: 'pointer' }}>
             {registerMode ? 'وارد شو' : 'حساب بساز'}
           </button>
-        </div>
+        </div>}
+        {(forgotMode || resetMode) && <div style={{ display: 'flex', justifyContent: 'center', marginTop: '18px' }}>
+          <button type="button" onClick={() => setMode('login')} style={{ border: 0, background: 'transparent', padding: '5px', color: '#8a6500', fontWeight: 800, cursor: 'pointer' }}>بازگشت به ورود</button>
+        </div>}
         <p style={{ margin: '20px 0 0', paddingTop: '14px', borderTop: '1px solid #eceff3', color: '#737d8e', fontSize: '11px', lineHeight: 1.8 }}>
-          نسخهٔ آزمایشی: تأیید ایمیل و بازیابی رمز عبور هنوز فعال نشده است. فعلاً اطلاعات محرمانه یا پرونده‌های حساس واقعی بارگذاری نکن.
+          لینک بازیابی پس از ۳۰ دقیقه منقضی می‌شود. برای امنیت حساب، رمز جدید باید دست‌کم ۱۲ نویسه داشته باشد.
         </p>
       </section>
     </div>
@@ -208,7 +218,8 @@ export default function App() {
   const authEnabled = import.meta.env.PROD
   const [authUser, setAuthUser] = useState(null)
   const [authLoading, setAuthLoading] = useState(authEnabled)
-  const [authMode, setAuthMode] = useState('register')
+  const [authMode, setAuthMode] = useState(() => new URLSearchParams(window.location.search).has('resetToken') ? 'reset' : 'login')
+  const [resetToken] = useState(() => new URLSearchParams(window.location.search).get('resetToken') || '')
   const [authForm, setAuthForm] = useState({ email: '', password: '' })
   const [authMessage, setAuthMessage] = useState('')
   const [authBusy, setAuthBusy] = useState(false)
@@ -325,16 +336,43 @@ export default function App() {
     event.preventDefault()
     if (authBusy) return
     const email = authForm.email.trim().toLowerCase()
-    if (authMode === 'register' && authForm.password.length < 12) {
+    if ((authMode === 'register' || authMode === 'reset') && authForm.password.length < 12) {
       setAuthMessage('رمز عبور باید دست‌کم ۱۲ نویسه باشد.')
       return
     }
     setAuthBusy(true)
     setAuthMessage('')
     try {
+      if (authMode === 'forgot') {
+        const response = await fetch('/api/auth/password-reset/request', {
+          method: 'POST', credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email }),
+        })
+        const data = await response.json().catch(() => ({}))
+        setAuthMessage(data.message || (response.ok ? 'اگر ایمیل ثبت شده باشد، لینک بازیابی ارسال می‌شود.' : 'درخواست انجام نشد؛ دوباره تلاش کن.'))
+        return
+      }
+      if (authMode === 'reset') {
+        const response = await fetch('/api/auth/password-reset/confirm', {
+          method: 'POST', credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ token: resetToken, password: authForm.password }),
+        })
+        const data = await response.json().catch(() => ({}))
+        if (!response.ok || !data.ok) {
+          setAuthMessage(data.message || 'تغییر رمز انجام نشد؛ لینک را دوباره بررسی کن.')
+          return
+        }
+        window.history.replaceState({}, '', window.location.pathname)
+        setAuthUser(null)
+        setAuthForm({ email, password: '' })
+        setAuthMode('login')
+        setAuthMessage(data.message || 'رمز عبور تغییر کرد. حالا با رمز جدید وارد شو.')
+        return
+      }
       const response = await fetch(`/api/auth/${authMode}`, {
-        method: 'POST',
-        credentials: 'same-origin',
+        method: 'POST', credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password: authForm.password }),
       })
@@ -354,7 +392,6 @@ export default function App() {
       setAuthBusy(false)
     }
   }
-
   async function logout() {
     try {
       await fetch('/api/auth/logout', {
@@ -467,6 +504,7 @@ export default function App() {
         await saveAttachment({
           id: attachments[i].id,
           projectId,
+          ownerId: authUser?.id || null,
           name: files[i].name,
           type: files[i].type,
           blob: files[i],
@@ -491,7 +529,7 @@ export default function App() {
     if (!window.confirm(`پروژه «${project.name}» و فایل‌های پیوست آن حذف شوند؟`)) return
 
     try {
-      await deleteProjectAttachments(project.id)
+      await deleteProjectAttachments(project.id, authUser?.id || null)
       setProjects((current) => current.filter((item) => item.id !== project.id))
       setMessage('پروژه حذف شد.')
     } catch (error) {
@@ -501,10 +539,21 @@ export default function App() {
   }
 async function openSavedFile(file) {
   try {
-    const record = await getAttachment(file.id)
+    const owningProject = projects.find((project) =>
+      (project.attachments || []).some((attachment) => attachment.id === file.id)
+    )
+    if (!owningProject) {
+      setMessage('دسترسی به این فایل از پروژه‌های حساب فعلی تأیید نشد.')
+      return
+    }
 
-    if (!record?.blob) {
-      setMessage(`فایل «${file.name}» پیدا نشد.`)
+    const record = await getAttachment(file.id)
+    if (!record?.blob || record.projectId !== owningProject.id) {
+      setMessage(`فایل «${file.name}» پیدا نشد یا به این پروژه تعلق ندارد.`)
+      return
+    }
+    if (record.ownerId && authUser?.id && record.ownerId !== authUser.id) {
+      setMessage('دسترسی به این فایل مجاز نیست.')
       return
     }
 
@@ -765,7 +814,7 @@ async function openSavedFile(file) {
   if (authEnabled && authLoading) {
     return <div dir="rtl" style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', fontFamily: 'Tahoma, Arial, sans-serif', color: '#444' }}>در حال بررسی حساب کاربری…</div>
   }
-  if (authEnabled && !authUser) {
+  if (authEnabled && (!authUser || authMode === 'reset')) {
     return <AuthScreen mode={authMode} setMode={(mode) => { setAuthMode(mode); setAuthMessage('') }} form={authForm} setForm={setAuthForm} message={authMessage} busy={authBusy} onSubmit={submitAuth} />
   }
 
@@ -925,6 +974,16 @@ async function openSavedFile(file) {
                     multiple
                     onChange={selectFiles}
                   />
+                  <label className="camera-upload-button">
+                    <span aria-hidden="true">📷</span>
+                    عکس گرفتن مستقیم از نقشه با دوربین گوشی
+                    <input
+                      type="file"
+                      accept="image/*"
+                      capture="environment"
+                      onChange={selectFiles}
+                    />
+                  </label>
                 </div>
 
                 {files.length > 0 && (
@@ -1288,7 +1347,21 @@ async function openSavedFile(file) {
           </section>
         )}
 
-        {selected && selected !== 'مدیریت پروژه‌ها' && selected !== 'تحلیل هوشمند نقشه' && (
+        {selected === 'محاسبات وال‌پست' && (
+          <>
+            <button className="close-button" onClick={() => setSelected(null)}>بازگشت به داشبورد ×</button>
+            <EngineeringAssistant />
+          </>
+        )}
+
+        {selected === 'کنترل ضوابط' && (
+          <>
+            <button className="close-button" onClick={() => setSelected(null)}>بازگشت به داشبورد ×</button>
+            <RegulationsChecklist userId={authUser?.id} />
+          </>
+        )}
+
+        {selected && selected !== 'مدیریت پروژه‌ها' && selected !== 'تحلیل هوشمند نقشه' && selected !== 'محاسبات وال‌پست' && selected !== 'کنترل ضوابط' && (
           <section className="work-panel">
             <button className="close-button" onClick={() => setSelected(null)}>بازگشت به داشبورد ×</button>
             <h2>{selected}</h2>
