@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import './App.css'
 import EngineeringAssistant from './EngineeringAssistant.jsx'
+import RegulationsChecklist from './RegulationsChecklist.jsx'
 
 const STORAGE_KEY = 'mohandes-wallpost-projects'
 const DB_NAME = 'mohandes-wallpost-files'
@@ -1306,7 +1307,14 @@ async function openSavedFile(file) {
           </>
         )}
 
-        {selected && selected !== 'مدیریت پروژه‌ها' && selected !== 'تحلیل هوشمند نقشه' && selected !== 'محاسبات وال‌پست' && (
+        {selected === 'کنترل ضوابط' && (
+          <>
+            <button className="close-button" onClick={() => setSelected(null)}>بازگشت به داشبورد ×</button>
+            <RegulationsChecklist />
+          </>
+        )}
+
+        {selected && selected !== 'مدیریت پروژه‌ها' && selected !== 'تحلیل هوشمند نقشه' && selected !== 'محاسبات وال‌پست' && selected !== 'کنترل ضوابط' && (
           <section className="work-panel">
             <button className="close-button" onClick={() => setSelected(null)}>بازگشت به داشبورد ×</button>
             <h2>{selected}</h2>
