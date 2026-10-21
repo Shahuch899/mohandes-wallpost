@@ -929,3 +929,18 @@ footer span:first-child {
     flex-direction: column;
   }
 }
+
+
+/* Preliminary wallpost calculator */
+.wallpost-calculator { margin-top: 26px; }
+.wallpost-results { margin-top: 18px; display: grid; gap: 14px; }
+.wallpost-results h4 { margin: 0; font-size: 15px; }
+.wallpost-result-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.wallpost-result-grid > div { display: grid; gap: 7px; padding: 13px; border: 1px solid #e7e9ed; border-radius: 9px; background: #fffdf7; }
+.wallpost-result-grid span { color: #737b86; font-size: 11px; }
+.wallpost-result-grid strong { color: #262b33; font-size: 14px; }
+.wallpost-sketch { border: 1px solid #e7e9ed; border-radius: 10px; padding: 22px 16px 12px; background: #fafbfc; }
+.wallpost-sketch-wall { position: relative; height: 18px; margin: 12px 3px 8px; border: 2px solid #6c737d; background: #f5bd3220; }
+.wallpost-sketch-post { position: absolute; top: -8px; width: 5px; height: 30px; border-radius: 2px; background: #d09a10; transform: translateX(-50%); }
+.wallpost-sketch-labels { display: flex; justify-content: space-between; gap: 8px; color: #747b85; font-size: 10px; }
+@media (max-width: 650px) { .wallpost-result-grid { grid-template-columns: 1fr; } }
