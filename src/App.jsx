@@ -139,10 +139,9 @@ function parseDimensionNumber(value) {
 }
 
 const modules = [
-  { number: '01', icon: '▦', title: 'مدیریت پروژه‌ها', description: 'ثبت مشخصات و نگهداری نقشه‌های ساختمان' },
-  { number: '02', icon: '⌘', title: 'تحلیل هوشمند نقشه', description: 'بررسی نقشه و شناسایی ابعاد ناقص' },
-  { number: '03', icon: '▤', title: 'محاسبات وال‌پست', description: 'بررسی دیوارها و اجزای موردنیاز' },
-  { number: '04', icon: '✓', title: 'کنترل ضوابط', description: 'بررسی اطلاعات و ضوابط فنی' },
+  { number: '01', icon: '▦', title: 'مدیریت پروژه‌ها', description: 'ثبت مشخصات ساختمان و بارگذاری نقشه‌ها' },
+  { number: '02', icon: '▤', title: 'محاسبات وال‌پست', description: 'جانمایی اعضا، برآورد مصالح و صدور فاکتور' },
+  { number: '03', icon: '✓', title: 'کنترل ضوابط', description: 'بررسی موارد فنی پیش از تأیید نهایی' },
 ]
 
 function AuthScreen({ mode, setMode, form, setForm, message, busy, onSubmit }) {
@@ -799,9 +798,6 @@ async function openSavedFile(file) {
           </button>
           <button type="button" className={`menu-item ${selected === 'مدیریت پروژه‌ها' ? 'active' : ''}`} aria-current={selected === 'مدیریت پروژه‌ها' ? 'page' : undefined} onClick={() => navigateTo('مدیریت پروژه‌ها')}>
             <span aria-hidden="true">▤</span> پروژه‌های من
-          </button>
-          <button type="button" className={`menu-item ${selected === 'تحلیل هوشمند نقشه' ? 'active' : ''}`} aria-current={selected === 'تحلیل هوشمند نقشه' ? 'page' : undefined} onClick={() => navigateTo('تحلیل هوشمند نقشه')}>
-            <span aria-hidden="true">⌘</span> تحلیل نقشه
           </button>
           <button type="button" className={`menu-item ${selected === 'محاسبات وال‌پست' ? 'active' : ''}`} aria-current={selected === 'محاسبات وال‌پست' ? 'page' : undefined} onClick={() => navigateTo('محاسبات وال‌پست')}>
             <span aria-hidden="true">⌗</span> محاسبات وال‌پست
