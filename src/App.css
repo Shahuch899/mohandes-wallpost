@@ -996,3 +996,20 @@ footer span:first-child {
   margin: 0 0 15px;
 }
 .engineering-assistant .form-message { margin-top: 18px; }
+
+.scan-pdf-preview {
+  display: block;
+  width: 100%;
+  height: min(68vh, 680px);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: white;
+}
+.scan-preview .form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.scan-preview .form-actions > span {
+  flex: 1 1 100%;
+}
