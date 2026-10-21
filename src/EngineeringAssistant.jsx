@@ -135,6 +135,19 @@ export default function EngineeringAssistant() {
     }
   }
 
+  function applyLengthBasedChannelSuggestions() {
+    const length = toNumber(wallLength)
+    const columnSuggestion = estimateAssemblyChannels(length, 'column')
+    const beamSuggestion = estimateAssemblyChannels(length, 'beam')
+    if (!columnSuggestion || !beamSuggestion) {
+      setAnalysisMessage('برای پیشنهاد تعداد ناودانی‌ها، ابتدا طول دیوار را به‌صورت عدد مثبت وارد کن.')
+      return
+    }
+    setColumnChannelCount(String(columnSuggestion.count))
+    setBeamChannelCount(String(beamSuggestion.count))
+    setAnalysisMessage('تعدادهای تقریبی ناودانی بر اساس طول واردشده قرار گرفتند. پیش از استفاده، محل ابتدا و انتهای دیوار، بازشوها و جزئیات اتصال را بررسی کن.')
+  }
+
   function toggleConfirmed(id) {
     setConfirmedEntities((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id])
   }
@@ -414,7 +427,10 @@ export default function EngineeringAssistant() {
 
       <section className="scan-card" aria-labelledby="hardware-estimate-title">
         <h3 id="hardware-estimate-title">۴. فهرست اولیه قطعات و اتصالات</h3>
-        <p>تعدادها را پس از بررسی نقشه وارد کن. این بخش هنوز تعداد وادارها و ناودانی‌ها را به‌طور خودکار از هندسه نقشه استخراج نمی‌کند.</p>
+        <p>تعدادها را پس از بررسی نقشه وارد کن. این بخش هنوز تعداد وادارها را به‌طور خودکار از هندسه نقشه استخراج نمی‌کند.</p>
+        <div className="form-actions">
+          <button className="secondary-button" type="button" onClick={applyLengthBasedChannelSuggestions}>پیشنهاد تقریبی ناودانی از طول دیوار</button>
+        </div>
         <div className="project-form">
           <label>تعداد وادارهای انتهایی/کشویی
             <input inputMode="numeric" value={slidingPostCount} onChange={(event) => setSlidingPostCount(event.target.value)} />
