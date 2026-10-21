@@ -1,0 +1,195 @@
+import { useMemo, useState } from 'react'
+
+const digits = (value) => String(value).replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d))
+const num = (value) => {
+  const parsed = digits(value).replace(/٫/g, '.').replace(/[٬،,\s]/g, '').trim()
+  return parsed === '' ? 0 : Number(parsed)
+}
+const money = (value) => Math.round(value || 0).toLocaleString('fa-IR')
+const fa = (value, max = 2) => Number(value || 0).toLocaleString('fa-IR', { maximumFractionDigits: max })
+
+const defaultItems = [
+  { id: 'end', name: 'وادار انتهایی', spec: 'ناودانی U / C مطابق طراحی', unit: 'متر', qty: 0, price: '0' },
+  { id: 'middle', name: 'وادار میانی', spec: 'ناودانی مطابق طراحی', unit: 'متر', qty: 0, price: '0' },
+  { id: 'opening', name: 'عضو اطراف بازشو', spec: 'طبق جزئیات اجرایی', unit: 'متر', qty: 0, price: '0' },
+  { id: 'plate', name: 'صفحه اتصال', spec: 'ابعاد طبق جزئیات', unit: 'عدد', qty: 0, price: '0' },
+  { id: 'anchor', name: 'انکر / پیچ و اتصالات', spec: 'طبق جزئیات اتصال', unit: 'عدد', qty: 0, price: '0' },
+]
+
+export default function WallpostEstimate({ projects = [], onOpenProjects }) {
+  const [projectId, setProjectId] = useState('')
+  const [drawingId, setDrawingId] = useState('')
+  const [customer, setCustomer] = useState('')
+  const [invoiceNo, setInvoiceNo] = useState('WP-001')
+  const [wallLength, setWallLength] = useState('6')
+  const [wallHeight, setWallHeight] = useState('3')
+  const [maxSpan, setMaxSpan] = useState('4.5')
+  const [openingCount, setOpeningCount] = useState('1')
+  const [openingWidth, setOpeningWidth] = useState('1.5')
+  const [openingHeight, setOpeningHeight] = useState('1.4')
+  const [thickness, setThickness] = useState('15')
+  const [profileSize, setProfileSize] = useState('C 15×7')
+  const [items, setItems] = useState(defaultItems)
+  const [notes, setNotes] = useState('مقادیر اولیه بوده و پیش از اجرا باید با نقشه و جزئیات اتصال کنترل شوند.')
+  const [calculated, setCalculated] = useState(false)
+
+  const project = projects.find((p) => p.id === projectId) || null
+  const drawings = project?.attachments || []
+  const selectedDrawing = drawings.find((f) => f.id === drawingId) || drawings[0] || null
+
+  const estimate = useMemo(() => {
+    const L = num(wallLength), H = num(wallHeight), S = num(maxSpan)
+    const N = num(openingCount), OW = num(openingWidth), OH = num(openingHeight)
+    if (!(L > 0 && H > 0 && S > 0) || N < 0 || !Number.isInteger(N) ||
+      (N > 0 && (!(OW > 0 && OH > 0) || N * OW >= L || OH > H))) return null
+    const bays = Math.ceil(L / S)
+    const mainPosts = bays + 1
+    const openingPosts = N * 2
+    const endMiddleLength = mainPosts * H
+    const openingLength = N * (2 * OH + OW)
+    const plateCount = mainPosts * 2 + openingPosts * 2
+    const anchorCount = plateCount * 2
+    return { L, H, S, N, OW, OH, bays, mainPosts, middlePosts: Math.max(0, bays - 1), openingPosts, endMiddleLength, openingLength, plateCount, anchorCount }
+  }, [wallLength, wallHeight, maxSpan, openingCount, openingWidth, openingHeight])
+
+  const invoiceItems = useMemo(() => {
+    if (!estimate || !calculated) return items
+    return items.map((item) => ({
+      ...item,
+      qty: item.id === 'end' ? 2 * estimate.H
+        : item.id === 'middle' ? estimate.middlePosts * estimate.H
+        : item.id === 'opening' ? estimate.openingLength
+        : item.id === 'plate' ? estimate.plateCount
+        : item.id === 'anchor' ? estimate.anchorCount
+        : item.qty,
+    }))
+  }, [items, estimate, calculated])
+
+  const subtotal = invoiceItems.reduce((sum, item) => sum + Math.max(0, Number(item.qty) || 0) * Math.max(0, num(item.price)), 0)
+
+  function calculate() {
+    if (!estimate) {
+      setCalculated(false)
+      return
+    }
+    setCalculated(true)
+    setItems((current) => current.map((item) => ({
+      ...item,
+      qty: item.id === 'end' ? 2 * estimate.H
+        : item.id === 'middle' ? estimate.middlePosts * estimate.H
+        : item.id === 'opening' ? estimate.openingLength
+        : item.id === 'plate' ? estimate.plateCount
+        : item.id === 'anchor' ? estimate.anchorCount
+        : item.qty,
+    })))
+  }
+
+  function updateItem(id, field, value) {
+    setItems((current) => current.map((item) => item.id === id ? { ...item, [field]: value } : item))
+  }
+
+  return (
+    <section className="work-panel estimate-panel">
+      <h2>محاسبات وال‌پست و صدور فاکتور</h2>
+      <p>نقشه پروژه را انتخاب کن، مشخصات دیوار را وارد کن، برآورد مصالح بگیر و قیمت‌ها را برای فاکتور تنظیم کن.</p>
+      <div className="project-form">
+        <label>پروژه
+          <select value={projectId} onChange={(e) => { setProjectId(e.target.value); setDrawingId(''); setCalculated(false) }}>
+            <option value="">انتخاب پروژه</option>
+            {projects.map((p) => <option key={p.id} value={p.id}>{p.name} — {p.city}</option>)}
+          </select>
+        </label>
+        <label>نقشه پیوست‌شده
+          <select value={selectedDrawing?.id || ''} onChange={(e) => setDrawingId(e.target.value)} disabled={!drawings.length}>
+            {!drawings.length && <option value="">ابتدا نقشه را در مدیریت پروژه‌ها بارگذاری کن</option>}
+            {drawings.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
+          </select>
+        </label>
+        <label>نام کارفرما / مشتری
+          <input value={customer} onChange={(e) => setCustomer(e.target.value)} placeholder="نام مشتری" />
+        </label>
+        <label>شماره فاکتور
+          <input value={invoiceNo} onChange={(e) => setInvoiceNo(e.target.value)} />
+        </label>
+        <label>طول دیوار (متر)
+          <input inputMode="decimal" value={wallLength} onChange={(e) => { setWallLength(e.target.value); setCalculated(false) }} />
+        </label>
+        <label>ارتفاع دیوار (متر)
+          <input inputMode="decimal" value={wallHeight} onChange={(e) => { setWallHeight(e.target.value); setCalculated(false) }} />
+        </label>
+        <label>ضخامت دیوار
+          <select value={thickness} onChange={(e) => setThickness(e.target.value)}>
+            <option value="10">۱۰ سانتی‌متر</option><option value="15">۱۵ سانتی‌متر</option><option value="20">۲۰ سانتی‌متر</option>
+          </select>
+        </label>
+        <label>مقطع انتخابی (قابل ویرایش)
+          <input value={profileSize} onChange={(e) => setProfileSize(e.target.value)} />
+        </label>
+        <label>حداکثر طول دهانه برای برآورد (متر)
+          <input inputMode="decimal" value={maxSpan} onChange={(e) => { setMaxSpan(e.target.value); setCalculated(false) }} />
+        </label>
+        <label>تعداد بازشوهای هم‌اندازه
+          <input type="number" min="0" step="1" value={openingCount} onChange={(e) => { setOpeningCount(e.target.value); setCalculated(false) }} />
+        </label>
+        <label>عرض هر بازشو (متر)
+          <input inputMode="decimal" value={openingWidth} onChange={(e) => { setOpeningWidth(e.target.value); setCalculated(false) }} />
+        </label>
+        <label>ارتفاع هر بازشو (متر)
+          <input inputMode="decimal" value={openingHeight} onChange={(e) => { setOpeningHeight(e.target.value); setCalculated(false) }} />
+        </label>
+      </div>
+      <div className="form-actions">
+        <button className="primary-button" type="button" onClick={calculate}>محاسبه و ساخت جدول مصالح</button>
+        {!projects.length && <button className="secondary-button" type="button" onClick={onOpenProjects}>ثبت پروژه و بارگذاری نقشه</button>}
+      </div>
+      {calculated && !estimate && <p className="form-message" role="alert">ابعاد واردشده را بررسی کن؛ طول‌ها باید مثبت و ابعاد بازشو با دیوار سازگار باشند.</p>}
+      {calculated && estimate && (
+        <>
+          <section className="dimension-tool">
+            <h3>جانمایی شماتیک اعضای دیوار</h3>
+            <p>طرح زیر شماتیک است و هنوز روی تصویر واقعی نقشه ترسیم نشده؛ فاصله‌ها بر اساس طول و معیار واردشده تقسیم شده‌اند.</p>
+            <div className="estimate-wall" role="img" aria-label="طرح شماتیک محل وادارهای دیوار">
+              {Array.from({ length: estimate.bays + 1 }, (_, i) => <span key={i} className="estimate-post" style={{ left: `${i / estimate.bays * 100}%` }} title={i === 0 || i === estimate.bays ? 'وادار انتهایی' : 'وادار میانی'} />)}
+              {estimate.N > 0 && <div className="estimate-opening" style={{ left: '35%', width: '15%' }}><span>بازشو (شماتیک)</span></div>}
+            </div>
+            <div className="estimate-legend"><span>■ وادار انتهایی</span><span>■ وادار میانی</span><span>طول دیوار: {fa(estimate.L)} متر</span></div>
+            <div className="wallpost-result-grid">
+              <div><span>وادارهای انتهایی</span><strong>۲ عدد / {fa(2 * estimate.H)} متر</strong></div>
+              <div><span>وادارهای میانی پیشنهادی</span><strong>{fa(estimate.middlePosts)} عدد / {fa(estimate.middlePosts * estimate.H)} متر</strong></div>
+              <div><span>عضوهای عمودی کنار بازشو</span><strong>{fa(estimate.openingPosts)} عضو</strong></div>
+              <div><span>طول اعضای اطراف بازشو</span><strong>{fa(estimate.openingLength)} متر</strong></div>
+            </div>
+          </section>
+          <section className="dimension-tool invoice-preview">
+            <div className="invoice-header">
+              <div><h3>مهندس وال‌پست</h3><p>پیش‌فاکتور مصالح و اجرای وال‌پست</p></div>
+              <div><strong>شماره: {invoiceNo || '—'}</strong><p>تاریخ: {new Date().toLocaleDateString('fa-IR')}</p></div>
+            </div>
+            <p>مشتری: {customer || 'ثبت نشده'} {project ? ` · پروژه: ${project.name}` : ''}</p>
+            <div className="table-scroll">
+              <table className="estimate-invoice-table">
+                <thead><tr><th>شرح کالا</th><th>مشخصات / ابعاد</th><th>واحد</th><th>تعداد / مقدار</th><th>قیمت واحد (تومان)</th><th>مبلغ (تومان)</th></tr></thead>
+                <tbody>{invoiceItems.map((item) => <tr key={item.id}>
+                  <td><input aria-label="شرح کالا" value={item.name} onChange={(e) => updateItem(item.id, 'name', e.target.value)} /></td>
+                  <td><input aria-label="مشخصات کالا" value={item.id === 'end' || item.id === 'middle' ? `${profileSize} · ضخامت دیوار ${thickness} سانتی‌متر` : item.spec} onChange={(e) => updateItem(item.id, 'spec', e.target.value)} /></td>
+                  <td>{item.unit}</td>
+                  <td><input aria-label="مقدار" inputMode="decimal" value={item.qty} onChange={(e) => updateItem(item.id, 'qty', e.target.value)} /></td>
+                  <td><input aria-label="قیمت واحد" inputMode="numeric" value={item.price} onChange={(e) => updateItem(item.id, 'price', e.target.value)} /></td>
+                  <td>{money(Math.max(0, num(item.qty)) * Math.max(0, num(item.price)))}</td>
+                </tr>)}</tbody>
+                <tfoot><tr><th colSpan="5">جمع کل (تومان)</th><th>{money(subtotal)}</th></tr></tfoot>
+              </table>
+            </div>
+            <label className="invoice-notes">توضیحات فاکتور
+              <textarea rows="2" value={notes} onChange={(e) => setNotes(e.target.value)} />
+            </label>
+            <div className="form-actions no-print">
+              <button className="primary-button" type="button" onClick={() => window.print()}>چاپ / ذخیره PDF فاکتور</button>
+            </div>
+            <p className="form-message">قیمت‌ها را خودت وارد کن. مقدار پیچ، صفحه و انکر فعلاً برآورد فرضی بر اساس تعداد اعضاست؛ قبل از سفارش باید نوع اتصال و نقشه اجرایی مشخص شود. جانمایی روی نقشه واقعی و استخراج خودکار ابعاد هنوز به مرحله بعد نیاز دارد.</p>
+          </section>
+        </>
+      )}
+    </section>
+  )
+}
