@@ -6,6 +6,42 @@ function toNumber(value) {
   return normalized ? Number(normalized) : NaN
 }
 
+function confidenceLabel(value) {
+  const confidence = Number(value) || 0
+  if (confidence >= 0.85) return 'اطمینان بالا'
+  if (confidence >= 0.6) return 'اطمینان متوسط'
+  return 'نیازمند بررسی دقیق'
+}
+
+function sourceLabel(source) {
+  if (source === 'dimension_label') return 'خوانده‌شده از اندازه‌گذاری نقشه'
+  if (source === 'derived_from_dimensions') return 'محاسبه‌شده از اندازه‌های درج‌شده'
+  return 'طول قابل تأیید نیست'
+}
+
+async function prepareImage(file) {
+  const bitmap = await createImageBitmap(file)
+  const maxSide = 1800
+  const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height))
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale))
+  canvas.height = Math.max(1, Math.round(bitmap.height * scale))
+  const context = canvas.getContext('2d')
+  if (!context) throw new Error('مرورگر نتوانست تصویر را آماده کند.')
+  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
+  bitmap.close()
+  const blob = await new Promise((resolve, reject) => {
+    canvas.toBlob((value) => value ? resolve(value) : reject(new Error('تبدیل تصویر انجام نشد.')), 'image/jpeg', 0.84)
+  })
+  const dataUrl = await new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(reader.result)
+    reader.onerror = () => reject(new Error('خواندن تصویر انجام نشد.'))
+    reader.readAsDataURL(blob)
+  })
+  return { imageBase64: String(dataUrl).split(',')[1], mimeType: 'image/jpeg' }
+}
+
 export default function EngineeringAssistant() {
   const [photo, setPhoto] = useState(null)
   const [description, setDescription] = useState('')
@@ -18,6 +54,10 @@ export default function EngineeringAssistant() {
   const [fileMessage, setFileMessage] = useState('')
   const [rotation, setRotation] = useState(0)
   const [zoom, setZoom] = useState(1)
+  const [analysis, setAnalysis] = useState(null)
+  const [analysisBusy, setAnalysisBusy] = useState(false)
+  const [analysisMessage, setAnalysisMessage] = useState('')
+  const [confirmedEntities, setConfirmedEntities] = useState([])
   const photoUrl = useMemo(() => photo ? URL.createObjectURL(photo) : '', [photo])
 
   useEffect(() => () => { if (photoUrl) URL.revokeObjectURL(photoUrl) }, [photoUrl])
@@ -27,6 +67,9 @@ export default function EngineeringAssistant() {
     event.target.value = ''
     setFileMessage('')
     setResult('')
+    setAnalysis(null)
+    setAnalysisMessage('')
+    setConfirmedEntities([])
     setRotation(0)
     setZoom(1)
     if (!file) return
@@ -41,6 +84,47 @@ export default function EngineeringAssistant() {
       return
     }
     setPhoto(file)
+    if (isPdf) {
+      setAnalysisMessage('PDF برای پیش‌نمایش پذیرفته می‌شود؛ تحلیل هوش مصنوعی در این نسخه به تصویر نیاز دارد. از صفحهٔ موردنظر PDF یک عکس یا اسکرین‌شات واضح بگیر و همان را انتخاب کن.')
+    }
+  }
+
+  async function analyzePlan() {
+    if (!photo) {
+      setAnalysisMessage('اول عکس نقشه را انتخاب کن.')
+      return
+    }
+    if (photo.type === 'application/pdf' || photo.name.toLowerCase().endsWith('.pdf')) {
+      setAnalysisMessage('برای تحلیل خودکار، فعلاً صفحهٔ نقشه را به‌صورت تصویر JPG یا PNG انتخاب کن. PDF فقط پیش‌نمایش می‌شود.')
+      return
+    }
+    setAnalysisBusy(true)
+    setAnalysisMessage('در حال آماده‌سازی تصویر و بررسی نقشه با هوش مصنوعی…')
+    setAnalysis(null)
+    setConfirmedEntities([])
+    try {
+      const image = await prepareImage(photo)
+      const response = await fetch('/api/plan/analyze', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(image),
+      })
+      const data = await response.json().catch(() => ({}))
+      if (!response.ok || !data.ok || !data.analysis) {
+        throw new Error(data.message || 'تحلیل نقشه انجام نشد.')
+      }
+      setAnalysis(data.analysis)
+      setAnalysisMessage('تحلیل اولیه آماده شد. موارد را با خود نقشه تطبیق بده و فقط موارد درست را تأیید کن.')
+    } catch (error) {
+      setAnalysisMessage(error instanceof Error ? error.message : 'تحلیل نقشه ناموفق بود.')
+    } finally {
+      setAnalysisBusy(false)
+    }
+  }
+
+  function toggleConfirmed(id) {
+    setConfirmedEntities((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id])
   }
 
   function createReviewDraft(event) {
@@ -67,24 +151,23 @@ export default function EngineeringAssistant() {
     } else {
       lines.push('برای برآورد فاصله‌گذاری، طول دیوار و فاصلهٔ مدنظر را به‌صورت عدد مثبت وارد کن.')
     }
-    if (!(Number.isFinite(height) && height > 0)) {
-      lines.push('نیاز به تکمیل: ارتفاع دیوار را با واحد متر وارد و با نقشه کنترل کن.')
+    if (!(Number.isFinite(height) && height > 0)) lines.push('نیاز به تکمیل: ارتفاع دیوار را با واحد متر وارد و با نقشه کنترل کن.')
+    if (!(Number.isFinite(thickness) && thickness > 0)) lines.push('نیاز به تکمیل: ضخامت دیوار را با واحد سانتی‌متر وارد و با مشخصات مصالح تطبیق بده.')
+    lines.push('', 'اطلاعات و توضیحات ثبت‌شده:', description.trim() || 'توضیحی وارد نشده است.')
+    if (analysis) {
+      lines.push('', 'خلاصه تحلیل هوش مصنوعی:', analysis.summary || 'خلاصه ثبت نشده است.')
+      lines.push('نوع نقشه: ' + (analysis.drawingType || 'نامشخص'))
+      lines.push('تشخیص پلان معماری: ' + (analysis.isArchitecturalPlan ? 'بله، با بررسی انسانی' : 'تأیید نشده'))
+      lines.push('دیوارهای تأییدشده توسط کاربر: ' + confirmedEntities.filter((id) => analysis.walls.some((wall) => wall.id === id)).join(', '))
+      lines.push('ستون‌های تأییدشده توسط کاربر: ' + confirmedEntities.filter((id) => analysis.columns.some((column) => column.id === id)).join(', '))
+      lines.push('بازشوهای تأییدشده توسط کاربر: ' + confirmedEntities.filter((id) => analysis.openings.some((opening) => opening.id === id)).join(', '))
+      lines.push('', 'دیوارهای تشخیص‌داده‌شده:')
+      analysis.walls.forEach((wall) => lines.push(`${wall.id} | ${wall.wallType === 'exterior' ? 'پیرامونی' : wall.wallType === 'interior' ? 'تیغه داخلی' : 'نامشخص'} | طول: ${wall.lengthM == null ? 'نامشخص' : wall.lengthM + ' متر'} | ${sourceLabel(wall.source)} | ${confidenceLabel(wall.confidence)}`))
+      lines.push('', 'هشدارهای تحلیل:')
+      lines.push(...(analysis.warnings || []))
     }
-    if (!(Number.isFinite(thickness) && thickness > 0)) {
-      lines.push('نیاز به تکمیل: ضخامت دیوار را با واحد سانتی‌متر وارد و با مشخصات مصالح تطبیق بده.')
-    }
-    lines.push('')
-    lines.push('اطلاعات و توضیحات ثبت‌شده:')
-    lines.push(description.trim() || 'توضیحی وارد نشده است.')
-    lines.push('')
-    lines.push('مواردی که باید بررسی شوند:')
-    lines.push('۱. مقیاس و اندازه‌های درج‌شده روی نقشه')
-    lines.push('۲. بازشوهای در و پنجره و محل برخورد دیوارها')
-    lines.push('۳. ارتفاع آزاد دیوار و شرایط اتصال به قاب')
-    lines.push('۴. نوع و ضخامت دیوار و جزئیات اجرایی')
-    lines.push('۵. تطبیق نهایی با نقشه سازه و ضوابط معتبر توسط مهندس مسئول')
-    lines.push('')
-    lines.push('محدودیت: این نسخه تصویر را خودکار نمی‌خواند و متن را به سرویس هوش مصنوعی ارسال نمی‌کند. گزارش بر اساس داده‌های دستی واردشده ساخته شده است.')
+    lines.push('', 'مواردی که باید بررسی شوند:', '۱. مقیاس و اندازه‌های درج‌شده روی نقشه', '۲. بازشوهای در و پنجره و محل برخورد دیوارها', '۳. ارتفاع آزاد دیوار و شرایط اتصال به قاب', '۴. نوع و ضخامت دیوار و جزئیات اجرایی', '۵. تطبیق نهایی با نقشه سازه و ضوابط معتبر توسط مهندس مسئول')
+    lines.push('', 'محدودیت: تشخیص هوش مصنوعی اولیه است. طول‌هایی که از اندازه‌گذاری روشن نقشه قابل استنتاج نباشند عمداً نامشخص گزارش می‌شوند. این گزارش تأیید طراحی اجرایی نیست.')
     setResult(lines.join('\n'))
   }
 
@@ -102,21 +185,21 @@ export default function EngineeringAssistant() {
   return (
     <section className="work-panel engineering-assistant" aria-labelledby="engineering-assistant-title">
       <h2 id="engineering-assistant-title">دستیار مهندسی و اسکن نقشه</h2>
-      <p>با دوربین گوشی عکس بگیر یا تصویر و PDF را مستقیم انتخاب کن. فایل فقط برای پیش‌نمایش همین صفحه استفاده می‌شود و فعلاً به پروژه ذخیره نمی‌شود؛ تشخیص خودکار خطوط و اندازه‌ها هنوز فعال نیست.</p>
+      <p>عکس واضح پلان را انتخاب کن و «تحلیل خودکار با هوش مصنوعی» را بزن. سیستم نوع نقشه، دیوارهای پیرامونی و داخلی، ستون‌ها، بازشوها و اندازه‌های خوانا را بررسی می‌کند؛ سپس نتیجه را برای تأیید تو نشان می‌دهد.</p>
 
       <div className="scan-card">
         <h3>۱. عکس گرفتن از نقشه یا انتخاب تصویر</h3>
         <ul className="plan-photo-tips">
-          <li>کل نقشه و حاشیه‌های اندازه‌گذاری داخل عکس باشد.</li>
+          <li>کل نقشه و زنجیره‌های اندازه‌گذاری داخل عکس باشد.</li>
           <li>گوشی را تا حد ممکن موازی کاغذ نگه دار؛ از سایه و تاری دوری کن.</li>
           <li>اگر نوشته‌ها ریزند، از هر بخش یک عکس نزدیک و واضح هم بگیر.</li>
-          <li>فایل‌های این بخش فقط پیش‌نمایش می‌شوند؛ برای نگهداری در پروژه از بخش «مدیریت پروژه‌ها» استفاده کن.</li>
+          <li>سیستم طولی را که از اندازه‌های قابل‌خواندن قابل اثبات نباشد، حدس نمی‌زند و نامشخص می‌گذارد.</li>
         </ul>
         {fileMessage && <p className="file-validation-message" role="alert">{fileMessage}</p>}
         <label className="camera-picker">
           <span aria-hidden="true">📷</span>
           <strong>باز کردن دوربین / انتخاب عکس</strong>
-          <small>در گوشی، اگر مرورگر پشتیبانی کند، دوربین پشت باز می‌شود.</small>
+          <small>فایل PDF برای پیش‌نمایش پذیرفته می‌شود؛ تحلیل فعلی هوش مصنوعی به تصویر نیاز دارد.</small>
           <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf,.pdf" capture="environment" onChange={handlePlanFile} />
         </label>
         {photoUrl && (
@@ -134,54 +217,85 @@ export default function EngineeringAssistant() {
                   <button className="secondary-button" type="button" onClick={() => setZoom((value) => value >= 2 ? 1 : Number((value + 0.25).toFixed(2)))}>{zoom >= 2 ? 'اندازه اصلی' : 'بزرگ‌نمایی'}</button>
                 </>
               )}
-              <button className="secondary-button" type="button" onClick={() => { setPhoto(null); setResult(''); setFileMessage(''); setRotation(0); setZoom(1) }}>حذف فایل</button>
+              <button className="secondary-button" type="button" onClick={() => { setPhoto(null); setResult(''); setAnalysis(null); setAnalysisMessage(''); setConfirmedEntities([]); setFileMessage(''); setRotation(0); setZoom(1) }}>حذف فایل</button>
             </div>
           </div>
         )}
+        <div className="form-actions">
+          <button className="primary-button" type="button" onClick={analyzePlan} disabled={!photo || analysisBusy || (photo.type === 'application/pdf' || photo.name.toLowerCase().endsWith('.pdf'))}>
+            {analysisBusy ? 'در حال تحلیل…' : 'تحلیل خودکار با هوش مصنوعی'}
+          </button>
+        </div>
+        {analysisMessage && <p className="form-message" role="status">{analysisMessage}</p>}
       </div>
 
+      {analysis && (
+        <div className="assistant-result" aria-live="polite">
+          <h3>۲. نتیجهٔ تشخیص اولیه</h3>
+          <p><strong>نوع نقشه:</strong> {analysis.drawingType || 'نامشخص'} — <strong>میزان اطمینان کلی:</strong> {Math.round((analysis.overallConfidence || 0) * 100)}٪</p>
+          <p>{analysis.summary || 'خلاصه‌ای ثبت نشده است.'}</p>
+          {!analysis.isArchitecturalPlan && <p className="file-validation-message">سیستم نتوانسته با اطمینان تأیید کند که تصویر، پلان معماری است. نتیجه را مبنای محاسبات قرار نده.</p>}
+          <h4>دیوارها ({analysis.walls.length})</h4>
+          {analysis.walls.length === 0 ? <p>دیوار قابل تشخیصی گزارش نشد؛ تصویر واضح‌تر یا برش نزدیک‌تر بفرست.</p> : analysis.walls.map((wall) => (
+            <label key={wall.id} className="detected-entity">
+              <input type="checkbox" checked={confirmedEntities.includes(wall.id)} onChange={() => toggleConfirmed(wall.id)} />
+              <span><strong>{wall.id} · {wall.wallType === 'exterior' ? 'دیوار پیرامونی' : wall.wallType === 'interior' ? 'تیغه داخلی' : 'نوع نامشخص'}</strong>
+                <small>طول: {wall.lengthM == null ? 'قابل تأیید نیست' : `${wall.lengthM} متر`} — {sourceLabel(wall.source)}</small>
+                <small>{wall.label || 'توضیحی ثبت نشده'} · {confidenceLabel(wall.confidence)} ({Math.round(wall.confidence * 100)}٪)</small>
+              </span>
+            </label>
+          ))}
+          <h4>ستون‌ها ({analysis.columns.length})</h4>
+          {analysis.columns.length === 0 ? <p>ستونی با اطمینان کافی شناسایی نشد.</p> : analysis.columns.map((column) => (
+            <label key={column.id} className="detected-entity">
+              <input type="checkbox" checked={confirmedEntities.includes(column.id)} onChange={() => toggleConfirmed(column.id)} />
+              <span><strong>{column.id} · ستون احتمالی</strong><small>{column.sizeText || column.label || 'ابعاد خوانا نیست'} · {confidenceLabel(column.confidence)} ({Math.round(column.confidence * 100)}٪)</small></span>
+            </label>
+          ))}
+          <h4>درها و پنجره‌ها ({analysis.openings.length})</h4>
+          {analysis.openings.length === 0 ? <p>بازشویی شناسایی نشد.</p> : analysis.openings.map((opening) => (
+            <label key={opening.id} className="detected-entity">
+              <input type="checkbox" checked={confirmedEntities.includes(opening.id)} onChange={() => toggleConfirmed(opening.id)} />
+              <span><strong>{opening.id} · {opening.openingType === 'door' ? 'در' : opening.openingType === 'window' ? 'پنجره' : 'بازشوی نامشخص'}</strong><small>{opening.label || 'توضیحی ثبت نشده'} · {confidenceLabel(opening.confidence)}</small></span>
+            </label>
+          ))}
+          <h4>اندازه‌های خوانده‌شده ({analysis.dimensions.length})</h4>
+          {analysis.dimensions.length ? <ul>{analysis.dimensions.map((dimension, index) => <li key={`${dimension.label}-${index}`}>{dimension.label || 'اندازه'}: {dimension.value == null ? 'مقدار نامشخص' : `${dimension.value} ${dimension.unit === 'unknown' ? '' : dimension.unit}`} ({Math.round(dimension.confidence * 100)}٪)</li>)}</ul> : <p>اندازهٔ قابل‌خواندنی ثبت نشد.</p>}
+          {analysis.warnings?.length > 0 && <><h4>موارد نیازمند بررسی</h4><ul>{analysis.warnings.map((warning, index) => <li key={index}>{warning}</li>)}</ul></>}
+          <p className="form-message">تیک کنار هر مورد یعنی تو آن مورد را با نقشه تطبیق داده و تأیید کرده‌ای؛ این تیک، تأیید مهندسی یا تأیید ضوابط نیست.</p>
+        </div>
+      )}
+
       <form className="project-form" onSubmit={createReviewDraft}>
-        <h3 className="full-field">۲. مشخصات دیوار را وارد کن</h3>
-        <label>
-          نوع دیوار
+        <h3 className="full-field">۳. مشخصات دیوار برای برآورد اولیه</h3>
+        <label>نوع دیوار
           <select value={wallType} onChange={(event) => setWallType(event.target.value)}>
             <option>خارجی</option><option>داخلی</option><option>جان‌پناه</option><option>دیوار پیرامون راه‌پله</option><option>سایر</option>
           </select>
         </label>
-        <label>
-          طول دیوار (متر)
+        <label>طول دیوار (متر)
           <input inputMode="decimal" value={wallLength} onChange={(event) => setWallLength(event.target.value)} placeholder="مثلاً ۵٫۲" />
         </label>
-        <label>
-          ارتفاع دیوار (متر)
+        <label>ارتفاع دیوار (متر)
           <input inputMode="decimal" value={wallHeight} onChange={(event) => setWallHeight(event.target.value)} placeholder="مثلاً ۳" />
         </label>
-        <label>
-          ضخامت دیوار (سانتی‌متر)
+        <label>ضخامت دیوار (سانتی‌متر)
           <input inputMode="decimal" value={wallThickness} onChange={(event) => setWallThickness(event.target.value)} placeholder="مثلاً ۱۵" />
         </label>
-        <label className="full-field">
-          فاصلهٔ مدنظر بین وادارها (سانتی‌متر)
+        <label className="full-field">فاصلهٔ مدنظر بین وادارها (سانتی‌متر)
           <input inputMode="decimal" value={spacing} onChange={(event) => setSpacing(event.target.value)} placeholder="طبق نقشه یا ضابطه پروژه وارد کن" />
         </label>
-        <label className="full-field">
-          توضیح فنی برای دستیار
-          <textarea rows="4" value={description} onChange={(event) => setDescription(event.target.value)} placeholder="مثلاً دیوار خارجی طبقه دوم، یک پنجره دارد، طول‌های معلوم ۲٫۱ و ۱٫۴ متر هستند؛ محل بازشو و اتصال‌ها باید بررسی شود." />
+        <label className="full-field">توضیح فنی برای دستیار
+          <textarea rows="4" value={description} onChange={(event) => setDescription(event.target.value)} placeholder="توضیحات پروژه یا نکات مبهم نقشه…" />
         </label>
         <div className="full-field form-actions">
           <button className="primary-button" type="submit">ساخت گزارش و برآورد اولیه</button>
-          <button className="secondary-button" type="button" onClick={() => { setPhoto(null); setDescription(''); setWallLength(''); setSpacing(''); setWallHeight(''); setWallThickness(''); setResult(''); setFileMessage(''); setRotation(0); setZoom(1) }}>پاک کردن فرم</button>
+          <button className="secondary-button" type="button" onClick={() => { setPhoto(null); setDescription(''); setWallLength(''); setSpacing(''); setWallHeight(''); setWallThickness(''); setResult(''); setAnalysis(null); setAnalysisMessage(''); setConfirmedEntities([]); setFileMessage(''); setRotation(0); setZoom(1) }}>پاک کردن فرم</button>
         </div>
       </form>
 
-      {result && (
-        <div className="assistant-result" aria-live="polite">
-          <h3>گزارش اولیه</h3>
-          <pre>{result}</pre>
-          <button className="primary-button" type="button" onClick={downloadReport}>دانلود گزارش</button>
-        </div>
-      )}
-      <p className="form-message" role="note">توجه فنی: این ابزار در حال حاضر یک فرم کمکی و برآورد هندسی ساده است، نه تحلیل هوش مصنوعی و نه تأیید طراحی اجرایی. تعداد و جزئیات نهایی وال‌پست باید با نقشه سازه، شرایط پروژه و ضوابط معتبر توسط مهندس مسئول کنترل شود.</p>
+      {result && <div className="assistant-result" aria-live="polite"><h3>گزارش قابل دانلود</h3><pre>{result}</pre><button className="primary-button" type="button" onClick={downloadReport}>دانلود گزارش</button></div>}
+      <p className="form-message" role="note">توجه فنی: تشخیص خودکار به‌صورت اولیه انجام می‌شود و ممکن است خطوط یا نوشته‌ها را اشتباه بخواند. طول‌هایی که از اندازه‌گذاری قابل‌خواندن قابل اثبات نباشند عمداً نامشخص می‌مانند. پیش از هر محاسبه یا تصمیم اجرایی، نتیجه باید با نقشهٔ معماری و سازه توسط مهندس مسئول کنترل شود.</p>
     </section>
   )
 }
