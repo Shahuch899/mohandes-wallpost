@@ -16,6 +16,11 @@ function tokenFromBytes(bytes) {
 }
 
 export async function onRequestPost({ request, env }) {
+  // Diagnostic only: log whether bindings exist, never their values.
+  console.log('[password-reset-request] runtime bindings:', JSON.stringify({
+    DB: Boolean(env && env.DB),
+    RESEND_API_KEY: Boolean(env && env.RESEND_API_KEY),
+  }))
   if (!isSameOrigin(request)) return jsonResponse({ ok: false, message: 'درخواست از مبدأ نامعتبر رد شد.' }, 403)
   if (!hasDatabase(env)) return jsonResponse({ ok: false, message: 'پایگاه داده در دسترس نیست.' }, 500)
   const parsed = await readJsonBody(request)
