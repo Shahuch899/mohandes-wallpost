@@ -171,6 +171,92 @@ export default function EngineeringAssistant() {
     setResult(lines.join('\n'))
   }
 
+  async function downloadAnnotatedPlan() {
+    if (!photo || !analysis || !analysis.isArchitecturalPlan) {
+      setAnalysisMessage('برای ساخت نقشه علامت‌گذاری‌شده، یک تصویر قابل تحلیل از پلان معماری لازم است.')
+      return
+    }
+    try {
+      const bitmap = await createImageBitmap(photo)
+      const footerHeight = Math.max(100, Math.round(bitmap.width * 0.055))
+      const canvas = document.createElement('canvas')
+      canvas.width = bitmap.width
+      canvas.height = bitmap.height + footerHeight
+      const context = canvas.getContext('2d')
+      if (!context) throw new Error('ساخت تصویر خروجی در این مرورگر ممکن نیست.')
+      context.fillStyle = '#ffffff'
+      context.fillRect(0, 0, canvas.width, canvas.height)
+      context.drawImage(bitmap, 0, 0)
+      bitmap.close()
+      const fontSize = Math.max(14, Math.min(30, Math.round(canvas.width * 0.018)))
+      const drawMarker = (x, y, label, color) => {
+        const px = Math.max(0, Math.min(canvas.width, x * canvas.width))
+        const py = Math.max(0, Math.min(canvas.height - footerHeight, y * (canvas.height - footerHeight)))
+        context.beginPath()
+        context.arc(px, py, fontSize * 0.72, 0, Math.PI * 2)
+        context.fillStyle = color
+        context.fill()
+        context.lineWidth = Math.max(2, fontSize * 0.12)
+        context.strokeStyle = '#ffffff'
+        context.stroke()
+        context.font = `bold ${fontSize}px Tahoma, sans-serif`
+        context.direction = 'rtl'
+        context.textAlign = 'right'
+        const textWidth = context.measureText(label).width
+        const boxWidth = textWidth + fontSize * 0.8
+        const boxHeight = fontSize * 1.7
+        const boxX = Math.max(0, Math.min(canvas.width - boxWidth, px - boxWidth * 0.12))
+        const boxY = Math.max(0, Math.min(canvas.height - footerHeight - boxHeight, py + fontSize))
+        context.fillStyle = 'rgba(255,255,255,0.94)'
+        context.fillRect(boxX, boxY, boxWidth, boxHeight)
+        context.strokeStyle = color
+        context.lineWidth = Math.max(1, fontSize * 0.06)
+        context.strokeRect(boxX, boxY, boxWidth, boxHeight)
+        context.fillStyle = '#20242b'
+        context.fillText(label, boxX + boxWidth - fontSize * 0.35, boxY + fontSize * 1.15)
+      }
+      const hasPoint = (item) => Number.isFinite(item?.x) && Number.isFinite(item?.y)
+      analysis.walls.forEach((wall) => {
+        if (!confirmedEntities.includes(wall.id) || !hasPoint(wall)) return
+        if (wall.lengthM != null && wall.lengthM > 4.5) {
+          drawMarker(wall.x, wall.y, `وادار میانی پیشنهادی · ${wall.id}`, '#c73535')
+        } else {
+          drawMarker(wall.x, wall.y, `${wall.id} · دیوار تأییدشده`, '#1769aa')
+        }
+      })
+      analysis.columns.forEach((column) => {
+        if (confirmedEntities.includes(column.id) && hasPoint(column)) {
+          drawMarker(column.x, column.y, `${column.id} · ستون`, '#5c4b9a')
+        }
+      })
+      analysis.openings.forEach((opening) => {
+        if (confirmedEntities.includes(opening.id) && hasPoint(opening)) {
+          drawMarker(opening.x, opening.y, `${opening.id} · بازشو`, '#18794e')
+        }
+      })
+      context.direction = 'rtl'
+      context.textAlign = 'right'
+      context.fillStyle = '#ffffff'
+      context.fillRect(0, canvas.height - footerHeight, canvas.width, footerHeight)
+      context.fillStyle = '#20242b'
+      context.font = `bold ${Math.max(14, Math.round(fontSize * 0.8))}px Tahoma, sans-serif`
+      context.fillText('مهندس وال‌پست | نقشه علامت‌گذاری‌شده — نسخه بررسی اولیه', canvas.width - fontSize * 0.6, canvas.height - footerHeight * 0.58)
+      context.font = `${Math.max(11, Math.round(fontSize * 0.55))}px Tahoma, sans-serif`
+      context.fillStyle = '#9b2929'
+      context.fillText('نقاط تقریبی هوش مصنوعی؛ محل وادار باید روی نقشه اصلی توسط مهندس تأیید شود. این خروجی نقشه اجرایی تأییدشده نیست.', canvas.width - fontSize * 0.6, canvas.height - footerHeight * 0.22)
+      const blob = await new Promise((resolve, reject) => canvas.toBlob((value) => value ? resolve(value) : reject(new Error('ذخیره تصویر خروجی انجام نشد.')), 'image/jpeg', 0.92))
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = 'نقشه-علامتگذاری-اولیه-والپست.jpg'
+      link.click()
+      window.setTimeout(() => URL.revokeObjectURL(url), 1500)
+      setAnalysisMessage('تصویر علامت‌گذاری‌شده آماده شد. فقط مواردی که تیک زده و تأیید کرده‌ای روی تصویر مشخص شده‌اند؛ محل‌ها تقریبی هستند.')
+    } catch (error) {
+      setAnalysisMessage(error instanceof Error ? error.message : 'ساخت تصویر علامت‌گذاری‌شده ناموفق بود.')
+    }
+  }
+
   function downloadReport() {
     if (!result) return
     const blob = new Blob([result], { type: 'text/plain;charset=utf-8' })
@@ -234,6 +320,10 @@ export default function EngineeringAssistant() {
           <h3>۲. نتیجهٔ تشخیص اولیه</h3>
           <p><strong>نوع نقشه:</strong> {analysis.drawingType || 'نامشخص'} — <strong>میزان اطمینان کلی:</strong> {Math.round((analysis.overallConfidence || 0) * 100)}٪</p>
           <p>{analysis.summary || 'خلاصه‌ای ثبت نشده است.'}</p>
+          <div className="form-actions">
+            <button className="primary-button" type="button" onClick={downloadAnnotatedPlan} disabled={!analysis.isArchitecturalPlan || !photo || analysisBusy}>ساخت و دانلود نقشه علامت‌گذاری‌شده</button>
+            <span className="form-message">فقط موارد تیک‌خورده روی تصویر علامت می‌خورند. مکان‌ها تقریبی‌اند و باید بررسی شوند.</span>
+          </div>
           {!analysis.isArchitecturalPlan && <p className="file-validation-message">سیستم نتوانسته با اطمینان تأیید کند که تصویر، پلان معماری است. نتیجه را مبنای محاسبات قرار نده.</p>}
           <h4>دیوارها ({analysis.walls.length})</h4>
           {analysis.walls.length === 0 ? <p>دیوار قابل تشخیصی گزارش نشد؛ تصویر واضح‌تر یا برش نزدیک‌تر بفرست.</p> : analysis.walls.map((wall) => (
