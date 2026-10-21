@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { evaluateWallpostRules, estimateAssemblyChannels } from './wallpostRules.js'
 
 function toNumber(value) {
   const map = { '۰':'0','۱':'1','۲':'2','۳':'3','۴':'4','۵':'5','۶':'6','۷':'7','۸':'8','۹':'9','٠':'0','١':'1','٢':'2','٣':'3','٤':'4','٥':'5','٦':'6','٧':'7','٨':'8','٩':'9' }
@@ -161,8 +162,17 @@ export default function EngineeringAssistant() {
       lines.push('دیوارهای تأییدشده توسط کاربر: ' + confirmedEntities.filter((id) => analysis.walls.some((wall) => wall.id === id)).join(', '))
       lines.push('ستون‌های تأییدشده توسط کاربر: ' + confirmedEntities.filter((id) => analysis.columns.some((column) => column.id === id)).join(', '))
       lines.push('بازشوهای تأییدشده توسط کاربر: ' + confirmedEntities.filter((id) => analysis.openings.some((opening) => opening.id === id)).join(', '))
-      lines.push('', 'دیوارهای تشخیص‌داده‌شده:')
-      analysis.walls.forEach((wall) => lines.push(`${wall.id} | ${wall.wallType === 'exterior' ? 'پیرامونی' : wall.wallType === 'interior' ? 'تیغه داخلی' : 'نامشخص'} | طول: ${wall.lengthM == null ? 'نامشخص' : wall.lengthM + ' متر'} | ${sourceLabel(wall.source)} | ${confidenceLabel(wall.confidence)}`))
+      lines.push('', 'دیوارهای تشخیص‌داده‌شده و قواعد اولیه وال‌پست:')
+      analysis.walls.forEach((wall) => {
+        lines.push(`${wall.id} | ${wall.wallType === 'exterior' ? 'پیرامونی' : wall.wallType === 'interior' ? 'تیغه داخلی' : 'نامشخص'} | طول: ${wall.lengthM == null ? 'نامشخص' : wall.lengthM + ' متر'} | ${sourceLabel(wall.source)} | ${confidenceLabel(wall.confidence)}`)
+        if (wall.lengthM != null) {
+          const rules = evaluateWallpostRules({ lengthM: wall.lengthM, heightM: toNumber(wallHeight) })
+          lines.push(...rules.notes.map((note) => `قاعده برای ${wall.id}: ${note}`))
+          if (rules.middlePost) lines.push(`تذکر ${wall.id}: محل وادار میانی فقط پس از تعیین هندسه دقیق دیوار مشخص شود؛ نقطه AI برای جانمایی قطعی کافی نیست.`)
+          const channels = estimateAssemblyChannels(wall.lengthM, 'column')
+          if (channels) lines.push(`برآورد ناودانی مونتاژیِ فرضی برای طول ${wall.id}: حدود ${channels.count} عدد با طول ${channels.pieceLengthCm} سانتی‌متر؛ ${channels.note}`)
+        }
+      })
       lines.push('', 'هشدارهای تحلیل:')
       lines.push(...(analysis.warnings || []))
     }
@@ -332,6 +342,8 @@ export default function EngineeringAssistant() {
               <span><strong>{wall.id} · {wall.wallType === 'exterior' ? 'دیوار پیرامونی' : wall.wallType === 'interior' ? 'تیغه داخلی' : 'نوع نامشخص'}</strong>
                 <small>طول: {wall.lengthM == null ? 'قابل تأیید نیست' : `${wall.lengthM} متر`} — {sourceLabel(wall.source)}</small>
                 <small>{wall.label || 'توضیحی ثبت نشده'} · {confidenceLabel(wall.confidence)} ({Math.round(wall.confidence * 100)}٪)</small>
+                {wall.lengthM != null && <small className="wallpost-rule-note">{evaluateWallpostRules({ lengthM: wall.lengthM, heightM: toNumber(wallHeight) }).notes.join(' ')}</small>}
+                {wall.lengthM != null && evaluateWallpostRules({ lengthM: wall.lengthM }).middlePost && <small className="wallpost-rule-alert">وادار میانی پیشنهادی — طول بیشتر از ۴٫۵ متر؛ محل دقیق هنوز تعیین نشده است.</small>}
               </span>
             </label>
           ))}
