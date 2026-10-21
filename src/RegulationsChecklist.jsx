@@ -2,6 +2,10 @@ import { useEffect, useState } from 'react'
 
 const STORAGE_KEY = 'mohandes-wallpost-regulations-checklist-v1'
 
+function storageKeyForUser(userId) {
+  return userId ? `${STORAGE_KEY}:user:${userId}` : STORAGE_KEY
+}
+
 const groups = [
   {
     title: 'مدارک و اطلاعات نقشه',
@@ -34,26 +38,27 @@ const groups = [
 
 const initialState = () => ({ checks: {}, project: '', notes: '', updatedAt: '' })
 
-function loadSaved() {
+function loadSaved(storageKey) {
   try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null')
+    const saved = JSON.parse(localStorage.getItem(storageKey) || 'null')
     return saved && typeof saved === 'object' ? { ...initialState(), ...saved } : initialState()
   } catch {
     return initialState()
   }
 }
 
-export default function RegulationsChecklist() {
-  const [data, setData] = useState(loadSaved)
+export default function RegulationsChecklist({ userId = null }) {
+  const storageKey = storageKeyForUser(userId)
+  const [data, setData] = useState(() => loadSaved(storageKey))
   const [message, setMessage] = useState('')
 
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(data))
+      localStorage.setItem(storageKey, JSON.stringify(data))
     } catch {
       setMessage('ذخیره خودکار در این مرورگر ممکن نشد؛ متن یادداشت‌ها را جداگانه نگه دار.')
     }
-  }, [data])
+  }, [data, storageKey])
 
   const allItems = groups.flatMap((group) => group.items)
   const completed = allItems.filter((item) => data.checks[item]).length
