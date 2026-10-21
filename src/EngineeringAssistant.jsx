@@ -15,6 +15,8 @@ export default function EngineeringAssistant() {
   const [wallThickness, setWallThickness] = useState('')
   const [wallType, setWallType] = useState('خارجی')
   const [result, setResult] = useState('')
+  const [rotation, setRotation] = useState(0)
+  const [zoom, setZoom] = useState(1)
   const photoUrl = useMemo(() => photo ? URL.createObjectURL(photo) : '', [photo])
 
   useEffect(() => () => { if (photoUrl) URL.revokeObjectURL(photoUrl) }, [photoUrl])
@@ -77,18 +79,24 @@ export default function EngineeringAssistant() {
           <span aria-hidden="true">📷</span>
           <strong>باز کردن دوربین / انتخاب عکس</strong>
           <small>در گوشی، اگر مرورگر پشتیبانی کند، دوربین پشت باز می‌شود.</small>
-          <input type="file" accept="image/*,application/pdf,.pdf" capture="environment" onChange={(event) => setPhoto(event.target.files?.[0] || null)} />
+          <input type="file" accept="image/*,application/pdf,.pdf" capture="environment" onChange={(event) => { setPhoto(event.target.files?.[0] || null); setRotation(0); setZoom(1); setResult('') }} />
         </label>
         {photoUrl && (
           <div className="scan-preview">
             {photo?.type === 'application/pdf' || photo?.name?.toLowerCase().endsWith('.pdf') ? (
               <iframe className="scan-pdf-preview" src={photoUrl} title="پیش‌نمایش فایل PDF نقشه" />
             ) : (
-              <img src={photoUrl} alt="پیش‌نمایش عکس نقشه انتخاب‌شده" />
+              <img src={photoUrl} alt="پیش‌نمایش عکس نقشه انتخاب‌شده" style={{ transform: `rotate(${rotation}deg) scale(${zoom})` }} />
             )}
             <div className="form-actions">
               <span>{photo?.name || 'فایل نقشه'}</span>
-              <button className="secondary-button" type="button" onClick={() => { setPhoto(null); setResult('') }}>حذف فایل</button>
+              {photo?.type !== 'application/pdf' && !photo?.name?.toLowerCase().endsWith('.pdf') && (
+                <>
+                  <button className="secondary-button" type="button" onClick={() => setRotation((value) => (value + 90) % 360)}>چرخش ۹۰ درجه</button>
+                  <button className="secondary-button" type="button" onClick={() => setZoom((value) => value >= 2 ? 1 : Number((value + 0.25).toFixed(2)))}>{zoom >= 2 ? 'اندازه اصلی' : 'بزرگ‌نمایی'}</button>
+                </>
+              )}
+              <button className="secondary-button" type="button" onClick={() => { setPhoto(null); setResult(''); setRotation(0); setZoom(1) }}>حذف فایل</button>
             </div>
           </div>
         )}
