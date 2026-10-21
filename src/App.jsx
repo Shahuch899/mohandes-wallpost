@@ -77,7 +77,7 @@ async function getAttachment(id) {
   })
 }
 
-async function deleteProjectAttachments(projectId) {
+async function deleteProjectAttachments(projectId, ownerId = null) {
   const db = await openFileDatabase()
 
   return new Promise((resolve, reject) => {
@@ -90,7 +90,8 @@ async function deleteProjectAttachments(projectId) {
     request.onsuccess = () => {
       const cursor = request.result
       if (cursor) {
-        cursor.delete()
+        const recordOwner = cursor.value?.ownerId
+        if (!ownerId || !recordOwner || recordOwner === ownerId) cursor.delete()
         cursor.continue()
       }
     }
@@ -503,6 +504,7 @@ export default function App() {
         await saveAttachment({
           id: attachments[i].id,
           projectId,
+          ownerId: authUser?.id || null,
           name: files[i].name,
           type: files[i].type,
           blob: files[i],
@@ -527,7 +529,7 @@ export default function App() {
     if (!window.confirm(`پروژه «${project.name}» و فایل‌های پیوست آن حذف شوند؟`)) return
 
     try {
-      await deleteProjectAttachments(project.id)
+      await deleteProjectAttachments(project.id, authUser?.id || null)
       setProjects((current) => current.filter((item) => item.id !== project.id))
       setMessage('پروژه حذف شد.')
     } catch (error) {
@@ -537,10 +539,21 @@ export default function App() {
   }
 async function openSavedFile(file) {
   try {
-    const record = await getAttachment(file.id)
+    const owningProject = projects.find((project) =>
+      (project.attachments || []).some((attachment) => attachment.id === file.id)
+    )
+    if (!owningProject) {
+      setMessage('دسترسی به این فایل از پروژه‌های حساب فعلی تأیید نشد.')
+      return
+    }
 
-    if (!record?.blob) {
-      setMessage(`فایل «${file.name}» پیدا نشد.`)
+    const record = await getAttachment(file.id)
+    if (!record?.blob || record.projectId !== owningProject.id) {
+      setMessage(`فایل «${file.name}» پیدا نشد یا به این پروژه تعلق ندارد.`)
+      return
+    }
+    if (record.ownerId && authUser?.id && record.ownerId !== authUser.id) {
+      setMessage('دسترسی به این فایل مجاز نیست.')
       return
     }
 
