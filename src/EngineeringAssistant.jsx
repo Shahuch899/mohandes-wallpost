@@ -15,11 +15,33 @@ export default function EngineeringAssistant() {
   const [wallThickness, setWallThickness] = useState('')
   const [wallType, setWallType] = useState('خارجی')
   const [result, setResult] = useState('')
+  const [fileMessage, setFileMessage] = useState('')
   const [rotation, setRotation] = useState(0)
   const [zoom, setZoom] = useState(1)
   const photoUrl = useMemo(() => photo ? URL.createObjectURL(photo) : '', [photo])
 
   useEffect(() => () => { if (photoUrl) URL.revokeObjectURL(photoUrl) }, [photoUrl])
+
+  function handlePlanFile(event) {
+    const file = event.target.files?.[0] || null
+    event.target.value = ''
+    setFileMessage('')
+    setResult('')
+    setRotation(0)
+    setZoom(1)
+    if (!file) return
+    const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')
+    const isImage = ['image/jpeg', 'image/png', 'image/webp'].includes(file.type)
+    if (!isPdf && !isImage) {
+      setFileMessage('این فرمت پشتیبانی نمی‌شود. فایل PDF، JPG، PNG یا WebP انتخاب کن.')
+      return
+    }
+    if (file.size > 15 * 1024 * 1024) {
+      setFileMessage('حجم فایل بیشتر از ۱۵ مگابایت است. لطفاً فایل کوچک‌تری انتخاب کن.')
+      return
+    }
+    setPhoto(file)
+  }
 
   function createReviewDraft(event) {
     event.preventDefault()
@@ -75,11 +97,18 @@ export default function EngineeringAssistant() {
 
       <div className="scan-card">
         <h3>۱. عکس گرفتن از نقشه یا انتخاب تصویر</h3>
+        <ul className="plan-photo-tips">
+          <li>کل نقشه و حاشیه‌های اندازه‌گذاری داخل عکس باشد.</li>
+          <li>گوشی را تا حد ممکن موازی کاغذ نگه دار؛ از سایه و تاری دوری کن.</li>
+          <li>اگر نوشته‌ها ریزند، از هر بخش یک عکس نزدیک و واضح هم بگیر.</li>
+          <li>فایل‌های این بخش فقط پیش‌نمایش می‌شوند؛ برای نگهداری در پروژه از بخش «مدیریت پروژه‌ها» استفاده کن.</li>
+        </ul>
+        {fileMessage && <p className="file-validation-message" role="alert">{fileMessage}</p>}
         <label className="camera-picker">
           <span aria-hidden="true">📷</span>
           <strong>باز کردن دوربین / انتخاب عکس</strong>
           <small>در گوشی، اگر مرورگر پشتیبانی کند، دوربین پشت باز می‌شود.</small>
-          <input type="file" accept="image/*,application/pdf,.pdf" capture="environment" onChange={(event) => { setPhoto(event.target.files?.[0] || null); setRotation(0); setZoom(1); setResult('') }} />
+          <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf,.pdf" capture="environment" onChange={handlePlanFile} />
         </label>
         {photoUrl && (
           <div className="scan-preview">
@@ -96,7 +125,7 @@ export default function EngineeringAssistant() {
                   <button className="secondary-button" type="button" onClick={() => setZoom((value) => value >= 2 ? 1 : Number((value + 0.25).toFixed(2)))}>{zoom >= 2 ? 'اندازه اصلی' : 'بزرگ‌نمایی'}</button>
                 </>
               )}
-              <button className="secondary-button" type="button" onClick={() => { setPhoto(null); setResult(''); setRotation(0); setZoom(1) }}>حذف فایل</button>
+              <button className="secondary-button" type="button" onClick={() => { setPhoto(null); setResult(''); setFileMessage(''); setRotation(0); setZoom(1) }}>حذف فایل</button>
             </div>
           </div>
         )}
@@ -132,7 +161,7 @@ export default function EngineeringAssistant() {
         </label>
         <div className="full-field form-actions">
           <button className="primary-button" type="submit">ساخت گزارش و برآورد اولیه</button>
-          <button className="secondary-button" type="button" onClick={() => { setPhoto(null); setDescription(''); setWallLength(''); setSpacing(''); setWallHeight(''); setWallThickness(''); setResult('') }}>پاک کردن فرم</button>
+          <button className="secondary-button" type="button" onClick={() => { setPhoto(null); setDescription(''); setWallLength(''); setSpacing(''); setWallHeight(''); setWallThickness(''); setResult(''); setFileMessage(''); setRotation(0); setZoom(1) }}>پاک کردن فرم</button>
         </div>
       </form>
 
