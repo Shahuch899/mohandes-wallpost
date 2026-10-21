@@ -63,6 +63,10 @@ function sanitizeDetection(data) {
     label: safeText(wall?.label, 160),
     x: validPoint(wall?.x) ? wall.x : null,
     y: validPoint(wall?.y) ? wall.y : null,
+    startX: validPoint(wall?.startX) ? wall.startX : null,
+    startY: validPoint(wall?.startY) ? wall.startY : null,
+    endX: validPoint(wall?.endX) ? wall.endX : null,
+    endY: validPoint(wall?.endY) ? wall.endY : null,
   }))
   const columns = safeArray(data.columns).map((column, index) => ({
     id: safeText(column?.id, 20) || `C${index + 1}`,
