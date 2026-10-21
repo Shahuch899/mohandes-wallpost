@@ -10,6 +10,8 @@ export async function onRequestGet({ env }) {
   }
 
   try {
+    // Diagnostic only: logs presence/absence, never any secret or database contents.
+    console.log('[db-check] D1 DB binding present:', Boolean(env && env.DB))
     if (!env || !env.DB) {
       console.error('Cloudflare Pages D1 binding named DB is unavailable.')
       return new Response(JSON.stringify({
