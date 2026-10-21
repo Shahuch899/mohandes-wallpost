@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { evaluateWallpostRules, estimateAssemblyChannels } from './wallpostRules.js'
 import { estimateWallpostHardware } from './wallpostHardware.js'
 import { getSuggestedPostPoints } from './wallpostGeometry.js'
+import { estimateConfirmedPlanTakeoff } from './wallpostTakeoff.js'
 
 function toNumber(value) {
   const map = { '۰':'0','۱':'1','۲':'2','۳':'3','۴':'4','۵':'5','۶':'6','۷':'7','۸':'8','۹':'9','٠':'0','١':'1','٢':'2','٣':'3','٤':'4','٥':'5','٦':'6','٧':'7','٨':'8','٩':'9' }
@@ -72,6 +73,12 @@ export default function EngineeringAssistant() {
     beamChannelCount: toNumber(beamChannelCount),
     fastenerType,
   }), [slidingPostCount, columnChannelCount, beamChannelCount, fastenerType])
+  const planTakeoff = useMemo(() => estimateConfirmedPlanTakeoff({
+    walls: analysis?.walls || [],
+    openings: analysis?.openings || [],
+    confirmedEntities,
+    fastenerType,
+  }), [analysis, confirmedEntities, fastenerType])
 
   useEffect(() => () => { if (photoUrl) URL.revokeObjectURL(photoUrl) }, [photoUrl])
 
@@ -180,6 +187,12 @@ export default function EngineeringAssistant() {
     if (!(Number.isFinite(height) && height > 0)) lines.push('نیاز به تکمیل: ارتفاع دیوار را با واحد متر وارد و با نقشه کنترل کن.')
     if (!(Number.isFinite(thickness) && thickness > 0)) lines.push('نیاز به تکمیل: ضخامت دیوار را با واحد سانتی‌متر وارد و با مشخصات مصالح تطبیق بده.')
     lines.push('', 'اطلاعات و توضیحات ثبت‌شده:', description.trim() || 'توضیحی وارد نشده است.')
+    if (analysis) {
+      lines.push('', 'فهرست اولیه مصالح استخراج‌شده از موارد تأییدشده نقشه:')
+      lines.push(`دیوارهای تأییدشده: ${planTakeoff.confirmedWallCount} | دیوارهای دارای طول: ${planTakeoff.measuredWallCount} | بازشوهای تأییدشده: ${planTakeoff.confirmedOpeningCount} | وادارهای میانی قابل جانمایی: ${planTakeoff.intermediatePostCount}`)
+      planTakeoff.hardware.items.filter((item) => item.quantity > 0).forEach((item) => lines.push(`- ${item.name}: ${item.quantity} ${item.unit}`))
+      lines.push(...planTakeoff.warnings.map((warning) => 'هشدار برآورد از نقشه: ' + warning))
+    }
     lines.push('', 'فهرست اولیه مصالح و اتصالات (بر اساس تعدادهای واردشده):')
     hardwareEstimate.items.filter((item) => item.quantity > 0).forEach((item) => {
       lines.push(`- ${item.name}: ${item.quantity} ${item.unit}`)
@@ -446,6 +459,26 @@ export default function EngineeringAssistant() {
           <button className="secondary-button" type="button" onClick={() => { setPhoto(null); setDescription(''); setWallLength(''); setSpacing(''); setWallHeight(''); setWallThickness(''); setResult(''); setAnalysis(null); setAnalysisMessage(''); setConfirmedEntities([]); setFileMessage(''); setRotation(0); setZoom(1) }}>پاک کردن فرم</button>
         </div>
       </form>
+
+      {analysis && (
+        <section className="scan-card" aria-labelledby="plan-takeoff-title">
+          <h3 id="plan-takeoff-title">فهرست اولیه مصالح از نقشه تأییدشده</h3>
+          <p>این فهرست فقط از دیوارها و بازشوهایی ساخته می‌شود که تیک تأییدشان را زده‌ای. برای ثبت محل وادار روی تصویر، دو انتهای خط دیوار هم باید قابل تشخیص باشند.</p>
+          <div className="project-summary-grid">
+            <div><strong>{planTakeoff.confirmedWallCount}</strong><span>دیوار تأییدشده</span></div>
+            <div><strong>{planTakeoff.measuredWallCount}</strong><span>دیوار دارای طول</span></div>
+            <div><strong>{planTakeoff.confirmedOpeningCount}</strong><span>بازشوی تأییدشده</span></div>
+            <div><strong>{planTakeoff.intermediatePostCount}</strong><span>وادار میانی قابل جانمایی</span></div>
+          </div>
+          {planTakeoff.unplacedLongWallCount > 0 && <p className="wallpost-rule-alert">{planTakeoff.unplacedLongWallCount} دیوار بلند به دلیل نبود مختصات معتبر ابتدا و انتها، وادار میانی قابل جانمایی ندارد.</p>}
+          <ul className="hardware-estimate-list">
+            {planTakeoff.hardware.items.filter((item) => item.quantity > 0).map((item) => (
+              <li key={item.key}><strong>{item.quantity} {item.unit}</strong> — {item.name}</li>
+            ))}
+          </ul>
+          <ul>{planTakeoff.warnings.map((warning, index) => <li key={index}>{warning}</li>)}</ul>
+        </section>
+      )}
 
       <section className="scan-card" aria-labelledby="hardware-estimate-title">
         <h3 id="hardware-estimate-title">۴. فهرست اولیه قطعات و اتصالات</h3>
