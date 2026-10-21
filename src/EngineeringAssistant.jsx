@@ -51,18 +51,27 @@ export default function EngineeringAssistant() {
     const thickness = toNumber(wallThickness)
     const lines = [
       'گزارش اولیه بررسی وال‌پست',
+      'زمان تهیه گزارش: ' + new Date().toLocaleString('fa-IR'),
       'نوع دیوار: ' + wallType,
-      'طول دیوار: ' + (Number.isFinite(length) && length > 0 ? length + ' متر' : 'ثبت نشده'),
-      'ارتفاع دیوار: ' + (Number.isFinite(height) && height > 0 ? height + ' متر' : 'ثبت نشده'),
-      'ضخامت دیوار: ' + (Number.isFinite(thickness) && thickness > 0 ? thickness + ' سانتی‌متر' : 'ثبت نشده'),
-      'فاصلهٔ مدنظر وادارها: ' + (Number.isFinite(maxSpacing) && maxSpacing > 0 ? maxSpacing + ' سانتی‌متر' : 'ثبت نشده'),
+      'طول دیوار: ' + (Number.isFinite(length) && length > 0 ? length + ' متر' : 'ثبت نشده یا نامعتبر'),
+      'ارتفاع دیوار: ' + (Number.isFinite(height) && height > 0 ? height + ' متر' : 'ثبت نشده یا نامعتبر'),
+      'ضخامت دیوار: ' + (Number.isFinite(thickness) && thickness > 0 ? thickness + ' سانتی‌متر' : 'ثبت نشده یا نامعتبر'),
+      'فاصلهٔ مدنظر وادارها: ' + (Number.isFinite(maxSpacing) && maxSpacing > 0 ? maxSpacing + ' سانتی‌متر' : 'ثبت نشده یا نامعتبر'),
     ]
     if (Number.isFinite(length) && length > 0 && Number.isFinite(maxSpacing) && maxSpacing > 0) {
       const spans = Math.ceil(length * 100 / maxSpacing)
-      lines.push('برآورد هندسی اولیه: حدود ' + spans + ' دهانه با فاصله‌ای بیشتر از مقدار واردشده نخواهند داشت.')
-      lines.push('این عدد فقط برآورد فاصله‌گذاری ساده است؛ تعداد و محل نهایی وادارها به بازشوها، گوشه‌ها، اتصالات، شرایط سازه و ضوابط پروژه وابسته است.')
+      const estimatedSpacing = (length * 100) / spans
+      lines.push('برآورد هندسی ساده: ' + spans + ' دهانه لازم است تا فاصلهٔ متوسط هر دهانه از ' + maxSpacing + ' سانتی‌متر بیشتر نشود.')
+      lines.push('فاصلهٔ متوسط محاسباتی در این تقسیم‌بندی: حدود ' + estimatedSpacing.toFixed(1) + ' سانتی‌متر.')
+      lines.push('این محاسبه فقط تقسیم طول صاف دیوار است؛ تعداد و محل نهایی وادارها را از آن به‌تنهایی تعیین نکن.')
     } else {
-      lines.push('برای برآورد فاصله‌گذاری، طول دیوار و فاصلهٔ مدنظر را وارد کن.')
+      lines.push('برای برآورد فاصله‌گذاری، طول دیوار و فاصلهٔ مدنظر را به‌صورت عدد مثبت وارد کن.')
+    }
+    if (!(Number.isFinite(height) && height > 0)) {
+      lines.push('نیاز به تکمیل: ارتفاع دیوار را با واحد متر وارد و با نقشه کنترل کن.')
+    }
+    if (!(Number.isFinite(thickness) && thickness > 0)) {
+      lines.push('نیاز به تکمیل: ضخامت دیوار را با واحد سانتی‌متر وارد و با مشخصات مصالح تطبیق بده.')
     }
     lines.push('')
     lines.push('اطلاعات و توضیحات ثبت‌شده:')
