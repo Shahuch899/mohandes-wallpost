@@ -51,6 +51,7 @@ export default function WallpostEstimate({ projects = [], onOpenProjects }) {
   const [drawingUrl, setDrawingUrl] = useState('')
   const [drawingError, setDrawingError] = useState('')
   const [markers, setMarkers] = useState([])
+  const [markerType, setMarkerType] = useState('وادار میانی')
 
   const project = projects.find((p) => p.id === projectId) || null
   const drawings = project?.attachments || []
@@ -131,22 +132,27 @@ export default function WallpostEstimate({ projects = [], onOpenProjects }) {
       {selectedDrawing && (
         <section className="dimension-tool">
           <h3>پیش‌نمایش نقشه انتخاب‌شده</h3>
-          <p>برای تصویر، روی محل موردنظر بزن تا نشانگر دستی ثبت شود. این علامت‌گذاری کمکی است و تشخیص خودکار دیوارها یا تأیید مهندسی محسوب نمی‌شود.</p>
+          <p>نوع نشانگر را انتخاب کن و سپس روی تصویر بزن. این جانمایی دستی است؛ هنوز تشخیص خودکار دیوارها انجام نمی‌شود.</p>
+          <label>نوع نشانگر روی نقشه
+            <select value={markerType} onChange={(event) => setMarkerType(event.target.value)}>
+              <option>وادار انتهایی</option><option>وادار میانی</option><option>عضو کنار بازشو</option><option>بازشو</option><option>ستون</option>
+            </select>
+          </label>
           {drawingError && <p className="form-message" role="status">{drawingError}</p>}
           {drawingUrl && selectedDrawing.name?.match(/\.(png|jpe?g|webp|gif|bmp)$/i) && (
             <div className="drawing-markup" onClick={(event) => {
               const rect = event.currentTarget.getBoundingClientRect()
               const x = ((event.clientX - rect.left) / rect.width) * 100
               const y = ((event.clientY - rect.top) / rect.height) * 100
-              setMarkers((current) => [...current, { x, y, id: Date.now() }])
+              setMarkers((current) => [...current, { x, y, id: Date.now(), type: markerType }])
             }}>
               <img src={drawingUrl} alt={'نقشه ' + selectedDrawing.name} />
-              {markers.map((marker, index) => <span key={marker.id} className="drawing-marker" style={{ left: marker.x + '%', top: marker.y + '%' }} title={'نشانگر ' + (index + 1)}>{index + 1}</span>)}
+              {markers.map((marker, index) => <span key={marker.id} className="drawing-marker" style={{ left: marker.x + '%', top: marker.y + '%' }} title={marker.type + ' - نشانگر ' + (index + 1)}>{index + 1}</span>)}
             </div>
           )}
           {drawingUrl && selectedDrawing.name?.match(/\.pdf$/i) && <iframe className="drawing-pdf-preview" src={drawingUrl} title={'پیش‌نمایش ' + selectedDrawing.name} />}
           {drawingUrl && !selectedDrawing.name?.match(/\.(png|jpe?g|webp|gif|bmp|pdf)$/i) && <p>پیش‌نمایش این نوع فایل در صفحه پشتیبانی نشده است؛ از مدیریت پروژه‌ها برای باز کردن فایل استفاده کن.</p>}
-          {markers.length > 0 && <div className="form-actions no-print"><span>نشانگرهای دستی: {markers.length}</span><button type="button" className="secondary-button" onClick={() => setMarkers([])}>پاک‌کردن نشانگرها</button></div>}
+          {markers.length > 0 && <div className="form-actions no-print"><span>نشانگرهای دستی: {markers.length} — {markers.map((marker, index) => (index ? '، ' : '') + (index + 1) + ': ' + marker.type)}</span><button type="button" className="secondary-button" onClick={() => setMarkers([])}>پاک‌کردن نشانگرها</button></div>}
         </section>
       )}
       <div className="project-form">
