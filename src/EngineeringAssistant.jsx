@@ -199,6 +199,9 @@ export default function EngineeringAssistant() {
           const rules = evaluateWallpostRules({ lengthM: wall.lengthM, heightM: toNumber(wallHeight) })
           lines.push(...rules.notes.map((note) => `قاعده برای ${wall.id}: ${note}`))
           if (rules.middlePost) lines.push(`تذکر ${wall.id}: محل وادار میانی فقط پس از تعیین هندسه دقیق دیوار مشخص شود؛ نقطه AI برای جانمایی قطعی کافی نیست.`)
+          const postPoints = getSuggestedPostPoints(wall)
+          if (postPoints.length) lines.push(`جانمایی هندسی پیشنهادی برای ${wall.id}: ${postPoints.map((point) => `${point.distanceM} متر از ابتدای خط تشخیص‌داده‌شده`).join('، ')}؛ فقط پس از تأیید دو انتهای خط روی تصویر قابل استفاده است.`)
+          else if (rules.middlePost) lines.push(`جانمایی ${wall.id}: دو انتهای خط دیوار برای تعیین نقطه قابل‌اعتماد در دسترس نیست؛ محل وادار روی تصویر مشخص نشد.`)
           const channels = estimateAssemblyChannels(wall.lengthM, 'column')
           if (channels) lines.push(`برآورد ناودانی مونتاژیِ فرضی برای طول ${wall.id}: حدود ${channels.count} عدد با طول ${channels.pieceLengthCm} سانتی‌متر؛ ${channels.note}`)
         }
