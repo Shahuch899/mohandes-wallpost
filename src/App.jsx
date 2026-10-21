@@ -1,6 +1,7 @@
 
 import { useEffect, useState } from 'react'
 import './App.css'
+import EngineeringAssistant from './EngineeringAssistant.jsx'
 
 const STORAGE_KEY = 'mohandes-wallpost-projects'
 const DB_NAME = 'mohandes-wallpost-files'
@@ -1288,7 +1289,14 @@ async function openSavedFile(file) {
           </section>
         )}
 
-        {selected && selected !== 'مدیریت پروژه‌ها' && selected !== 'تحلیل هوشمند نقشه' && (
+        {selected === 'محاسبات وال‌پست' && (
+          <>
+            <button className="close-button" onClick={() => setSelected(null)}>بازگشت به داشبورد ×</button>
+            <EngineeringAssistant />
+          </>
+        )}
+
+        {selected && selected !== 'مدیریت پروژه‌ها' && selected !== 'تحلیل هوشمند نقشه' && selected !== 'محاسبات وال‌پست' && (
           <section className="work-panel">
             <button className="close-button" onClick={() => setSelected(null)}>بازگشت به داشبورد ×</button>
             <h2>{selected}</h2>
