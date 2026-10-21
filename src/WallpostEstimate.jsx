@@ -52,6 +52,7 @@ export default function WallpostEstimate({ projects = [], onOpenProjects }) {
   const [drawingError, setDrawingError] = useState('')
   const [markers, setMarkers] = useState([])
   const [markersReady, setMarkersReady] = useState(false)
+  const [markersForDrawingId, setMarkersForDrawingId] = useState('')
   const [markerType, setMarkerType] = useState('وادار میانی')
 
   const project = projects.find((p) => p.id === projectId) || null
@@ -65,6 +66,7 @@ export default function WallpostEstimate({ projects = [], onOpenProjects }) {
     setDrawingError('')
     setMarkers([])
     setMarkersReady(false)
+    setMarkersForDrawingId('')
     if (!selectedDrawing?.id) return undefined
     try {
       const saved = JSON.parse(localStorage.getItem('mohandes-wallpost-plan-markers') || '{}')
@@ -73,6 +75,7 @@ export default function WallpostEstimate({ projects = [], onOpenProjects }) {
       setMarkers([])
     }
     setMarkersReady(true)
+    setMarkersForDrawingId(selectedDrawing.id)
     loadDrawingBlob(selectedDrawing.id).then((blob) => {
       if (cancelled) return
       if (!blob) { setDrawingError('فایل در حافظه این مرورگر پیدا نشد. همان مرورگری را استفاده کن که نقشه را در آن بارگذاری کردی.'); return }
@@ -83,7 +86,7 @@ export default function WallpostEstimate({ projects = [], onOpenProjects }) {
   }, [selectedDrawing?.id])
 
   useEffect(() => {
-    if (!selectedDrawing?.id || !markersReady) return
+    if (!selectedDrawing?.id || !markersReady || markersForDrawingId !== selectedDrawing.id) return
     try {
       const saved = JSON.parse(localStorage.getItem('mohandes-wallpost-plan-markers') || '{}')
       saved[selectedDrawing.id] = markers
@@ -91,7 +94,7 @@ export default function WallpostEstimate({ projects = [], onOpenProjects }) {
     } catch {
       setDrawingError('ذخیره نشانگرها در این مرورگر انجام نشد؛ فضای ذخیره‌سازی را بررسی کن.')
     }
-  }, [markers, markersReady, selectedDrawing?.id])
+  }, [markers, markersReady, markersForDrawingId, selectedDrawing?.id])
 
   const estimate = useMemo(() => {
     const L = num(wallLength), H = num(wallHeight), S = num(maxSpan)
