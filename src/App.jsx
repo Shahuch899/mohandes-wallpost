@@ -1,6 +1,7 @@
 
 import { useEffect, useState } from 'react'
 import './App.css'
+import WallpostCalculator from './WallpostCalculator.jsx'
 
 const STORAGE_KEY = 'mohandes-wallpost-projects'
 const DB_NAME = 'mohandes-wallpost-files'
@@ -1272,6 +1273,8 @@ async function openSavedFile(file) {
                     هشدار: این فهرست جایگزین استخراج خودکار یا بررسی مهندس نیست. خروجی JSON برای نگهداری داده‌ها و استفاده در مراحل بعدی توسعه است.
                   </p>
                 </section>
+
+                <WallpostCalculator />
 
                 {currentAnalysisFile && (
                   <div className="form-message" role="status">
