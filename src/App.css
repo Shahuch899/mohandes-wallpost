@@ -1033,3 +1033,23 @@ footer span:first-child {
   width: min(100%, 240px);
   font-size: 11px;
 }
+
+
+.plan-photo-tips {
+  margin: 0 0 14px;
+  padding: 12px 30px 12px 12px;
+  border: 1px solid #e8eaee;
+  border-radius: 9px;
+  background: #fff;
+  color: #5e6878;
+  font-size: 12px;
+  line-height: 2;
+}
+.file-validation-message {
+  padding: 10px 12px;
+  border: 1px solid #e8b9b9;
+  border-radius: 8px;
+  background: #fff3f3;
+  color: #9b2929 !important;
+  font-size: 12px !important;
+}
