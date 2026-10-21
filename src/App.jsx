@@ -1310,7 +1310,7 @@ async function openSavedFile(file) {
         {selected === 'کنترل ضوابط' && (
           <>
             <button className="close-button" onClick={() => setSelected(null)}>بازگشت به داشبورد ×</button>
-            <RegulationsChecklist />
+            <RegulationsChecklist userId={authUser?.id} />
           </>
         )}
 
