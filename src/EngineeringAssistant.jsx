@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { evaluateWallpostRules, estimateAssemblyChannels } from './wallpostRules.js'
 import { estimateWallpostHardware } from './wallpostHardware.js'
+import { getSuggestedPostPoints } from './wallpostGeometry.js'
 
 function toNumber(value) {
   const map = { '۰':'0','۱':'1','۲':'2','۳':'3','۴':'4','۵':'5','۶':'6','۷':'7','۸':'8','۹':'9','٠':'0','١':'1','٢':'2','٣':'3','٤':'4','٥':'5','٦':'6','٧':'7','٨':'8','٩':'9' }
@@ -255,12 +256,28 @@ export default function EngineeringAssistant() {
         context.fillText(label, boxX + boxWidth - fontSize * 0.35, boxY + fontSize * 1.15)
       }
       const hasPoint = (item) => Number.isFinite(item?.x) && Number.isFinite(item?.y)
+      const hasSegment = (wall) => [wall?.startX, wall?.startY, wall?.endX, wall?.endY].every((value) => Number.isFinite(value) && value >= 0 && value <= 1)
       analysis.walls.forEach((wall) => {
-        if (!confirmedEntities.includes(wall.id) || !hasPoint(wall)) return
-        if (wall.lengthM != null && wall.lengthM > 4.5) {
-          drawMarker(wall.x, wall.y, `وادار میانی پیشنهادی · ${wall.id}`, '#c73535')
-        } else {
-          drawMarker(wall.x, wall.y, `${wall.id} · دیوار تأییدشده`, '#1769aa')
+        if (!confirmedEntities.includes(wall.id)) return
+        if (hasSegment(wall)) {
+          const x1 = wall.startX * canvas.width
+          const y1 = wall.startY * (canvas.height - footerHeight)
+          const x2 = wall.endX * canvas.width
+          const y2 = wall.endY * (canvas.height - footerHeight)
+          context.beginPath()
+          context.moveTo(x1, y1)
+          context.lineTo(x2, y2)
+          context.strokeStyle = '#1769aa'
+          context.lineWidth = Math.max(3, fontSize * 0.16)
+          context.stroke()
+          drawMarker(wall.startX, wall.startY, wall.id, '#1769aa')
+          const suggestedPoints = getSuggestedPostPoints(wall)
+          suggestedPoints.forEach((point) => drawMarker(point.x, point.y, `وادار ${point.index} · ${wall.id}`, '#c73535'))
+          if (wall.lengthM != null && wall.lengthM > 4.5 && suggestedPoints.length === 0) {
+            drawMarker(wall.endX, wall.endY, `بررسی وادار · ${wall.id}`, '#c73535')
+          }
+        } else if (hasPoint(wall)) {
+          drawMarker(wall.x, wall.y, wall.lengthM != null && wall.lengthM > 4.5 ? `محل تقریبی · ${wall.id}` : `${wall.id} · دیوار تأییدشده`, wall.lengthM != null && wall.lengthM > 4.5 ? '#c73535' : '#1769aa')
         }
       })
       analysis.columns.forEach((column) => {
@@ -373,6 +390,8 @@ export default function EngineeringAssistant() {
                 <small>{wall.label || 'توضیحی ثبت نشده'} · {confidenceLabel(wall.confidence)} ({Math.round(wall.confidence * 100)}٪)</small>
                 {wall.lengthM != null && <small className="wallpost-rule-note">{evaluateWallpostRules({ lengthM: wall.lengthM, heightM: toNumber(wallHeight) }).notes.join(' ')}</small>}
                 {wall.lengthM != null && evaluateWallpostRules({ lengthM: wall.lengthM }).middlePost && <small className="wallpost-rule-alert">وادار میانی پیشنهادی — طول بیشتر از ۴٫۵ متر؛ محل دقیق هنوز تعیین نشده است.</small>}
+                {wall.lengthM != null && getSuggestedPostPoints(wall).length > 0 && <small className="wallpost-rule-note">نقاط پیشنهادی روی خط تقریبی دیوار: {getSuggestedPostPoints(wall).map((point) => `${point.distanceM} متر از ابتدا`).join('، ')}. این جانمایی فقط وقتی معتبر است که دو انتهای خط روی تصویر درست تشخیص داده شده باشند.</small>}
+                {wall.lengthM != null && wall.lengthM > 4.5 && getSuggestedPostPoints(wall).length === 0 && <small className="wallpost-rule-alert">برای جانمایی روی تصویر، دو انتهای دیوار با اطمینان کافی تشخیص داده نشده‌اند؛ محل وادار روی نقشه علامت‌گذاری نمی‌شود.</small>}
               </span>
             </label>
           ))}
