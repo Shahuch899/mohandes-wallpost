@@ -56,6 +56,7 @@ export default function WallpostEstimate({ projects = [], onOpenProjects }) {
     if (!estimate || !calculated) return items
     return items.map((item) => ({
       ...item,
+      spec: item.id === 'end' || item.id === 'middle' ? `${profileSize} · ضخامت دیوار ${thickness} سانتی‌متر` : item.spec,
       qty: item.id === 'end' ? 2 * estimate.H
         : item.id === 'middle' ? estimate.middlePosts * estimate.H
         : item.id === 'opening' ? estimate.openingLength
@@ -171,7 +172,7 @@ export default function WallpostEstimate({ projects = [], onOpenProjects }) {
                 <thead><tr><th>شرح کالا</th><th>مشخصات / ابعاد</th><th>واحد</th><th>تعداد / مقدار</th><th>قیمت واحد (تومان)</th><th>مبلغ (تومان)</th></tr></thead>
                 <tbody>{invoiceItems.map((item) => <tr key={item.id}>
                   <td><input aria-label="شرح کالا" value={item.name} onChange={(e) => updateItem(item.id, 'name', e.target.value)} /></td>
-                  <td><input aria-label="مشخصات کالا" value={item.id === 'end' || item.id === 'middle' ? `${profileSize} · ضخامت دیوار ${thickness} سانتی‌متر` : item.spec} onChange={(e) => updateItem(item.id, 'spec', e.target.value)} /></td>
+                  <td><input aria-label="مشخصات کالا" value={item.spec} onChange={(e) => updateItem(item.id, 'spec', e.target.value)} /></td>
                   <td>{item.unit}</td>
                   <td><input aria-label="مقدار" inputMode="decimal" value={item.qty} onChange={(e) => updateItem(item.id, 'qty', e.target.value)} /></td>
                   <td><input aria-label="قیمت واحد" inputMode="numeric" value={item.price} onChange={(e) => updateItem(item.id, 'price', e.target.value)} /></td>
