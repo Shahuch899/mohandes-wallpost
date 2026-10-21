@@ -1,0 +1,137 @@
+import { useEffect, useMemo, useState } from 'react'
+
+function toNumber(value) {
+  const map = { '۰':'0','۱':'1','۲':'2','۳':'3','۴':'4','۵':'5','۶':'6','۷':'7','۸':'8','۹':'9','٠':'0','١':'1','٢':'2','٣':'3','٤':'4','٥':'5','٦':'6','٧':'7','٨':'8','٩':'9' }
+  const normalized = String(value || '').replace(/[۰-۹٠-٩]/g, (digit) => map[digit]).replace(/[،٬,]/g, '').replace(/٫/g, '.').trim()
+  return normalized ? Number(normalized) : NaN
+}
+
+export default function EngineeringAssistant() {
+  const [photo, setPhoto] = useState(null)
+  const [description, setDescription] = useState('')
+  const [wallLength, setWallLength] = useState('')
+  const [spacing, setSpacing] = useState('')
+  const [wallHeight, setWallHeight] = useState('')
+  const [wallThickness, setWallThickness] = useState('')
+  const [wallType, setWallType] = useState('خارجی')
+  const [result, setResult] = useState('')
+  const photoUrl = useMemo(() => photo ? URL.createObjectURL(photo) : '', [photo])
+
+  useEffect(() => () => { if (photoUrl) URL.revokeObjectURL(photoUrl) }, [photoUrl])
+
+  function createReviewDraft(event) {
+    event.preventDefault()
+    const length = toNumber(wallLength)
+    const maxSpacing = toNumber(spacing)
+    const height = toNumber(wallHeight)
+    const thickness = toNumber(wallThickness)
+    const lines = [
+      'گزارش اولیه بررسی وال‌پست',
+      'نوع دیوار: ' + wallType,
+      'طول دیوار: ' + (Number.isFinite(length) && length > 0 ? length + ' متر' : 'ثبت نشده'),
+      'ارتفاع دیوار: ' + (Number.isFinite(height) && height > 0 ? height + ' متر' : 'ثبت نشده'),
+      'ضخامت دیوار: ' + (Number.isFinite(thickness) && thickness > 0 ? thickness + ' سانتی‌متر' : 'ثبت نشده'),
+      'فاصلهٔ مدنظر وادارها: ' + (Number.isFinite(maxSpacing) && maxSpacing > 0 ? maxSpacing + ' سانتی‌متر' : 'ثبت نشده'),
+    ]
+    if (Number.isFinite(length) && length > 0 && Number.isFinite(maxSpacing) && maxSpacing > 0) {
+      const spans = Math.ceil(length * 100 / maxSpacing)
+      lines.push('برآورد هندسی اولیه: حدود ' + spans + ' دهانه با فاصله‌ای بیشتر از مقدار واردشده نخواهند داشت.')
+      lines.push('این عدد فقط برآورد فاصله‌گذاری ساده است؛ تعداد و محل نهایی وادارها به بازشوها، گوشه‌ها، اتصالات، شرایط سازه و ضوابط پروژه وابسته است.')
+    } else {
+      lines.push('برای برآورد فاصله‌گذاری، طول دیوار و فاصلهٔ مدنظر را وارد کن.')
+    }
+    lines.push('')
+    lines.push('اطلاعات و توضیحات ثبت‌شده:')
+    lines.push(description.trim() || 'توضیحی وارد نشده است.')
+    lines.push('')
+    lines.push('مواردی که باید بررسی شوند:')
+    lines.push('۱. مقیاس و اندازه‌های درج‌شده روی نقشه')
+    lines.push('۲. بازشوهای در و پنجره و محل برخورد دیوارها')
+    lines.push('۳. ارتفاع آزاد دیوار و شرایط اتصال به قاب')
+    lines.push('۴. نوع و ضخامت دیوار و جزئیات اجرایی')
+    lines.push('۵. تطبیق نهایی با نقشه سازه و ضوابط معتبر توسط مهندس مسئول')
+    lines.push('')
+    lines.push('محدودیت: این نسخه تصویر را خودکار نمی‌خواند و متن را به سرویس هوش مصنوعی ارسال نمی‌کند. گزارش بر اساس داده‌های دستی واردشده ساخته شده است.')
+    setResult(lines.join('\n'))
+  }
+
+  function downloadReport() {
+    if (!result) return
+    const blob = new Blob([result], { type: 'text/plain;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = 'گزارش-اولیه-والپست.txt'
+    link.click()
+    URL.revokeObjectURL(url)
+  }
+
+  return (
+    <section className="work-panel engineering-assistant" aria-labelledby="engineering-assistant-title">
+      <h2 id="engineering-assistant-title">دستیار مهندسی و اسکن نقشه</h2>
+      <p>با دوربین گوشی از نقشه عکس بگیر یا تصویر/PDF نقشه را در بخش «مدیریت پروژه‌ها» بارگذاری کن. فعلاً عکس در همین صفحه پیش‌نمایش می‌شود؛ تشخیص خودکار خطوط و اندازه‌ها در مرحلهٔ بعدی اضافه خواهد شد.</p>
+
+      <div className="scan-card">
+        <h3>۱. عکس گرفتن از نقشه یا انتخاب تصویر</h3>
+        <label className="camera-picker">
+          <span aria-hidden="true">📷</span>
+          <strong>باز کردن دوربین / انتخاب عکس</strong>
+          <small>در گوشی، اگر مرورگر پشتیبانی کند، دوربین پشت باز می‌شود.</small>
+          <input type="file" accept="image/*" capture="environment" onChange={(event) => setPhoto(event.target.files?.[0] || null)} />
+        </label>
+        {photoUrl && (
+          <div className="scan-preview">
+            <img src={photoUrl} alt="پیش‌نمایش عکس نقشه انتخاب‌شده" />
+            <div className="form-actions">
+              <span>{photo?.name || 'تصویر نقشه'}</span>
+              <button className="secondary-button" type="button" onClick={() => { setPhoto(null); setResult('') }}>حذف عکس</button>
+            </div>
+          </div>
+        )}
+      </div>
+
+      <form className="project-form" onSubmit={createReviewDraft}>
+        <h3 className="full-field">۲. مشخصات دیوار را وارد کن</h3>
+        <label>
+          نوع دیوار
+          <select value={wallType} onChange={(event) => setWallType(event.target.value)}>
+            <option>خارجی</option><option>داخلی</option><option>جان‌پناه</option><option>دیوار پیرامون راه‌پله</option><option>سایر</option>
+          </select>
+        </label>
+        <label>
+          طول دیوار (متر)
+          <input inputMode="decimal" value={wallLength} onChange={(event) => setWallLength(event.target.value)} placeholder="مثلاً ۵٫۲" />
+        </label>
+        <label>
+          ارتفاع دیوار (متر)
+          <input inputMode="decimal" value={wallHeight} onChange={(event) => setWallHeight(event.target.value)} placeholder="مثلاً ۳" />
+        </label>
+        <label>
+          ضخامت دیوار (سانتی‌متر)
+          <input inputMode="decimal" value={wallThickness} onChange={(event) => setWallThickness(event.target.value)} placeholder="مثلاً ۱۵" />
+        </label>
+        <label className="full-field">
+          فاصلهٔ مدنظر بین وادارها (سانتی‌متر)
+          <input inputMode="decimal" value={spacing} onChange={(event) => setSpacing(event.target.value)} placeholder="طبق نقشه یا ضابطه پروژه وارد کن" />
+        </label>
+        <label className="full-field">
+          توضیح فنی برای دستیار
+          <textarea rows="4" value={description} onChange={(event) => setDescription(event.target.value)} placeholder="مثلاً دیوار خارجی طبقه دوم، یک پنجره دارد، طول‌های معلوم ۲٫۱ و ۱٫۴ متر هستند؛ محل بازشو و اتصال‌ها باید بررسی شود." />
+        </label>
+        <div className="full-field form-actions">
+          <button className="primary-button" type="submit">ساخت گزارش و برآورد اولیه</button>
+          <button className="secondary-button" type="button" onClick={() => { setPhoto(null); setDescription(''); setWallLength(''); setSpacing(''); setWallHeight(''); setWallThickness(''); setResult('') }}>پاک کردن فرم</button>
+        </div>
+      </form>
+
+      {result && (
+        <div className="assistant-result" aria-live="polite">
+          <h3>گزارش اولیه</h3>
+          <pre>{result}</pre>
+          <button className="primary-button" type="button" onClick={downloadReport}>دانلود گزارش</button>
+        </div>
+      )}
+      <p className="form-message" role="note">توجه فنی: این ابزار در حال حاضر یک فرم کمکی و برآورد هندسی ساده است، نه تحلیل هوش مصنوعی و نه تأیید طراحی اجرایی. تعداد و جزئیات نهایی وال‌پست باید با نقشه سازه، شرایط پروژه و ضوابط معتبر توسط مهندس مسئول کنترل شود.</p>
+    </section>
+  )
+}
