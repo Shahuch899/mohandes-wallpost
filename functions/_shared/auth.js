@@ -136,6 +136,15 @@ export async function checkAuthRateLimit(db, request, action, identity = '') {
     if (identity) return checkOneRateLimit(db, `register:email:${identity}`, 3600, 4)
     return true
   }
+  if (action === 'password-reset') {
+    const ipAllowed = await checkOneRateLimit(db, `password-reset:ip:${ip}`, 3600, 5)
+    if (!ipAllowed) return false
+    if (identity) return checkOneRateLimit(db, `password-reset:email:${identity}`, 3600, 3)
+    return true
+  }
+  if (action === 'password-reset-confirm') {
+    return checkOneRateLimit(db, `password-reset-confirm:ip:${ip}`, 900, 10)
+  }
   const ipAllowed = await checkOneRateLimit(db, `login:ip:${ip}`, 900, 20)
   if (!ipAllowed) return false
   if (identity) return checkOneRateLimit(db, `login:email:${identity}`, 900, 8)
