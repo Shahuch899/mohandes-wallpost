@@ -69,7 +69,7 @@ export default function EngineeringAssistant() {
   return (
     <section className="work-panel engineering-assistant" aria-labelledby="engineering-assistant-title">
       <h2 id="engineering-assistant-title">دستیار مهندسی و اسکن نقشه</h2>
-      <p>با دوربین گوشی از نقشه عکس بگیر یا تصویر/PDF نقشه را در بخش «مدیریت پروژه‌ها» بارگذاری کن. فعلاً عکس در همین صفحه پیش‌نمایش می‌شود؛ تشخیص خودکار خطوط و اندازه‌ها در مرحلهٔ بعدی اضافه خواهد شد.</p>
+      <p>با دوربین گوشی عکس بگیر یا تصویر و PDF را مستقیم انتخاب کن. فایل فقط برای پیش‌نمایش همین صفحه استفاده می‌شود و فعلاً به پروژه ذخیره نمی‌شود؛ تشخیص خودکار خطوط و اندازه‌ها هنوز فعال نیست.</p>
 
       <div className="scan-card">
         <h3>۱. عکس گرفتن از نقشه یا انتخاب تصویر</h3>
@@ -77,14 +77,18 @@ export default function EngineeringAssistant() {
           <span aria-hidden="true">📷</span>
           <strong>باز کردن دوربین / انتخاب عکس</strong>
           <small>در گوشی، اگر مرورگر پشتیبانی کند، دوربین پشت باز می‌شود.</small>
-          <input type="file" accept="image/*" capture="environment" onChange={(event) => setPhoto(event.target.files?.[0] || null)} />
+          <input type="file" accept="image/*,application/pdf,.pdf" capture="environment" onChange={(event) => setPhoto(event.target.files?.[0] || null)} />
         </label>
         {photoUrl && (
           <div className="scan-preview">
-            <img src={photoUrl} alt="پیش‌نمایش عکس نقشه انتخاب‌شده" />
+            {photo?.type === 'application/pdf' || photo?.name?.toLowerCase().endsWith('.pdf') ? (
+              <iframe className="scan-pdf-preview" src={photoUrl} title="پیش‌نمایش فایل PDF نقشه" />
+            ) : (
+              <img src={photoUrl} alt="پیش‌نمایش عکس نقشه انتخاب‌شده" />
+            )}
             <div className="form-actions">
-              <span>{photo?.name || 'تصویر نقشه'}</span>
-              <button className="secondary-button" type="button" onClick={() => { setPhoto(null); setResult('') }}>حذف عکس</button>
+              <span>{photo?.name || 'فایل نقشه'}</span>
+              <button className="secondary-button" type="button" onClick={() => { setPhoto(null); setResult('') }}>حذف فایل</button>
             </div>
           </div>
         )}
