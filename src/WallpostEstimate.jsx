@@ -55,8 +55,7 @@ export default function WallpostEstimate({ projects = [], onOpenProjects }) {
   const [markersForDrawingId, setMarkersForDrawingId] = useState('')
   const [markerType, setMarkerType] = useState('وادار میانی')
   const [planWalls, setPlanWalls] = useState([
-    { id: 'wall-1', name: 'دیوار ۱', length: '6', height: '3', openings: '1' },
-    { id: 'wall-2', name: 'دیوار ۲', length: '4', height: '3', openings: '0' },
+    { id: 'wall-1', name: 'دیوار ۱', length: '', height: '3', openings: '0' },
   ])
   const [planWallsCalculated, setPlanWallsCalculated] = useState(false)
 
