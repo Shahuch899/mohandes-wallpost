@@ -8,6 +8,7 @@ export default function WallpostEstimate({ projects = [], onOpenProjects }) {
   const [floorHeight, setFloorHeight] = useState('')
   const [notes, setNotes] = useState('')
   const [message, setMessage] = useState('')
+  const [loadedProjectId, setLoadedProjectId] = useState('')
 
   const project = projects.find((item) => item.id === projectId) || null
   const drawings = project?.attachments || []
@@ -17,20 +18,23 @@ export default function WallpostEstimate({ projects = [], onOpenProjects }) {
     if (!projectId) {
       setFloorHeight('')
       setNotes('')
+      setLoadedProjectId('')
       return
     }
     try {
       const saved = JSON.parse(localStorage.getItem(NOTES_KEY) || '{}')
       setFloorHeight(saved[projectId]?.floorHeight || '')
       setNotes(saved[projectId]?.notes || '')
+      setLoadedProjectId(projectId)
     } catch {
       setFloorHeight('')
       setNotes('')
+      setLoadedProjectId(projectId)
     }
   }, [projectId])
 
   useEffect(() => {
-    if (!projectId) return
+    if (!projectId || loadedProjectId !== projectId) return
     try {
       const saved = JSON.parse(localStorage.getItem(NOTES_KEY) || '{}')
       saved[projectId] = { floorHeight, notes }
@@ -38,7 +42,7 @@ export default function WallpostEstimate({ projects = [], onOpenProjects }) {
     } catch {
       setMessage('ذخیره اطلاعات در این مرورگر انجام نشد؛ فضای ذخیره‌سازی را بررسی کن.')
     }
-  }, [projectId, floorHeight, notes])
+  }, [projectId, loadedProjectId, floorHeight, notes])
 
   function calculateWallpost() {
     if (!project) {
