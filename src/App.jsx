@@ -222,6 +222,8 @@ export default function App() {
   const [saving, setSaving] = useState(false)
   const [analysisProjectId, setAnalysisProjectId] = useState('')
   const [analysisFileId, setAnalysisFileId] = useState('')
+  const [visionBusy, setVisionBusy] = useState(false)
+  const [previewUrl, setPreviewUrl] = useState('')
   const [analysisRecords, setAnalysisRecords] = useState(() => {
     if (authEnabled) return {}
     try {
@@ -241,6 +243,31 @@ export default function App() {
     : { drawingType: 'پلان معماری', notes: '' }
   const activeDimensionWorksheet = activeAnalysisRecord.worksheet || emptyDimensionWorksheet()
   const activePlanEntities = Array.isArray(activeAnalysisRecord.entities) ? activeAnalysisRecord.entities : []
+
+
+  useEffect(() => {
+    let cancelled = false
+    let objectUrl = ''
+    setPreviewUrl('')
+
+    if (!currentAnalysisFile?.id) return undefined
+
+    getAttachment(currentAnalysisFile.id)
+      .then((record) => {
+        if (cancelled || !record?.blob) return
+        objectUrl = URL.createObjectURL(record.blob)
+        setPreviewUrl(objectUrl)
+      })
+      .catch((error) => {
+        console.error('Plan preview could not be loaded:', error)
+        if (!cancelled) setPreviewUrl('')
+      })
+
+    return () => {
+      cancelled = true
+      if (objectUrl) URL.revokeObjectURL(objectUrl)
+    }
+  }, [currentAnalysisFile?.id])
 
   useEffect(() => {
     if (!authEnabled) {
@@ -647,6 +674,48 @@ async function openSavedFile(file) {
     setMessage('بعد نامعلوم محاسبه و ذخیره شد؛ پیش از استفاده اجرایی آن را تأیید کن.')
   }
 
+  async function runVisionPlanAnalysis() {
+    if (!currentAnalysisFile || visionBusy) return
+    setVisionBusy(true)
+    setMessage('در حال آماده‌سازی فایل برای موتور واقعی تحلیل نقشه…')
+    try {
+      const record = await getAttachment(currentAnalysisFile.id)
+      if (!record?.blob) {
+        setMessage('فایل اصلی در فضای ذخیره مرورگر پیدا نشد؛ دوباره بارگذاری‌اش کن.')
+        return
+      }
+      const body = new FormData()
+      body.append('file', record.blob, currentAnalysisFile.name)
+      const response = await fetch('/api/plan-analysis', {
+        method: 'POST',
+        credentials: 'same-origin',
+        body,
+      })
+      const data = await response.json().catch(() => ({}))
+      if (!response.ok || !data.ok || !data.analysis) {
+        setMessage(data.message || 'تحلیل انجام نشد؛ هیچ نتیجه‌ای به‌عنوان تحلیل موفق ذخیره نشد.')
+        return
+      }
+      const analysis = data.analysis
+      setAnalysisRecords((current) => ({
+        ...current,
+        [currentAnalysisFile.id]: {
+          ...(current[currentAnalysisFile.id] || {}),
+          projectId: currentAnalysisProject?.id || '',
+          fileName: currentAnalysisFile.name,
+          visionAnalysis: analysis,
+          visionAnalysisAt: new Date().toLocaleString('fa-IR'),
+        },
+      }))
+      setMessage('مرحله اول تمام شد: خواندن و درک اولیه نقشه ذخیره شد. جانمایی وال‌پست و فاکتور هنوز انجام نشده‌اند.')
+    } catch (error) {
+      console.error('Plan analysis request failed:', error)
+      setMessage('ارتباط با موتور تحلیل برقرار نشد؛ نتیجه‌ای صادر نشد.')
+    } finally {
+      setVisionBusy(false)
+    }
+  }
+
   function saveAnalysisRecord() {
     if (!currentAnalysisProject) {
       setMessage('ابتدا یک پروژه انتخاب کن.')
@@ -694,6 +763,26 @@ async function openSavedFile(file) {
       }
     })
     setMessage('')
+  }
+
+  function handlePreviewImageClick(event) {
+    if (!currentAnalysisProject || !currentAnalysisFile || currentAnalysisFile.type === 'application/pdf') return
+    const rect = event.currentTarget.getBoundingClientRect()
+    if (!rect.width || !rect.height) return
+    const x = Math.max(0, Math.min(100, ((event.clientX - rect.left) / rect.width) * 100))
+    const y = Math.max(0, Math.min(100, ((event.clientY - rect.top) / rect.height) * 100))
+    const entity = {
+      id: `mark-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      type: 'سایر',
+      label: `علامت دستی ${activePlanEntities.filter((item) => item.position).length + 1}`,
+      dimensions: '',
+      status: 'نیازمند بررسی',
+      notes: 'این محل به‌صورت دستی روی تصویر علامت‌گذاری شده است؛ نوع و ابعاد آن هنوز تأیید نشده‌اند.',
+      source: 'علامت دستی روی نقشه',
+      position: { x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100 },
+    }
+    updatePlanEntities((entities) => [...entities, entity])
+    setMessage('علامت روی تصویر ذخیره شد. نوع و ابعاد آن را در فهرست عناصر بررسی کن.')
   }
 
   function addPlanEntity() {
@@ -1083,6 +1172,55 @@ async function openSavedFile(file) {
                   </label>
                 </div>
 
+                {currentAnalysisFile && (
+                  <section className="plan-preview" aria-label="پیش‌نمایش نقشه انتخاب‌شده">
+                    <div className="plan-preview-heading">
+                      <div>
+                        <h3>پیش‌نمایش نقشه</h3>
+                        <p>{currentAnalysisFile.name} · {formatSize(currentAnalysisFile.size)}</p>
+                      </div>
+                      <span className="version-tag">فایل اصلی</span>
+                    </div>
+                    {previewUrl ? (
+                      currentAnalysisFile.type === 'application/pdf' ? (
+                        <iframe
+                          className="plan-preview-frame"
+                          src={previewUrl}
+                          title={`پیش‌نمایش ${currentAnalysisFile.name}`}
+                        />
+                      ) : (
+                        <div className="plan-image-stage">
+                          <img
+                            className="plan-preview-image"
+                            src={previewUrl}
+                            alt={`تصویر نقشه ${currentAnalysisFile.name}`}
+                            onClick={handlePreviewImageClick}
+                            title="برای ثبت علامت دستی، روی محل موردنظر کلیک کن"
+                          />
+                          {activePlanEntities.filter((entity) => entity.position && Number.isFinite(entity.position.x) && Number.isFinite(entity.position.y)).map((entity, index) => (
+                            <span
+                              className="plan-image-marker"
+                              key={entity.id}
+                              style={{ left: `${entity.position.x}%`, top: `${entity.position.y}%` }}
+                              title={entity.label || `علامت ${index + 1}`}
+                            >
+                              {index + 1}
+                            </span>
+                          ))}
+                        </div>
+                      )
+                    ) : (
+                      <p className="form-message">در حال آماده‌سازی پیش‌نمایش فایل…</p>
+                    )}
+                    <p className="plan-preview-note">
+                      {currentAnalysisFile.type === 'application/pdf'
+                        ? 'برای PDF از ابزارهای مرورگر جهت بزرگ‌نمایی استفاده کن. ثبت علامت روی خود صفحه PDF در این نسخه فعال نیست.'
+                        : 'برای ثبت محل‌های مشکوک، روی تصویر کلیک کن. هر علامت در فهرست عناصر ذخیره می‌شود و باید جداگانه بررسی شود.'}
+                      {' '}نمایش یا علامت‌گذاری، به معنی تأیید خودکار ابعاد یا تشخیص مهندسی نیست.
+                    </p>
+                  </section>
+                )}
+
                 <div className="form-actions">
                   <button
                     className="secondary-button"
@@ -1091,6 +1229,14 @@ async function openSavedFile(file) {
                     onClick={() => openSavedFile(currentAnalysisFile)}
                   >
                     بازکردن نقشه انتخاب‌شده
+                  </button>
+                  <button
+                    className="primary-button"
+                    type="button"
+                    disabled={!currentAnalysisFile || visionBusy}
+                    onClick={runVisionPlanAnalysis}
+                  >
+                    {visionBusy ? 'در حال تحلیل واقعی…' : 'تحلیل هوشمند نقشه'}
                   </button>
                   <button
                     className="primary-button"
@@ -1108,6 +1254,40 @@ async function openSavedFile(file) {
                     افزودن یا تغییر نقشه
                   </button>
                 </div>
+
+                {activeAnalysisRecord.visionAnalysis && (
+                  <section className="dimension-tool" aria-labelledby="vision-analysis-result-title">
+                    <h3 id="vision-analysis-result-title">نتیجه خواندن و درک اولیه نقشه</h3>
+                    <p>آخرین بررسی: {activeAnalysisRecord.visionAnalysisAt || '—'}</p>
+                    <div className="wallpost-result-grid">
+                      <div><span>صفحه‌های بررسی‌شده</span><strong>{activeAnalysisRecord.visionAnalysis.pages?.length || 0}</strong></div>
+                      <div><span>عناصر شناسایی‌شده</span><strong>{activeAnalysisRecord.visionAnalysis.observations?.length || 0}</strong></div>
+                      <div><span>ابعاد خوانده‌شده</span><strong>{activeAnalysisRecord.visionAnalysis.dimensions?.length || 0}</strong></div>
+                      <div><span>روابط هندسی</span><strong>{activeAnalysisRecord.visionAnalysis.relationships?.length || 0}</strong></div>
+                    </div>
+                    <p><strong>وضعیت:</strong> {activeAnalysisRecord.visionAnalysis.status === 'reliable' ? 'خواندن اولیه قابل اتکا' : activeAnalysisRecord.visionAnalysis.status === 'needs_review' ? 'نیازمند بازبینی' : 'اطلاعات ناکافی'}</p>
+                    <p>{activeAnalysisRecord.visionAnalysis.summary || 'خلاصه‌ای از سوی مدل ارائه نشده است.'}</p>
+                    <h4>صفحه‌ها و نوع نقشه</h4>
+                    <ul>{(activeAnalysisRecord.visionAnalysis.pages || []).slice(0, 30).map((page, index) => (
+                      <li key={page.pageIndex ?? index}>صفحه {(page.pageIndex ?? index) + 1}: {page.pageType || 'نامشخص'}؛ خوانایی: {page.readability || 'نامشخص'}{page.floor ? '؛ طبقه: ' + page.floor : ''}{page.title ? '؛ عنوان: ' + page.title : ''}</li>
+                    ))}</ul>
+                    <h4>ابعاد شناسایی‌شده</h4>
+                    <ul>{(activeAnalysisRecord.visionAnalysis.dimensions || []).slice(0, 40).map((dimension, index) => (
+                      <li key={index}>صفحه {(dimension.pageIndex ?? 0) + 1}: «{dimension.text || 'متن ناخوانا'}»{dimension.value != null ? ' — مقدار: ' + dimension.value + (dimension.unit ? ' ' + dimension.unit : '') : ' — مقدار تأییدنشده'}؛ اطمینان: {Math.round(Math.max(0, Math.min(1, Number(dimension.confidence) || 0)) * 100)}٪</li>
+                    ))}</ul>
+                    <h4>عناصر دیده‌شده</h4>
+                    <ul>{(activeAnalysisRecord.visionAnalysis.observations || []).slice(0, 40).map((item, index) => (
+                      <li key={index}>صفحه {(item.pageIndex ?? 0) + 1}: {item.type || 'عنصر نامشخص'}{item.label ? ' — ' + item.label : ''}؛ اطمینان: {Math.round(Math.max(0, Math.min(1, Number(item.confidence) || 0)) * 100)}٪؛ {item.evidence === 'direct_observation' ? 'مشاهده مستقیم' : 'استنباط مدل'}</li>
+                    ))}</ul>
+                    {(activeAnalysisRecord.visionAnalysis.conflicts || []).length > 0 && (
+                      <p className="form-message">تعارض‌های احتمالی: {activeAnalysisRecord.visionAnalysis.conflicts.join('؛ ')}</p>
+                    )}
+                    {(activeAnalysisRecord.visionAnalysis.missingInformation || []).length > 0 && (
+                      <p className="form-message">اطلاعات ناقص: {activeAnalysisRecord.visionAnalysis.missingInformation.join('؛ ')}</p>
+                    )}
+                    <p className="form-message">این مرحله فقط نقشه را می‌خواند و ساختار آن را ثبت می‌کند. هنوز محل وال‌پست تأیید نشده و فاکتور نهایی ساخته نمی‌شود.</p>
+                  </section>
+                )}
 
                 <section className="dimension-tool" aria-labelledby="dimension-tool-title">
                   <h3 id="dimension-tool-title">محاسبهٔ یک بُعد نامعلوم از ابعاد معلوم</h3>

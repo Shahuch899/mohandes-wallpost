@@ -912,6 +912,92 @@ footer span:first-child {
   border-color: #e7b62f;
 }
 
+
+.plan-preview {
+  margin-top: 20px;
+  padding: 16px;
+  border: 1px solid #e4e7ec;
+  border-radius: 12px;
+  background: #f8f9fb;
+}
+
+.plan-preview-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.plan-preview-heading h3 {
+  margin: 0;
+  font-size: 14px;
+}
+
+.plan-preview-heading p {
+  margin: 6px 0 0;
+  color: #737b88;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.plan-preview-frame {
+  display: block;
+  width: 100%;
+  height: min(72vh, 760px);
+  min-height: 420px;
+  border: 1px solid #dfe3e9;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.plan-image-stage {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto;
+}
+
+.plan-image-stage .plan-preview-image {
+  cursor: crosshair;
+}
+
+.plan-image-marker {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 25px;
+  height: 25px;
+  transform: translate(-50%, -50%);
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #b42318;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  box-shadow: 0 1px 5px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+}
+
+.plan-preview-image {
+  display: block;
+  max-width: 100%;
+  max-height: 72vh;
+  margin: 0 auto;
+  object-fit: contain;
+  border: 1px solid #dfe3e9;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.plan-preview-note {
+  margin: 12px 0 0;
+  color: #737b88;
+  font-size: 11px;
+  line-height: 1.9;
+}
+
 .saved-file-link > span {
   flex-shrink: 0;
 }
@@ -1036,6 +1122,40 @@ footer span:first-child {
 
 @media (max-width: 520px) {
   .plan-wall-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+
+/* Four focused steps in the Wallpost calculation module */
+.wallpost-four-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 18px;
+}
+
+.wallpost-four-options > .dimension-tool {
+  min-width: 0;
+  margin: 0;
+}
+
+.wallpost-four-options label {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.wallpost-four-options input,
+.wallpost-four-options select,
+.wallpost-four-options textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+}
+
+@media (max-width: 700px) {
+  .wallpost-four-options {
     grid-template-columns: minmax(0, 1fr);
   }
 }
