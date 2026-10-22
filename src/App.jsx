@@ -222,6 +222,7 @@ export default function App() {
   const [saving, setSaving] = useState(false)
   const [analysisProjectId, setAnalysisProjectId] = useState('')
   const [analysisFileId, setAnalysisFileId] = useState('')
+  const [visionBusy, setVisionBusy] = useState(false)
   const [analysisRecords, setAnalysisRecords] = useState(() => {
     if (authEnabled) return {}
     try {
@@ -645,6 +646,48 @@ async function openSavedFile(file) {
       },
     })
     setMessage('بعد نامعلوم محاسبه و ذخیره شد؛ پیش از استفاده اجرایی آن را تأیید کن.')
+  }
+
+  async function runVisionPlanAnalysis() {
+    if (!currentAnalysisFile || visionBusy) return
+    setVisionBusy(true)
+    setMessage('در حال آماده‌سازی فایل برای موتور واقعی تحلیل نقشه…')
+    try {
+      const record = await getAttachment(currentAnalysisFile.id)
+      if (!record?.blob) {
+        setMessage('فایل اصلی در فضای ذخیره مرورگر پیدا نشد؛ دوباره بارگذاری‌اش کن.')
+        return
+      }
+      const body = new FormData()
+      body.append('file', record.blob, currentAnalysisFile.name)
+      const response = await fetch('/api/plan-analysis', {
+        method: 'POST',
+        credentials: 'same-origin',
+        body,
+      })
+      const data = await response.json().catch(() => ({}))
+      if (!response.ok || !data.ok || !data.analysis) {
+        setMessage(data.message || 'تحلیل انجام نشد؛ هیچ نتیجه‌ای به‌عنوان تحلیل موفق ذخیره نشد.')
+        return
+      }
+      const analysis = data.analysis
+      setAnalysisRecords((current) => ({
+        ...current,
+        [currentAnalysisFile.id]: {
+          ...(current[currentAnalysisFile.id] || {}),
+          projectId: currentAnalysisProject?.id || '',
+          fileName: currentAnalysisFile.name,
+          visionAnalysis: analysis,
+          visionAnalysisAt: new Date().toLocaleString('fa-IR'),
+        },
+      }))
+      setMessage('مرحله اول تمام شد: خواندن و درک اولیه نقشه ذخیره شد. جانمایی وال‌پست و فاکتور هنوز انجام نشده‌اند.')
+    } catch (error) {
+      console.error('Plan analysis request failed:', error)
+      setMessage('ارتباط با موتور تحلیل برقرار نشد؛ نتیجه‌ای صادر نشد.')
+    } finally {
+      setVisionBusy(false)
+    }
   }
 
   function saveAnalysisRecord() {
@@ -1095,6 +1138,14 @@ async function openSavedFile(file) {
                   <button
                     className="primary-button"
                     type="button"
+                    disabled={!currentAnalysisFile || visionBusy}
+                    onClick={runVisionPlanAnalysis}
+                  >
+                    {visionBusy ? 'در حال تحلیل واقعی…' : 'تحلیل هوشمند نقشه'}
+                  </button>
+                  <button
+                    className="primary-button"
+                    type="button"
                     disabled={!currentAnalysisFile}
                     onClick={saveAnalysisRecord}
                   >
@@ -1108,6 +1159,28 @@ async function openSavedFile(file) {
                     افزودن یا تغییر نقشه
                   </button>
                 </div>
+
+                {activeAnalysisRecord.visionAnalysis && (
+                  <section className="dimension-tool" aria-labelledby="vision-analysis-result-title">
+                    <h3 id="vision-analysis-result-title">نتیجه خواندن و درک اولیه نقشه</h3>
+                    <p>آخرین بررسی: {activeAnalysisRecord.visionAnalysisAt || '—'}</p>
+                    <div className="wallpost-result-grid">
+                      <div><span>صفحه‌های بررسی‌شده</span><strong>{activeAnalysisRecord.visionAnalysis.pages?.length || 0}</strong></div>
+                      <div><span>عناصر شناسایی‌شده</span><strong>{activeAnalysisRecord.visionAnalysis.observations?.length || 0}</strong></div>
+                      <div><span>ابعاد خوانده‌شده</span><strong>{activeAnalysisRecord.visionAnalysis.dimensions?.length || 0}</strong></div>
+                      <div><span>روابط هندسی</span><strong>{activeAnalysisRecord.visionAnalysis.relationships?.length || 0}</strong></div>
+                    </div>
+                    <p><strong>وضعیت:</strong> {activeAnalysisRecord.visionAnalysis.status === 'reliable' ? 'خواندن اولیه قابل اتکا' : activeAnalysisRecord.visionAnalysis.status === 'needs_review' ? 'نیازمند بازبینی' : 'اطلاعات ناکافی'}</p>
+                    <p>{activeAnalysisRecord.visionAnalysis.summary || 'خلاصه‌ای از سوی مدل ارائه نشده است.'}</p>
+                    {(activeAnalysisRecord.visionAnalysis.conflicts || []).length > 0 && (
+                      <p className="form-message">تعارض‌های احتمالی: {activeAnalysisRecord.visionAnalysis.conflicts.join('؛ ')}</p>
+                    )}
+                    {(activeAnalysisRecord.visionAnalysis.missingInformation || []).length > 0 && (
+                      <p className="form-message">اطلاعات ناقص: {activeAnalysisRecord.visionAnalysis.missingInformation.join('؛ ')}</p>
+                    )}
+                    <p className="form-message">این مرحله فقط نقشه را می‌خواند و ساختار آن را ثبت می‌کند. هنوز محل وال‌پست تأیید نشده و فاکتور نهایی ساخته نمی‌شود.</p>
+                  </section>
+                )}
 
                 <section className="dimension-tool" aria-labelledby="dimension-tool-title">
                   <h3 id="dimension-tool-title">محاسبهٔ یک بُعد نامعلوم از ابعاد معلوم</h3>
