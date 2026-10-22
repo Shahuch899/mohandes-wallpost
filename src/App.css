@@ -951,6 +951,35 @@ footer span:first-child {
   background: #fff;
 }
 
+.plan-image-stage {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto;
+}
+
+.plan-image-stage .plan-preview-image {
+  cursor: crosshair;
+}
+
+.plan-image-marker {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 25px;
+  height: 25px;
+  transform: translate(-50%, -50%);
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #b42318;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  box-shadow: 0 1px 5px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+}
+
 .plan-preview-image {
   display: block;
   max-width: 100%;
