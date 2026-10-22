@@ -54,6 +54,10 @@ export default function WallpostEstimate({ projects = [], onOpenProjects }) {
   const [markersReady, setMarkersReady] = useState(false)
   const [markersForDrawingId, setMarkersForDrawingId] = useState('')
   const [markerType, setMarkerType] = useState('وادار میانی')
+  const [planWalls, setPlanWalls] = useState([
+    { id: 'wall-1', name: 'دیوار ۱', length: '', height: '3', openings: '0' },
+  ])
+  const [planWallsCalculated, setPlanWallsCalculated] = useState(false)
 
   const project = projects.find((p) => p.id === projectId) || null
   const drawings = project?.attachments || []
@@ -143,6 +147,45 @@ export default function WallpostEstimate({ projects = [], onOpenProjects }) {
         : item.qty,
     })))
   }
+
+  function updatePlanWall(id, field, value) {
+    setPlanWalls((current) => current.map((wall) => wall.id === id ? { ...wall, [field]: value } : wall))
+    setPlanWallsCalculated(false)
+  }
+
+  function addPlanWall() {
+    setPlanWalls((current) => [...current, {
+      id: `wall-${Date.now()}-${current.length}`,
+      name: `دیوار ${current.length + 1}`,
+      length: '',
+      height: wallHeight,
+      openings: '0',
+    }])
+    setPlanWallsCalculated(false)
+  }
+
+  const planWallResults = planWalls.map((wall) => {
+    const length = num(wall.length)
+    const height = num(wall.height)
+    const openings = num(wall.openings)
+    const span = num(maxSpan)
+    const valid = length > 0 && height > 0 && span > 0 &&
+      Number.isInteger(openings) && openings >= 0
+    const bays = valid ? Math.ceil(length / span) : 0
+    return {
+      ...wall,
+      length,
+      height,
+      openings,
+      valid,
+      bays,
+      intermediatePosts: Math.max(0, bays - 1),
+      mainPosts: valid ? bays + 1 : 0,
+      mainPostLength: valid ? (bays + 1) * height : 0,
+      openingSidePosts: valid ? openings * 2 : 0,
+    }
+  })
+  const planWallsValid = planWallResults.length > 0 && planWallResults.every((wall) => wall.valid)
 
   function updateItem(id, field, value) {
     setItems((current) => current.map((item) => item.id === id ? { ...item, [field]: value } : item))
@@ -239,6 +282,57 @@ export default function WallpostEstimate({ projects = [], onOpenProjects }) {
           {markers.length > 0 && <div className="form-actions no-print"><span>نشانگرهای دستی: {markers.length} — {markers.map((marker, index) => (index ? '، ' : '') + (index + 1) + ': ' + marker.type)}</span><button type="button" className="secondary-button" onClick={() => setMarkers([])}>پاک‌کردن نشانگرها</button>{drawingUrl && selectedDrawing.name?.match(/\.(png|jpe?g|webp|gif|bmp)$/i) && <button type="button" className="secondary-button" onClick={exportAnnotatedDrawing}>ذخیره تصویر علامت‌گذاری‌شده</button>}</div>}
         </section>
       )}
+      <section className="dimension-tool plan-multiwall-tool">
+        <h3>محاسبه چند دیوار از روی نقشه</h3>
+        <p>برای هر دیوار، طول و ارتفاع خوانده‌شده از نقشه را وارد کن. برنامه دهانه‌ها و تعداد پیشنهادی وادارهای میانی را جداگانه برآورد می‌کند؛ این بخش هنوز اندازه‌ها را خودکار از تصویر استخراج نمی‌کند.</p>
+        <div className="plan-wall-list">
+          {planWalls.map((wall, index) => (
+            <div className="plan-wall-row" key={wall.id}>
+              <label>نام / محل دیوار
+                <input value={wall.name} onChange={(event) => updatePlanWall(wall.id, 'name', event.target.value)} placeholder={`دیوار ${index + 1}`} />
+              </label>
+              <label>طول (متر)
+                <input inputMode="decimal" value={wall.length} onChange={(event) => updatePlanWall(wall.id, 'length', event.target.value)} placeholder="مثلاً ۶٫۲۰" />
+              </label>
+              <label>ارتفاع (متر)
+                <input inputMode="decimal" value={wall.height} onChange={(event) => updatePlanWall(wall.id, 'height', event.target.value)} placeholder="مثلاً ۳٫۲۰" />
+              </label>
+              <label>تعداد بازشو
+                <input type="number" min="0" step="1" value={wall.openings} onChange={(event) => updatePlanWall(wall.id, 'openings', event.target.value)} />
+              </label>
+              <button type="button" className="secondary-button" disabled={planWalls.length === 1} onClick={() => { setPlanWalls((current) => current.filter((item) => item.id !== wall.id)); setPlanWallsCalculated(false) }}>حذف دیوار</button>
+            </div>
+          ))}
+        </div>
+        <div className="form-actions">
+          <button type="button" className="secondary-button" onClick={addPlanWall}>افزودن دیوار</button>
+          <button type="button" className="primary-button" onClick={() => setPlanWallsCalculated(true)}>محاسبه مجموع دیوارها</button>
+        </div>
+        {planWallsCalculated && !planWallsValid && <p className="form-message" role="alert">برای همه دیوارها طول و ارتفاع مثبت و تعداد بازشوها عدد صحیحِ صفر یا بیشتر وارد کن؛ معیار طول دهانه هم باید معتبر باشد.</p>}
+        {planWallsCalculated && planWallsValid && (
+          <div className="plan-wall-results">
+            <div className="wallpost-result-grid">
+              <div><span>تعداد دیوارهای معتبر</span><strong>{fa(planWallResults.length)} عدد</strong></div>
+              <div><span>مجموع طول دیوارها</span><strong>{fa(planWallResults.reduce((sum, wall) => sum + wall.length, 0))} متر</strong></div>
+              <div><span>مجموع وادارهای میانی پیشنهادی</span><strong>{fa(planWallResults.reduce((sum, wall) => sum + wall.intermediatePosts, 0))} عدد</strong></div>
+              <div><span>طول خام اعضای عمودی اصلی</span><strong>{fa(planWallResults.reduce((sum, wall) => sum + wall.mainPostLength, 0))} متر</strong></div>
+              <div><span>محل‌های کنار بازشو (جداگانه)</span><strong>{fa(planWallResults.reduce((sum, wall) => sum + wall.openingSidePosts, 0))} محل</strong></div>
+            </div>
+            <div className="table-scroll">
+              <table className="estimate-invoice-table">
+                <thead><tr><th>دیوار</th><th>طول</th><th>ارتفاع</th><th>دهانه محاسباتی</th><th>وادار میانی پیشنهادی</th><th>وادار اصلی</th><th>کنار بازشو</th></tr></thead>
+                <tbody>{planWallResults.map((wall) => <tr key={wall.id}>
+                  <td>{wall.name || 'بدون نام'}</td><td>{fa(wall.length)} متر</td><td>{fa(wall.height)} متر</td>
+                  <td>{fa(wall.bays)} دهانه</td><td>{fa(wall.intermediatePosts)} عدد</td>
+                  <td>{fa(wall.mainPosts)} عدد / {fa(wall.mainPostLength)} متر</td>
+                  <td>{fa(wall.openingSidePosts)} محل</td>
+                </tr>)}</tbody>
+              </table>
+            </div>
+            <p className="form-message">هشدار مهندسی: این برآورد طولی مقدماتی است. وادارهای ابتدا/انتها، کنار بازشوها و اعضای مشترک ممکن است هم‌پوشانی داشته باشند؛ این اعداد جمع قطعی مصالح یا تأیید آیین‌نامه‌ای نیستند. محل واقعی بازشو، ستون‌ها، نوع اتصال و ضوابط پروژه باید توسط مهندس بررسی شوند.</p>
+          </div>
+        )}
+      </section>
       <div className="project-form">
         <label>پروژه
           <select value={projectId} onChange={(e) => { setProjectId(e.target.value); setDrawingId(''); setCalculated(false) }}>
