@@ -765,6 +765,26 @@ async function openSavedFile(file) {
     setMessage('')
   }
 
+  function handlePreviewImageClick(event) {
+    if (!currentAnalysisProject || !currentAnalysisFile || currentAnalysisFile.type === 'application/pdf') return
+    const rect = event.currentTarget.getBoundingClientRect()
+    if (!rect.width || !rect.height) return
+    const x = Math.max(0, Math.min(100, ((event.clientX - rect.left) / rect.width) * 100))
+    const y = Math.max(0, Math.min(100, ((event.clientY - rect.top) / rect.height) * 100))
+    const entity = {
+      id: `mark-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      type: 'سایر',
+      label: `علامت دستی ${activePlanEntities.filter((item) => item.position).length + 1}`,
+      dimensions: '',
+      status: 'نیازمند بررسی',
+      notes: 'این محل به‌صورت دستی روی تصویر علامت‌گذاری شده است؛ نوع و ابعاد آن هنوز تأیید نشده‌اند.',
+      source: 'علامت دستی روی نقشه',
+      position: { x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100 },
+    }
+    updatePlanEntities((entities) => [...entities, entity])
+    setMessage('علامت روی تصویر ذخیره شد. نوع و ابعاد آن را در فهرست عناصر بررسی کن.')
+  }
+
   function addPlanEntity() {
     const entity = {
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
@@ -1169,17 +1189,34 @@ async function openSavedFile(file) {
                           title={`پیش‌نمایش ${currentAnalysisFile.name}`}
                         />
                       ) : (
-                        <img
-                          className="plan-preview-image"
-                          src={previewUrl}
-                          alt={`تصویر نقشه ${currentAnalysisFile.name}`}
-                        />
+                        <div className="plan-image-stage">
+                          <img
+                            className="plan-preview-image"
+                            src={previewUrl}
+                            alt={`تصویر نقشه ${currentAnalysisFile.name}`}
+                            onClick={handlePreviewImageClick}
+                            title="برای ثبت علامت دستی، روی محل موردنظر کلیک کن"
+                          />
+                          {activePlanEntities.filter((entity) => entity.position && Number.isFinite(entity.position.x) && Number.isFinite(entity.position.y)).map((entity, index) => (
+                            <span
+                              className="plan-image-marker"
+                              key={entity.id}
+                              style={{ left: `${entity.position.x}%`, top: `${entity.position.y}%` }}
+                              title={entity.label || `علامت ${index + 1}`}
+                            >
+                              {index + 1}
+                            </span>
+                          ))}
+                        </div>
                       )
                     ) : (
                       <p className="form-message">در حال آماده‌سازی پیش‌نمایش فایل…</p>
                     )}
                     <p className="plan-preview-note">
-                      این پیش‌نمایش برای بررسی چشمی است؛ نمایش فایل به معنی تأیید خودکار ابعاد یا تشخیص مهندسی نیست.
+                      {currentAnalysisFile.type === 'application/pdf'
+                        ? 'برای PDF از ابزارهای مرورگر جهت بزرگ‌نمایی استفاده کن. ثبت علامت روی خود صفحه PDF در این نسخه فعال نیست.'
+                        : 'برای ثبت محل‌های مشکوک، روی تصویر کلیک کن. هر علامت در فهرست عناصر ذخیره می‌شود و باید جداگانه بررسی شود.'}
+                      {' '}نمایش یا علامت‌گذاری، به معنی تأیید خودکار ابعاد یا تشخیص مهندسی نیست.
                     </p>
                   </section>
                 )}
