@@ -142,6 +142,21 @@ Use zero-based pageIndex and normalized bbox [x,y,width,height] in range 0..1000
     return jsonResponse({ok:false,message:'ساختار تحلیل ناقص بود؛ نتیجه برای جلوگیری از خطای مهندسی رد شد.'},502)
   }
 
+  const isBox = (box) => Array.isArray(box) && box.length === 4 && box.every((value) => Number.isFinite(value) && value >= 0 && value <= 1000)
+  const isConfidence = (value) => Number.isFinite(value) && value >= 0 && value <= 1
+  const isPageIndex = (value) => Number.isInteger(value) && value >= 0 && value < analysis.pages.length
+  const validTextArray = (value) => Array.isArray(value) && value.every((item) => typeof item === 'string')
+  if (analysis.pages.length > 100 || analysis.observations.length > 1000 || analysis.dimensions.length > 1000 || analysis.relationships.length > 3000 || analysis.conflicts.length > 100 || analysis.missingInformation.length > 100) {
+    return jsonResponse({ok:false,message:'پاسخ موتور تحلیل بیش از حد بزرگ بود؛ برای جلوگیری از نمایش داده نامعتبر رد شد.'},502)
+  }
+  const validPages = analysis.pages.every((page) => page && isPageIndex(page.pageIndex) && typeof page.pageType === 'string' && typeof page.readability === 'string')
+  const validObservations = analysis.observations.every((item) => item && isPageIndex(item.pageIndex) && typeof item.type === 'string' && isBox(item.bbox) && isConfidence(item.confidence) && (item.label == null || typeof item.label === 'string'))
+  const validDimensions = analysis.dimensions.every((item) => item && isPageIndex(item.pageIndex) && typeof item.text === 'string' && isBox(item.bbox) && isConfidence(item.confidence) && (item.value == null || Number.isFinite(item.value)) && (item.unit == null || typeof item.unit === 'string'))
+  const validRelationships = analysis.relationships.every((item) => item && Number.isInteger(item.fromObservationIndex) && item.fromObservationIndex >= 0 && item.fromObservationIndex < analysis.observations.length && Number.isInteger(item.toObservationIndex) && item.toObservationIndex >= 0 && item.toObservationIndex < analysis.observations.length && isConfidence(item.confidence))
+  if (!validPages || !validObservations || !validDimensions || !validRelationships || !validTextArray(analysis.conflicts) || !validTextArray(analysis.missingInformation) || typeof analysis.summary !== 'string') {
+    return jsonResponse({ok:false,message:'بخشی از داده‌های تحلیل ساختار معتبر نداشت؛ نتیجه برای بازبینی دوباره رد شد.'},502)
+  }
+
   return jsonResponse({
     ok:true,
     stage:'plan_reading_and_understanding',
