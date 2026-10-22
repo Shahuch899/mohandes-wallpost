@@ -89,7 +89,7 @@ export async function onRequestPost({ request, env }) {
 
   const data = 'data:' + mediaType + ';base64,' + toBase64(bytes)
   const drawing = mediaType === 'application/pdf'
-    ? {type:'input_file',filename:String(file.name || 'plan.pdf').slice(0,100),file_data:data}
+    ? {type:'input_file',filename:String(file.name || 'plan.pdf').slice(0,100),file_data:data,detail:'high'}
     : {type:'input_image',image_url:data,detail:'high'}
   const prompt = `Read the entire document in a deliberate page-by-page pass. First inventory every page, then transcribe visible dimensions and notes, then list physical drawing elements and only relationships that are visually supported. Return a JSON object with these keys:
 {
@@ -156,7 +156,13 @@ Use zero-based pageIndex and normalized bbox [x,y,width,height] in range 0..1000
   if (analysis.pages.length > 100 || analysis.observations.length > 1000 || analysis.dimensions.length > 1000 || analysis.relationships.length > 3000 || analysis.conflicts.length > 100 || analysis.missingInformation.length > 100) {
     return jsonResponse({ok:false,message:'پاسخ موتور تحلیل بیش از حد بزرگ بود؛ برای جلوگیری از نمایش داده نامعتبر رد شد.'},502)
   }
-  const validPages = analysis.pages.every((page) => page && isPageIndex(page.pageIndex) &&
+  const pageIndexes = analysis.pages.map((page) => page?.pageIndex)
+  const uniquePageIndexes = new Set(pageIndexes)
+  const pageInventoryComplete = uniquePageIndexes.size === analysis.pages.length &&
+    pageIndexes.every((pageIndex) => Number.isInteger(pageIndex) && pageIndex >= 0) &&
+    [...uniquePageIndexes].every((pageIndex) => pageIndex < analysis.pages.length) &&
+    Array.from({length: analysis.pages.length}, (_, index) => index).every((index) => uniquePageIndexes.has(index))
+  const validPages = pageInventoryComplete && analysis.pages.every((page) => page && isPageIndex(page.pageIndex) &&
     pageTypes.has(page.pageType) && readabilityValues.has(page.readability) &&
     (page.rotationDegrees == null || (Number.isInteger(page.rotationDegrees) && page.rotationDegrees >= 0 && page.rotationDegrees < 360)) &&
     validTextArray(page.notes || []) && validTextArray(page.unreadableAreas || []))
