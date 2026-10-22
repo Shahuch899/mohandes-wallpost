@@ -148,6 +148,67 @@ export default function WallpostEstimate({ projects = [], onOpenProjects }) {
     setItems((current) => current.map((item) => item.id === id ? { ...item, [field]: value } : item))
   }
 
+  async function exportAnnotatedDrawing() {
+    if (!drawingUrl || !selectedDrawing || !markers.length) {
+      setDrawingError('برای خروجی گرفتن، یک تصویر و دست‌کم یک نشانگر انتخاب کن.')
+      return
+    }
+
+    try {
+      const image = new Image()
+      image.src = drawingUrl
+      await new Promise((resolve, reject) => {
+        image.onload = resolve
+        image.onerror = () => reject(new Error('image-load-failed'))
+      })
+
+      const canvas = document.createElement('canvas')
+      canvas.width = image.naturalWidth
+      canvas.height = image.naturalHeight
+      const context = canvas.getContext('2d')
+      if (!context) throw new Error('canvas-unavailable')
+      context.drawImage(image, 0, 0)
+
+      const scale = Math.max(1, Math.min(canvas.width, canvas.height) / 700)
+      const radius = 15 * scale
+      context.font = `bold ${Math.max(14, 16 * scale)}px Tahoma, Arial, sans-serif`
+      context.textAlign = 'center'
+      context.textBaseline = 'middle'
+
+      markers.forEach((marker, index) => {
+        const x = (marker.x / 100) * canvas.width
+        const y = (marker.y / 100) * canvas.height
+        context.beginPath()
+        context.arc(x, y, radius, 0, Math.PI * 2)
+        context.fillStyle = '#f5bd32'
+        context.fill()
+        context.lineWidth = Math.max(2, 3 * scale)
+        context.strokeStyle = '#20242b'
+        context.stroke()
+        context.fillStyle = '#20242b'
+        context.fillText(String(index + 1), x, y)
+      })
+
+      canvas.toBlob((blob) => {
+        if (!blob) {
+          setDrawingError('ساخت تصویر خروجی انجام نشد؛ دوباره تلاش کن.')
+          return
+        }
+        const url = URL.createObjectURL(blob)
+        const link = document.createElement('a')
+        link.href = url
+        link.download = `${selectedDrawing.name.replace(/\.[^.]+$/, '')}-marked.png`
+        document.body.appendChild(link)
+        link.click()
+        link.remove()
+        setTimeout(() => URL.revokeObjectURL(url), 1000)
+        setDrawingError('')
+      }, 'image/png')
+    } catch {
+      setDrawingError('خروجی تصویر ساخته نشد. مطمئن شو فایل تصویر قابل نمایش است.')
+    }
+  }
+
   return (
     <section className="work-panel estimate-panel">
       <h2>محاسبات وال‌پست و صدور فاکتور</h2>
@@ -175,7 +236,7 @@ export default function WallpostEstimate({ projects = [], onOpenProjects }) {
           )}
           {drawingUrl && selectedDrawing.name?.match(/\.pdf$/i) && <iframe className="drawing-pdf-preview" src={drawingUrl} title={'پیش‌نمایش ' + selectedDrawing.name} />}
           {drawingUrl && !selectedDrawing.name?.match(/\.(png|jpe?g|webp|gif|bmp|pdf)$/i) && <p>پیش‌نمایش این نوع فایل در صفحه پشتیبانی نشده است؛ از مدیریت پروژه‌ها برای باز کردن فایل استفاده کن.</p>}
-          {markers.length > 0 && <div className="form-actions no-print"><span>نشانگرهای دستی: {markers.length} — {markers.map((marker, index) => (index ? '، ' : '') + (index + 1) + ': ' + marker.type)}</span><button type="button" className="secondary-button" onClick={() => setMarkers([])}>پاک‌کردن نشانگرها</button></div>}
+          {markers.length > 0 && <div className="form-actions no-print"><span>نشانگرهای دستی: {markers.length} — {markers.map((marker, index) => (index ? '، ' : '') + (index + 1) + ': ' + marker.type)}</span><button type="button" className="secondary-button" onClick={() => setMarkers([])}>پاک‌کردن نشانگرها</button>{drawingUrl && selectedDrawing.name?.match(/\.(png|jpe?g|webp|gif|bmp)$/i) && <button type="button" className="secondary-button" onClick={exportAnnotatedDrawing}>ذخیره تصویر علامت‌گذاری‌شده</button>}</div>}
         </section>
       )}
       <div className="project-form">
