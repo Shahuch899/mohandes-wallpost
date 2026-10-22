@@ -55,6 +55,30 @@ export async function onRequestPost({ request, env }) {
   const mediaType = sniff(bytes)
   if (!mediaType || mediaType !== file.type) return jsonResponse({ok:false,message:'نوع واقعی فایل با نوع اعلام‌شده سازگار نیست.'},415)
 
+  // Keep accidental loops and unexpected usage from generating unlimited provider charges.
+  try {
+    await env.DB.prepare(
+      'CREATE TABLE IF NOT EXISTS plan_analysis_rate_limits (user_id TEXT PRIMARY KEY, window_started_at INTEGER NOT NULL, attempts INTEGER NOT NULL)',
+    ).run()
+    const now = Math.floor(Date.now() / 1000)
+    await env.DB.prepare(
+      `INSERT INTO plan_analysis_rate_limits (user_id, window_started_at, attempts)
+       VALUES (?1, ?2, 1)
+       ON CONFLICT(user_id) DO UPDATE SET
+         window_started_at = CASE WHEN (?2 - window_started_at) >= 3600 THEN ?2 ELSE window_started_at END,
+         attempts = CASE WHEN (?2 - window_started_at) >= 3600 THEN 1 ELSE attempts + 1 END`,
+    ).bind(user.id, now).run()
+    const quota = await env.DB.prepare(
+      'SELECT attempts FROM plan_analysis_rate_limits WHERE user_id = ?1 LIMIT 1',
+    ).bind(user.id).first()
+    if (Number(quota?.attempts || 0) > 5) {
+      return jsonResponse({ok:false,message:'برای کنترل هزینه، سقف آزمایشی تحلیل ۵ درخواست در ساعت است.'},429)
+    }
+  } catch (error) {
+    console.error('Plan analysis quota check failed:', error)
+    return jsonResponse({ok:false,message:'کنترل سهمیه تحلیل انجام نشد؛ درخواست برای امنیت متوقف شد.'},503)
+  }
+
   let endpoint
   try {
     endpoint = new URL(env.PLAN_VISION_API_URL || 'https://api.openai.com/v1/responses')
