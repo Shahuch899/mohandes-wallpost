@@ -2,7 +2,7 @@ import { currentUser, hasDatabase, isSameOrigin, jsonResponse } from '../_shared
 
 const MAX_BYTES = 15 * 1024 * 1024
 const ALLOWED = new Set(['application/pdf', 'image/jpeg', 'image/png', 'image/webp'])
-const INSTRUCTIONS = `You are the first-stage plan-reading assistant for Mohandes Wallpost. Read every PDF page or the supplied image carefully. Do not invent dimensions, objects, or engineering decisions. This stage only reads and structures the drawing: do not choose wallpost positions, calculate materials, or create an invoice. Distinguish directly observed facts from inferences. Pixel distances alone are not real-world measurements. Return only valid JSON. Unknown values must be null.`
+const INSTRUCTIONS = `You are a careful architectural-drawing reader for Mohandes Wallpost, not a design or calculation engineer. Inspect the entire supplied document, page by page, before summarizing it. For a PDF, report every page in the file in original order; do not silently skip repeated, blank-looking, rotated, dense, or hard-to-read pages. Read Persian and Latin text, dimension strings, decimal values, units, level/floor labels, title blocks, notes, legends, door/window tags, grid labels, and drawing titles where visible. Keep the original dimension text exactly as seen and put numeric interpretation separately only when unambiguous. Record uncertainty, clipping, blur, rotation, conflicts, and missing information explicitly. Distinguish direct observations from inferences. Do not mistake furniture, hatches, dimension lines, symbols, or annotations for physical walls or columns. Never infer real-world lengths from pixels alone; scale may be known only from a clearly readable scale or a clearly identified reference dimension. Do not choose wallpost positions, calculate materials, or create an invoice. Do not claim the drawing is fully read if any page or important region is unreadable. Return only valid JSON; unknown values must be null and unsupported arrays should be empty.`
 
 function sniff(bytes) {
   if (bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46) return 'application/pdf'
@@ -91,7 +91,7 @@ export async function onRequestPost({ request, env }) {
   const drawing = mediaType === 'application/pdf'
     ? {type:'input_file',filename:String(file.name || 'plan.pdf').slice(0,100),file_data:data}
     : {type:'input_image',image_url:data,detail:'high'}
-  const prompt = `Read all pages and return a JSON object with these keys:
+  const prompt = `Read the entire document in a deliberate page-by-page pass. First inventory every page, then transcribe visible dimensions and notes, then list physical drawing elements and only relationships that are visually supported. Return a JSON object with these keys:
 {
  "status":"reliable | needs_review | insufficient_information",
  "pages":[{"pageIndex":0,"pageType":"architectural | structural | mechanical | electrical | mixed | unknown","rotationDegrees":0,"readability":"clear | partial | poor","title":null,"floor":null,"units":null,"notes":[],"unreadableAreas":[]}],
@@ -101,7 +101,7 @@ export async function onRequestPost({ request, env }) {
  "scale":{"status":"known | inferred | unknown","referenceDimension":null,"notes":""},
  "conflicts":[],"missingInformation":[],"summary":""
 }
-Use zero-based pageIndex and normalized bbox [x,y,width,height] in range 0..1000. Include Persian and Latin dimension text exactly where possible. Never treat furniture, hatches, or dimension lines as walls. If uncertain, lower confidence and report it. This is not a placement, engineering calculation, bill of materials, or invoice.`
+Use zero-based pageIndex and normalized bbox [x,y,width,height] in range 0..1000. The pages array must contain one entry for every page, in document order. Preserve dimension text exactly (including Persian/Arabic digits, separators, units, and signs); set value only if its numeric meaning is unambiguous. Include readable titles, scale notation, floor/level names, grid labels, section/detail references, legends, and notes in page notes or observations. Record unreadable regions rather than guessing. A dimension value is not automatically a wall length; explain ambiguous context in notes/conflicts. Never treat furniture, hatches, dimension lines, or annotations as walls. Do not fabricate relationships to make the drawing look complete. If uncertain, lower confidence and report it. If a page cannot be read, keep the page entry and mark readability poor/partial. This is not a placement, engineering calculation, bill of materials, or invoice.`
 
   let response
   try {
@@ -112,7 +112,7 @@ Use zero-based pageIndex and normalized bbox [x,y,width,height] in range 0..1000
         model:env.PLAN_VISION_MODEL,
         instructions:INSTRUCTIONS,
         input:[{role:'user',content:[drawing,{type:'input_text',text:prompt}]}],
-        max_output_tokens:5000,
+        max_output_tokens:9000,
         text:{format:{type:'json_object'}}
       })
     })
