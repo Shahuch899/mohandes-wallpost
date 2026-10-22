@@ -142,18 +142,42 @@ Use zero-based pageIndex and normalized bbox [x,y,width,height] in range 0..1000
     return jsonResponse({ok:false,message:'ساختار تحلیل ناقص بود؛ نتیجه برای جلوگیری از خطای مهندسی رد شد.'},502)
   }
 
-  const isBox = (box) => Array.isArray(box) && box.length === 4 && box.every((value) => Number.isFinite(value) && value >= 0 && value <= 1000)
+  const isBox = (box) => Array.isArray(box) && box.length === 4 &&
+    box.every((value) => Number.isFinite(value) && value >= 0 && value <= 1000) &&
+    box[0] + box[2] <= 1000 && box[1] + box[3] <= 1000
   const isConfidence = (value) => Number.isFinite(value) && value >= 0 && value <= 1
   const isPageIndex = (value) => Number.isInteger(value) && value >= 0 && value < analysis.pages.length
   const validTextArray = (value) => Array.isArray(value) && value.every((item) => typeof item === 'string')
+  const pageTypes = new Set(['architectural','structural','mechanical','electrical','mixed','unknown'])
+  const readabilityValues = new Set(['clear','partial','poor'])
+  const observationTypes = new Set(['column','beam','wall','door','window','opening','dimension','stair','furniture','hatch','annotation','other','unknown'])
+  const relationTypes = new Set(['touches','aligned_with','contains','adjacent_to','crosses','near','unknown'])
+  const dimensionStatuses = new Set(['read','uncertain','conflicting'])
   if (analysis.pages.length > 100 || analysis.observations.length > 1000 || analysis.dimensions.length > 1000 || analysis.relationships.length > 3000 || analysis.conflicts.length > 100 || analysis.missingInformation.length > 100) {
     return jsonResponse({ok:false,message:'پاسخ موتور تحلیل بیش از حد بزرگ بود؛ برای جلوگیری از نمایش داده نامعتبر رد شد.'},502)
   }
-  const validPages = analysis.pages.every((page) => page && isPageIndex(page.pageIndex) && typeof page.pageType === 'string' && typeof page.readability === 'string')
-  const validObservations = analysis.observations.every((item) => item && isPageIndex(item.pageIndex) && typeof item.type === 'string' && isBox(item.bbox) && isConfidence(item.confidence) && (item.label == null || typeof item.label === 'string'))
-  const validDimensions = analysis.dimensions.every((item) => item && isPageIndex(item.pageIndex) && typeof item.text === 'string' && isBox(item.bbox) && isConfidence(item.confidence) && (item.value == null || Number.isFinite(item.value)) && (item.unit == null || typeof item.unit === 'string'))
-  const validRelationships = analysis.relationships.every((item) => item && Number.isInteger(item.fromObservationIndex) && item.fromObservationIndex >= 0 && item.fromObservationIndex < analysis.observations.length && Number.isInteger(item.toObservationIndex) && item.toObservationIndex >= 0 && item.toObservationIndex < analysis.observations.length && isConfidence(item.confidence))
-  if (!validPages || !validObservations || !validDimensions || !validRelationships || !validTextArray(analysis.conflicts) || !validTextArray(analysis.missingInformation) || typeof analysis.summary !== 'string') {
+  const validPages = analysis.pages.every((page) => page && isPageIndex(page.pageIndex) &&
+    pageTypes.has(page.pageType) && readabilityValues.has(page.readability) &&
+    (page.rotationDegrees == null || (Number.isInteger(page.rotationDegrees) && page.rotationDegrees >= 0 && page.rotationDegrees < 360)) &&
+    validTextArray(page.notes || []) && validTextArray(page.unreadableAreas || []))
+  const validObservations = analysis.observations.every((item) => item && isPageIndex(item.pageIndex) &&
+    observationTypes.has(item.type) && isBox(item.bbox) && isConfidence(item.confidence) &&
+    ['direct_observation','inference'].includes(item.evidence) &&
+    (item.label == null || typeof item.label === 'string') &&
+    (item.properties == null || (typeof item.properties === 'object' && !Array.isArray(item.properties))))
+  const validDimensions = analysis.dimensions.every((item) => item && isPageIndex(item.pageIndex) &&
+    typeof item.text === 'string' && isBox(item.bbox) && isConfidence(item.confidence) &&
+    (item.value == null || Number.isFinite(item.value)) && (item.unit == null || typeof item.unit === 'string') &&
+    dimensionStatuses.has(item.status))
+  const validRelationships = analysis.relationships.every((item) => item &&
+    Number.isInteger(item.fromObservationIndex) && item.fromObservationIndex >= 0 && item.fromObservationIndex < analysis.observations.length &&
+    Number.isInteger(item.toObservationIndex) && item.toObservationIndex >= 0 && item.toObservationIndex < analysis.observations.length &&
+    relationTypes.has(item.relation) && isConfidence(item.confidence))
+  const validScale = analysis.scale == null || (['known','inferred','unknown'].includes(analysis.scale.status) &&
+    (analysis.scale.referenceDimension == null || typeof analysis.scale.referenceDimension === 'string') &&
+    (analysis.scale.notes == null || typeof analysis.scale.notes === 'string'))
+  if (!validPages || !validObservations || !validDimensions || !validRelationships || !validScale ||
+      !validTextArray(analysis.conflicts) || !validTextArray(analysis.missingInformation) || typeof analysis.summary !== 'string') {
     return jsonResponse({ok:false,message:'بخشی از داده‌های تحلیل ساختار معتبر نداشت؛ نتیجه برای بازبینی دوباره رد شد.'},502)
   }
 
