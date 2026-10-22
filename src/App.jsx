@@ -1172,6 +1172,18 @@ async function openSavedFile(file) {
                     </div>
                     <p><strong>وضعیت:</strong> {activeAnalysisRecord.visionAnalysis.status === 'reliable' ? 'خواندن اولیه قابل اتکا' : activeAnalysisRecord.visionAnalysis.status === 'needs_review' ? 'نیازمند بازبینی' : 'اطلاعات ناکافی'}</p>
                     <p>{activeAnalysisRecord.visionAnalysis.summary || 'خلاصه‌ای از سوی مدل ارائه نشده است.'}</p>
+                    <h4>صفحه‌ها و نوع نقشه</h4>
+                    <ul>{(activeAnalysisRecord.visionAnalysis.pages || []).slice(0, 30).map((page, index) => (
+                      <li key={page.pageIndex ?? index}>صفحه {(page.pageIndex ?? index) + 1}: {page.pageType || 'نامشخص'}؛ خوانایی: {page.readability || 'نامشخص'}{page.floor ? '؛ طبقه: ' + page.floor : ''}{page.title ? '؛ عنوان: ' + page.title : ''}</li>
+                    ))}</ul>
+                    <h4>ابعاد شناسایی‌شده</h4>
+                    <ul>{(activeAnalysisRecord.visionAnalysis.dimensions || []).slice(0, 40).map((dimension, index) => (
+                      <li key={index}>صفحه {(dimension.pageIndex ?? 0) + 1}: «{dimension.text || 'متن ناخوانا'}»{dimension.value != null ? ' — مقدار: ' + dimension.value + (dimension.unit ? ' ' + dimension.unit : '') : ' — مقدار تأییدنشده'}؛ اطمینان: {Math.round(Math.max(0, Math.min(1, Number(dimension.confidence) || 0)) * 100)}٪</li>
+                    ))}</ul>
+                    <h4>عناصر دیده‌شده</h4>
+                    <ul>{(activeAnalysisRecord.visionAnalysis.observations || []).slice(0, 40).map((item, index) => (
+                      <li key={index}>صفحه {(item.pageIndex ?? 0) + 1}: {item.type || 'عنصر نامشخص'}{item.label ? ' — ' + item.label : ''}؛ اطمینان: {Math.round(Math.max(0, Math.min(1, Number(item.confidence) || 0)) * 100)}٪؛ {item.evidence === 'direct_observation' ? 'مشاهده مستقیم' : 'استنباط مدل'}</li>
+                    ))}</ul>
                     {(activeAnalysisRecord.visionAnalysis.conflicts || []).length > 0 && (
                       <p className="form-message">تعارض‌های احتمالی: {activeAnalysisRecord.visionAnalysis.conflicts.join('؛ ')}</p>
                     )}
