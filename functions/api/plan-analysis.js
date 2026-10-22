@@ -158,7 +158,7 @@ Use zero-based pageIndex and normalized bbox [x,y,width,height] in range 0..1000
   }
   const pageIndexes = analysis.pages.map((page) => page?.pageIndex)
   const uniquePageIndexes = new Set(pageIndexes)
-  const pageInventoryComplete = uniquePageIndexes.size === analysis.pages.length &&
+  const pageInventoryComplete = analysis.pages.length > 0 && uniquePageIndexes.size === analysis.pages.length &&
     pageIndexes.every((pageIndex) => Number.isInteger(pageIndex) && pageIndex >= 0) &&
     [...uniquePageIndexes].every((pageIndex) => pageIndex < analysis.pages.length) &&
     Array.from({length: analysis.pages.length}, (_, index) => index).every((index) => uniquePageIndexes.has(index))
