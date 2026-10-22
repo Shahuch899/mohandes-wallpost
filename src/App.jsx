@@ -223,6 +223,7 @@ export default function App() {
   const [analysisProjectId, setAnalysisProjectId] = useState('')
   const [analysisFileId, setAnalysisFileId] = useState('')
   const [visionBusy, setVisionBusy] = useState(false)
+  const [previewUrl, setPreviewUrl] = useState('')
   const [analysisRecords, setAnalysisRecords] = useState(() => {
     if (authEnabled) return {}
     try {
@@ -242,6 +243,31 @@ export default function App() {
     : { drawingType: 'پلان معماری', notes: '' }
   const activeDimensionWorksheet = activeAnalysisRecord.worksheet || emptyDimensionWorksheet()
   const activePlanEntities = Array.isArray(activeAnalysisRecord.entities) ? activeAnalysisRecord.entities : []
+
+
+  useEffect(() => {
+    let cancelled = false
+    let objectUrl = ''
+    setPreviewUrl('')
+
+    if (!currentAnalysisFile?.id) return undefined
+
+    getAttachment(currentAnalysisFile.id)
+      .then((record) => {
+        if (cancelled || !record?.blob) return
+        objectUrl = URL.createObjectURL(record.blob)
+        setPreviewUrl(objectUrl)
+      })
+      .catch((error) => {
+        console.error('Plan preview could not be loaded:', error)
+        if (!cancelled) setPreviewUrl('')
+      })
+
+    return () => {
+      cancelled = true
+      if (objectUrl) URL.revokeObjectURL(objectUrl)
+    }
+  }, [currentAnalysisFile?.id])
 
   useEffect(() => {
     if (!authEnabled) {
@@ -1125,6 +1151,38 @@ async function openSavedFile(file) {
                     />
                   </label>
                 </div>
+
+                {currentAnalysisFile && (
+                  <section className="plan-preview" aria-label="پیش‌نمایش نقشه انتخاب‌شده">
+                    <div className="plan-preview-heading">
+                      <div>
+                        <h3>پیش‌نمایش نقشه</h3>
+                        <p>{currentAnalysisFile.name} · {formatSize(currentAnalysisFile.size)}</p>
+                      </div>
+                      <span className="version-tag">فایل اصلی</span>
+                    </div>
+                    {previewUrl ? (
+                      currentAnalysisFile.type === 'application/pdf' ? (
+                        <iframe
+                          className="plan-preview-frame"
+                          src={previewUrl}
+                          title={`پیش‌نمایش ${currentAnalysisFile.name}`}
+                        />
+                      ) : (
+                        <img
+                          className="plan-preview-image"
+                          src={previewUrl}
+                          alt={`تصویر نقشه ${currentAnalysisFile.name}`}
+                        />
+                      )
+                    ) : (
+                      <p className="form-message">در حال آماده‌سازی پیش‌نمایش فایل…</p>
+                    )}
+                    <p className="plan-preview-note">
+                      این پیش‌نمایش برای بررسی چشمی است؛ نمایش فایل به معنی تأیید خودکار ابعاد یا تشخیص مهندسی نیست.
+                    </p>
+                  </section>
+                )}
 
                 <div className="form-actions">
                   <button
