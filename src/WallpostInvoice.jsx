@@ -119,7 +119,7 @@ export default function WallpostInvoice({ analysis, file }) {
                 <td><input className="quantity-input" aria-label={'تعداد ' + item.name} inputMode="numeric" value={item.quantity} onChange={(event) => updateItem(item.id, 'quantity', event.target.value)} /></td>
                 <td>{formatNumber(weight, 3)}</td>
                 <td>{formatNumber(weight * item.quantity, 2)}</td>
-                <td>{formatNumber(unitPrice, 0)}</td>
+                <td><input className="unit-price-input" aria-label={"قیمت واحد " + item.name} inputMode="numeric" placeholder={formatNumber(weight * toNumber(basePrice) * PRICE_FACTOR, 0)} value={item.manualUnitPrice} onChange={(event) => setItems((current) => current.map((row) => row.id === item.id ? { ...row, manualUnitPrice: event.target.value.replace(/[^0-9۰-۹٬,]/g, "") } : row))} /><small>خالی = محاسبه وزنی</small></td>
                 <td>{formatNumber(unitPrice * item.quantity, 0)}</td>
               </tr>
             })}
