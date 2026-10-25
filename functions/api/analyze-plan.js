@@ -1,0 +1,143 @@
+import {
+  currentUser,
+  hasDatabase,
+  isSameOrigin,
+  jsonResponse,
+} from '../_shared/auth.js'
+
+const MAX_FILE_BYTES = 15 * 1024 * 1024
+const MAX_JSON_BYTES = 22 * 1024 * 1024
+const ALLOWED_TYPES = new Set(['application/pdf', 'image/jpeg', 'image/png', 'image/webp'])
+
+function extractOutputText(data) {
+  if (typeof data?.output_text === 'string') return data.output_text
+  const pieces = []
+  for (const item of data?.output || []) {
+    for (const part of item.content || []) {
+      if (part.type === 'output_text' && typeof part.text === 'string') pieces.push(part.text)
+    }
+  }
+  return pieces.join('\n')
+}
+
+function parseAnalysis(text) {
+  const cleaned = text.trim().replace(/^\u0060\u0060\u0060(?:json)?\s*/i, '').replace(/\s*\u0060\u0060\u0060$/, '')
+  const result = JSON.parse(cleaned)
+  if (!result || typeof result !== 'object' || Array.isArray(result)) throw new Error('Invalid analysis')
+  if (!Array.isArray(result.entities)) result.entities = []
+  if (!Array.isArray(result.uncertainties)) result.uncertainties = []
+  return result
+}
+
+export async function onRequestPost({ request, env }) {
+  if (!isSameOrigin(request)) {
+    return jsonResponse({ ok: false, message: 'مبدأ درخواست معتبر نیست.' }, 403)
+  }
+  if (!hasDatabase(env)) {
+    return jsonResponse({ ok: false, message: 'پایگاه داده در دسترس نیست؛ اتصال حساب کاربری را بررسی کن.' }, 500)
+  }
+  const user = await currentUser(request, env)
+  if (!user) {
+    return jsonResponse({ ok: false, message: 'برای تحلیل نقشه ابتدا وارد حساب کاربری شو.' }, 401)
+  }
+  if (!env.OPENAI_API_KEY) {
+    return jsonResponse({ ok: false, message: 'کلید OPENAI_API_KEY در محیط Cloudflare تنظیم نشده است.' }, 503)
+  }
+
+  let raw
+  try {
+    raw = await request.text()
+    if (new TextEncoder().encode(raw).byteLength > MAX_JSON_BYTES) {
+      return jsonResponse({ ok: false, message: 'حجم فایل برای تحلیل بیش از حد مجاز است.' }, 413)
+    }
+  } catch {
+    return jsonResponse({ ok: false, message: 'خواندن درخواست ناموفق بود.' }, 400)
+  }
+
+  let body
+  try {
+    body = JSON.parse(raw)
+  } catch {
+    return jsonResponse({ ok: false, message: 'اطلاعات ارسالی معتبر نیست.' }, 400)
+  }
+
+  const { fileName, fileType, base64, drawingType, notes, project } = body || {}
+  if (
+    typeof fileName !== 'string' || fileName.length > 255 ||
+    !ALLOWED_TYPES.has(fileType) ||
+    typeof base64 !== 'string' || !base64.length ||
+    !/^[A-Za-z0-9+/]+={0,2}$/.test(base64) ||
+    base64.length > Math.ceil(MAX_FILE_BYTES / 3) * 4 + 8
+  ) {
+    return jsonResponse({ ok: false, message: 'فایل ارسالی معتبر نیست؛ PDF، JPG، PNG یا WebP تا ۱۵ مگابایت پشتیبانی می‌شود.' }, 400)
+  }
+
+  const mimeType = fileType
+  const prompt = `تو دستیار بررسی اولیه نقشه ساختمانی برای مهندس وال‌پست هستی. فایل پیوست را با دقت ببین و فقط مواردی را گزارش کن که واقعاً از تصویر/صفحات قابل مشاهده‌اند.
+نوع انتخاب‌شده توسط کاربر: ${String(drawingType || 'نامشخص').slice(0, 100)}
+یادداشت مهندس: ${String(notes || '').slice(0, 3000)}
+پروژه: ${String(project?.name || '').slice(0, 200)}؛ شهر: ${String(project?.city || '').slice(0, 100)}؛ نوع ساختمان: ${String(project?.buildingType || '').slice(0, 100)}؛ تعداد طبقات: ${String(project?.floors || '').slice(0, 10)}
+وظیفه: نوع نقشه را تشخیص بده (پلان معماری، سازه، تأسیسات، نما، برش، جزئیات یا نامشخص). عناصر قابل مشاهده را استخراج کن: دیوار، ستون، در/پنجره یا بازشو، خط اندازه/ابعاد و فضاهای داخلی. برای دیوار، طول فقط وقتی بنویس که اندازه یا مقیاس معتبر و خوانا باشد؛ از حدس زدن طول خودداری کن. اگر محل یا مقدار نامطمئن است، توضیح بده. نقشه را برای جانمایی نهایی وال‌پست یا تصمیم ایمنی تأیید نکن. پاسخ فقط JSON معتبر با این ساختار باشد:
+{"drawingType":"نوع نقشه","summary":"خلاصه کوتاه فارسی","scaleOrUnits":"مقیاس/واحد قابل خواندن یا نامشخص","entities":[{"type":"دیوار|ستون|بازشو (در یا پنجره)|اندازه یا خط اندازه|فضای داخلی|سایر","label":"شناسه یا توضیح کوتاه","dimensions":"ابعاد خوانده‌شده یا خالی","notes":"مبنای تشخیص و میزان اطمینان"}],"uncertainties":["موارد مبهم یا نیازمند بازبینی"]}
+حداکثر 80 عنصر برگردان. اگر نقشه ناخوانا یا از نوع نامرتبط است، صریحاً بنویس. هیچ طولی را بر اساس حدس یا صرفاً ظاهر تصویر نساز.`
+
+  const content = [{ type: 'input_text', text: prompt }]
+  if (mimeType === 'application/pdf') {
+    content.push({
+      type: 'input_file',
+      filename: fileName,
+      file_data: `data:application/pdf;base64,${base64}`,
+    })
+  } else {
+    content.push({
+      type: 'input_image',
+      image_url: `data:${mimeType};base64,${base64}`,
+      detail: 'high',
+    })
+  }
+
+  let upstream
+  try {
+    upstream = await fetch('https://api.openai.com/v1/responses', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${env.OPENAI_API_KEY}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model: 'gpt-4o-mini',
+        input: [{ role: 'user', content }],
+        max_output_tokens: 5000,
+      }),
+    })
+  } catch (error) {
+    console.error('OpenAI request failed:', error)
+    return jsonResponse({ ok: false, message: 'ارتباط با سرویس هوش مصنوعی برقرار نشد.' }, 502)
+  }
+
+  if (!upstream.ok) {
+    const status = upstream.status
+    console.error('OpenAI analysis returned status:', status)
+    if (status === 401) return jsonResponse({ ok: false, message: 'کلید OPENAI_API_KEY معتبر نیست؛ مقدار کلید را در Cloudflare بررسی کن.' }, 502)
+    if (status === 429) return jsonResponse({ ok: false, message: 'سهمیه یا اعتبار API تمام شده یا محدودیت درخواست فعال است؛ وضعیت اعتبار OpenAI API را بررسی کن.' }, 429)
+    return jsonResponse({ ok: false, message: 'سرویس هوش مصنوعی نتوانست نقشه را تحلیل کند. کمی بعد دوباره تلاش کن.' }, 502)
+  }
+
+  try {
+    const data = await upstream.json()
+    const text = extractOutputText(data)
+    if (!text) return jsonResponse({ ok: false, message: 'پاسخ تحلیل خالی بود؛ تصویر واضح‌تری بارگذاری کن.' }, 502)
+    const analysis = parseAnalysis(text)
+    analysis.entities = analysis.entities.slice(0, 80).map((entity) => ({
+      type: typeof entity?.type === 'string' ? entity.type.slice(0, 100) : 'سایر',
+      label: typeof entity?.label === 'string' ? entity.label.slice(0, 200) : '',
+      dimensions: typeof entity?.dimensions === 'string' ? entity.dimensions.slice(0, 300) : '',
+      notes: typeof entity?.notes === 'string' ? entity.notes.slice(0, 1000) : '',
+    }))
+    analysis.uncertainties = analysis.uncertainties.slice(0, 30).map((item) => String(item).slice(0, 500))
+    return jsonResponse({ ok: true, model: 'gpt-4o-mini', analysis })
+  } catch (error) {
+    console.error('Could not parse OpenAI analysis response:', error)
+    return jsonResponse({ ok: false, message: 'پاسخ هوش مصنوعی قابل خواندن نبود. دوباره تلاش کن.' }, 502)
+  }
+}
