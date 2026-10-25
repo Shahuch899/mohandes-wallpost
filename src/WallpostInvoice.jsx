@@ -56,7 +56,7 @@ export default function WallpostInvoice({ analysis, file }) {
   const [deposit, setDeposit] = useState('0')
   const [previousDebt, setPreviousDebt] = useState('0')
   const [shipping, setShipping] = useState('0')
-  const [description, setDescription] = useState('ورق سیاه ۲ میلی‌متر، فولاد ST37\\nمطابق آیین‌نامه ۲۸۰۰؛ ویرایش پنجم')
+  const [description, setDescription] = useState('ورق سیاه ۲ میلی‌متر، فولاد ST37\nمطابق آیین‌نامه ۲۸۰۰؛ ویرایش پنجم')
 
   const totals = useMemo(() => {
     return items.reduce((sum, item) => {
