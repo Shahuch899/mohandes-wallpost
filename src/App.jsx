@@ -1,7 +1,6 @@
 
 import { useEffect, useState } from 'react'
 import './App.css'
-import WallpostEstimate from './WallpostEstimate.jsx'
 import QuickWallpostCalculator from './QuickWallpostCalculator.jsx'
 
 const STORAGE_KEY = 'mohandes-wallpost-projects'
@@ -144,7 +143,7 @@ const modules = [
   { number: '03', icon: '✓', title: 'کنترل ضوابط', description: 'بررسی موارد فنی پیش از تأیید نهایی' },
 ]
 
-function AuthScreen({ mode, setMode, form, setForm, message, busy, onSubmit }) {
+function AuthScreen({ mode, setMode, form, setForm, message, busy, onSubmit, onCancel }) {
   const registerMode = mode === 'register'
   const fieldStyle = {
     width: '100%', boxSizing: 'border-box', padding: '12px 13px',
@@ -172,6 +171,7 @@ function AuthScreen({ mode, setMode, form, setForm, message, busy, onSubmit }) {
         <p style={{ margin: '0 0 22px', color: '#5e6878', lineHeight: 1.8, fontSize: '14px' }}>
           {registerMode ? 'برای استفاده از محیط کاری یک حساب بساز.' : 'ایمیل و رمز عبور حساب خود را وارد کن.'}
         </p>
+        {onCancel && <button type="button" onClick={onCancel} style={{ margin: '0 0 16px', border: '1px solid #e1e5eb', borderRadius: '9px', background: '#fff', padding: '9px 12px', color: '#596273', cursor: 'pointer', fontSize: '13px' }}>بازگشت به محاسبه بدون ثبت‌نام</button>}
         <form onSubmit={onSubmit} style={{ display: 'grid', gap: '15px' }}>
           <label style={labelStyle}>
             ایمیل
@@ -853,7 +853,7 @@ async function openSavedFile(file) {
     return <div dir="rtl" style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', fontFamily: 'Tahoma, Arial, sans-serif', color: '#444' }}>در حال بررسی حساب کاربری…</div>
   }
   if (authEnabled && !authUser && authPanelOpen) {
-    return <AuthScreen mode={authMode} setMode={(mode) => { setAuthMode(mode); setAuthMessage('') }} form={authForm} setForm={setAuthForm} message={authMessage} busy={authBusy} onSubmit={submitAuth} />
+    return <AuthScreen mode={authMode} setMode={(mode) => { setAuthMode(mode); setAuthMessage('') }} form={authForm} setForm={setAuthForm} message={authMessage} busy={authBusy} onSubmit={submitAuth} onCancel={() => setAuthPanelOpen(false)} />
   }
 
   return (
