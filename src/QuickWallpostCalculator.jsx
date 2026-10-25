@@ -80,7 +80,8 @@ export default function QuickWallpostCalculator({ onOpenAccount }) {
       setMessage('بررسی اولیه تمام شد. موارد نامطمئن باید توسط مهندس کنترل شوند.')
     } catch (error) {
       console.error('Guest wallpost analysis failed:', error)
-      setMessage('ارسال نقشه به سرویس تحلیل ناموفق بود. اگر اینترنت وصل است، دوباره نقشه را انتخاب کن و تلاش کن.')
+      const detail = error instanceof Error ? error.message : String(error || 'خطای نامشخص')
+      setMessage('ارتباط با مسیر تحلیل برقرار نشد (' + detail.slice(0, 160) + '). صفحه را تازه‌سازی کن؛ اگر تکرار شد، این متن را برای پشتیبانی بفرست.')
     } finally {
       setBusy(false)
     }
