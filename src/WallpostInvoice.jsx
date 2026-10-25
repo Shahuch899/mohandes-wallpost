@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 
 const DENSITY = 7850
 const THICKNESS_M = 0.002
@@ -33,7 +33,14 @@ function itemWeightKg(item) {
   return developedWidthM * lengthM * THICKNESS_M * DENSITY
 }
 
-export default function WallpostInvoice({ analysis }) {
+export default function WallpostInvoice({ analysis, file }) {
+  const [planUrl, setPlanUrl] = useState('')
+  useEffect(() => {
+    if (!file) { setPlanUrl(''); return undefined }
+    const url = URL.createObjectURL(file)
+    setPlanUrl(url)
+    return () => URL.revokeObjectURL(url)
+  }, [file])
   const [basePrice, setBasePrice] = useState('180000')
   const [items, setItems] = useState(initialItems)
   const [projectName, setProjectName] = useState('')
@@ -73,6 +80,7 @@ export default function WallpostInvoice({ analysis }) {
         <label>شهر<input value={city} maxLength={80} onChange={(event) => setCity(event.target.value)} placeholder="شهر پروژه" /></label>
         <label>قیمت پایه هر کیلو ورق (تومان)<input inputMode="decimal" value={basePrice} onChange={(event) => setBasePrice(event.target.value)} placeholder="قیمت را از منبع روز وارد کن" /></label>
         <label>منبع و تاریخ قیمت<input value={priceSource} maxLength={180} onChange={(event) => setPriceSource(event.target.value)} placeholder="نام سایت و تاریخ بررسی" /></label>
+        <div className="invoice-effective-price"><span>قیمت مؤثر پس از ضریب ۱٫۲۰</span><strong>{formatNumber(toNumber(basePrice) * PRICE_FACTOR, 0)} تومان به‌ازای هر کیلوگرم</strong></div>
       </div>
 
       <div className="invoice-table-wrap">
@@ -115,11 +123,21 @@ export default function WallpostInvoice({ analysis }) {
 
       <p className="invoice-caveat">مبنای محاسبه: چگالی فولاد ۷٬۸۵۰ کیلوگرم بر مترمکعب، ضخامت ۲ میلی‌متر و ضریب ۱٫۲۰. وزن بالا نظری است و پرت ورق، شعاع خم، سوراخ‌کاری، صفحه اتصال، پیچ و رول‌پلاک را شامل نمی‌شود. قیمت پایه و منبع آن در این نسخه دستی وارد می‌شود؛ قیمت زنده از سایت‌های فروش آهن هنوز متصل نشده است.</p>
       {priceSource && <p className="invoice-price-source">منبع قیمت ثبت‌شده: {priceSource}</p>}
+      <section className="invoice-plan-page">
+        <h2>صفحه دوم — نقشه اصلی پروژه</h2>
+        <p>این صفحه فقط نسخه اصلی نقشه بارگذاری‌شده را نشان می‌دهد. جانمایی خودکار وال‌پست و نشانه‌گذاری تأییدشده هنوز آماده نیست؛ هیچ محل اجرایی به‌صورت حدسی روی نقشه اضافه نشده است.</p>
+        {planUrl && file?.type?.startsWith('image/') && <img className="invoice-plan-image" src={planUrl} alt="نقشه اصلی بارگذاری‌شده" />}
+        {planUrl && file?.type === 'application/pdf' && <iframe className="invoice-plan-pdf" src={planUrl} title="نقشه اصلی PDF" />}
+        {!planUrl && <p>فایل نقشه برای نمایش در دسترس نیست.</p>}
+      </section>
       <style>{`
         .wallpost-invoice-tool { margin-top: 22px; }
         .invoice-tool-heading { display:flex; justify-content:space-between; align-items:flex-start; gap:14px; flex-wrap:wrap; }
         .invoice-tool-heading h3 { margin:0 0 8px; }
         .invoice-tool-heading p,.invoice-caveat,.invoice-analysis-summary p { color:#667085; font-size:12px; line-height:1.9; }
+        .invoice-effective-price { display:grid; align-content:center; gap:6px; padding:10px 12px; border:1px solid #dfe3e8; border-radius:7px; }
+        .invoice-effective-price span { font-size:12px; color:#667085; }
+        .invoice-effective-price strong { font-size:15px; }
         .invoice-input-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin:18px 0; }
         .invoice-input-grid label { display:grid; gap:6px; font-size:12px; font-weight:700; }
         .invoice-input-grid input,.dimension-inputs input,.quantity-input { width:100%; min-width:58px; border:1px solid #dfe3e8; border-radius:7px; padding:8px; background:#fff; color:#20242b; }
@@ -140,6 +158,11 @@ export default function WallpostInvoice({ analysis }) {
         .invoice-total-row strong { margin-top:6px; font-size:15px; }
         .invoice-analysis-summary { margin-top:16px; padding:12px; border:1px solid #ead8a7; border-radius:8px; line-height:1.9; }
         .invoice-caveat { margin-top:14px; }
+        .invoice-plan-page { margin-top:24px; padding-top:18px; border-top:2px solid #222; break-before:page; page-break-before:always; }
+        .invoice-plan-page h2 { font-size:18px; }
+        .invoice-plan-page p { font-size:12px; line-height:1.8; color:#667085; }
+        .invoice-plan-image { display:block; max-width:100%; max-height:230mm; width:auto; height:auto; object-fit:contain; margin:12px auto; }
+        .invoice-plan-pdf { width:100%; height:230mm; border:0; }
         @media(max-width:650px) { .invoice-input-grid,.invoice-total-row { grid-template-columns:1fr; } }
         @media print {
           body * { visibility:hidden; }
@@ -147,6 +170,9 @@ export default function WallpostInvoice({ analysis }) {
           .wallpost-invoice-tool { position:absolute; inset:0; width:100%; margin:0; border:0; box-shadow:none; }
           .wallpost-invoice-tool button { display:none; }
           .invoice-table { font-size:9px; }
+          .invoice-plan-page { break-before:page; page-break-before:always; }
+          .invoice-plan-image { max-height:235mm; }
+          .invoice-plan-pdf { height:235mm; }
           .invoice-table th,.invoice-table td { padding:4px 3px; }
         }
       `}</style>
