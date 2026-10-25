@@ -1,7 +1,7 @@
 
 import { useEffect, useState } from 'react'
 import './App.css'
-import WallpostEstimate from './WallpostEstimate.jsx'
+import QuickWallpostCalculator from './QuickWallpostCalculator.jsx'
 
 const STORAGE_KEY = 'mohandes-wallpost-projects'
 const DB_NAME = 'mohandes-wallpost-files'
@@ -143,7 +143,7 @@ const modules = [
   { number: '03', icon: '✓', title: 'کنترل ضوابط', description: 'بررسی موارد فنی پیش از تأیید نهایی' },
 ]
 
-function AuthScreen({ mode, setMode, form, setForm, message, busy, onSubmit }) {
+function AuthScreen({ mode, setMode, form, setForm, message, busy, onSubmit, onCancel }) {
   const registerMode = mode === 'register'
   const fieldStyle = {
     width: '100%', boxSizing: 'border-box', padding: '12px 13px',
@@ -171,6 +171,7 @@ function AuthScreen({ mode, setMode, form, setForm, message, busy, onSubmit }) {
         <p style={{ margin: '0 0 22px', color: '#5e6878', lineHeight: 1.8, fontSize: '14px' }}>
           {registerMode ? 'برای استفاده از محیط کاری یک حساب بساز.' : 'ایمیل و رمز عبور حساب خود را وارد کن.'}
         </p>
+        {onCancel && <button type="button" onClick={onCancel} style={{ margin: '0 0 16px', border: '1px solid #e1e5eb', borderRadius: '9px', background: '#fff', padding: '9px 12px', color: '#596273', cursor: 'pointer', fontSize: '13px' }}>بازگشت به محاسبه بدون ثبت‌نام</button>}
         <form onSubmit={onSubmit} style={{ display: 'grid', gap: '15px' }}>
           <label style={labelStyle}>
             ایمیل
@@ -209,6 +210,7 @@ export default function App() {
   const [authUser, setAuthUser] = useState(null)
   const [authLoading, setAuthLoading] = useState(authEnabled)
   const [authMode, setAuthMode] = useState('register')
+  const [authPanelOpen, setAuthPanelOpen] = useState(false)
   const [authForm, setAuthForm] = useState({ email: '', password: '' })
   const [authMessage, setAuthMessage] = useState('')
   const [authBusy, setAuthBusy] = useState(false)
@@ -348,6 +350,7 @@ export default function App() {
       setAuthUser(data.user)
       setAuthForm({ email, password: '' })
       setAuthMessage('')
+      setAuthPanelOpen(false)
     } catch (error) {
       console.error('Authentication request failed:', error)
       setAuthMessage('ارتباط با سرور برقرار نشد. اتصال اینترنت و انتشار Cloudflare را بررسی کن.')
@@ -849,8 +852,8 @@ async function openSavedFile(file) {
   if (authEnabled && authLoading) {
     return <div dir="rtl" style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', fontFamily: 'Tahoma, Arial, sans-serif', color: '#444' }}>در حال بررسی حساب کاربری…</div>
   }
-  if (authEnabled && !authUser) {
-    return <AuthScreen mode={authMode} setMode={(mode) => { setAuthMode(mode); setAuthMessage('') }} form={authForm} setForm={setAuthForm} message={authMessage} busy={authBusy} onSubmit={submitAuth} />
+  if (authEnabled && !authUser && authPanelOpen) {
+    return <AuthScreen mode={authMode} setMode={(mode) => { setAuthMode(mode); setAuthMessage('') }} form={authForm} setForm={setAuthForm} message={authMessage} busy={authBusy} onSubmit={submitAuth} onCancel={() => setAuthPanelOpen(false)} />
   }
 
   return (
@@ -904,7 +907,8 @@ async function openSavedFile(file) {
             <div className="user-avatar">م</div>
             <div>
               <strong>{authEnabled && authUser ? authUser.email : 'مهندس وال‌پست'}</strong>
-              <span>{authEnabled && authUser ? 'حساب کاربری' : 'مدیریت پروژه'}</span>
+              <span>{authEnabled && authUser ? 'حساب کاربری مشتری دائمی' : 'محاسبه سریع بدون ثبت‌نام'}</span>
+              {authEnabled && !authUser && <button type="button" onClick={() => { setAuthMode('register'); setAuthPanelOpen(true) }} style={{ marginTop: '5px', border: 0, background: 'transparent', padding: 0, color: '#7b5b00', cursor: 'pointer', fontSize: '12px' }}>ورود / ثبت‌نام مشتریان ثابت</button>}
               {authEnabled && authUser && <button type="button" onClick={logout} style={{ marginTop: '5px', border: 0, background: 'transparent', padding: 0, color: '#7b5b00', cursor: 'pointer', fontSize: '12px' }}>خروج از حساب</button>}
             </div>
           </div>
@@ -953,7 +957,14 @@ async function openSavedFile(file) {
           </>
         )}
 
-        {selected === 'مدیریت پروژه‌ها' && (
+        {selected === 'مدیریت پروژه‌ها' && authEnabled && !authUser && (
+          <section className="work-panel">
+            <h2>بخش مشتریان دائمی</h2>
+            <p>برای نگهداری پروژه‌ها و نقشه‌ها در بخش شخصی، وارد حساب شو یا ثبت‌نام کن. برای یک محاسبه معمولی نیازی به حساب نیست.</p>
+            <button className="primary-button" type="button" onClick={() => { setAuthMode('register'); setAuthPanelOpen(true) }}>ورود / ثبت‌نام</button>
+          </section>
+        )}
+        {selected === 'مدیریت پروژه‌ها' && authUser && (
           <section className="work-panel">
             <h2>ثبت پروژه و بارگذاری نقشه</h2>
             <p>اطلاعات ساختمان را وارد کن و نقشه‌های PDF یا عکس را به پروژه پیوست کن.</p>
@@ -1081,7 +1092,7 @@ async function openSavedFile(file) {
           </section>
         )}
 
-        {selected === 'تحلیل هوشمند نقشه' && (
+        {selected === 'تحلیل هوشمند نقشه' && authUser && (
           <section className="work-panel">
             <button className="close-button" onClick={() => setSelected(null)}>بازگشت به داشبورد ×</button>
             <h2>آماده‌سازی نقشه برای بررسی</h2>
@@ -1401,7 +1412,7 @@ async function openSavedFile(file) {
         {selected === 'محاسبات وال‌پست' && (
           <>
             <button className="close-button" onClick={() => setSelected(null)}>بازگشت به داشبورد ×</button>
-            <WallpostEstimate projects={projects} onOpenProjects={() => setSelected('مدیریت پروژه‌ها')} />
+            <QuickWallpostCalculator onOpenAccount={() => { setAuthMode('register'); setAuthPanelOpen(true) }} />
           </>
         )}
 

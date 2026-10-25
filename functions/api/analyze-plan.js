@@ -1,4 +1,5 @@
 import {
+  checkAuthRateLimit,
   currentUser,
   hasDatabase,
   isSameOrigin,
@@ -38,7 +39,10 @@ export async function onRequestPost({ request, env }) {
   }
   const user = await currentUser(request, env)
   if (!user) {
-    return jsonResponse({ ok: false, message: 'برای تحلیل نقشه ابتدا وارد حساب کاربری شو.' }, 401)
+    const guestAllowed = await checkAuthRateLimit(env.DB, request, 'login')
+    if (!guestAllowed) {
+      return jsonResponse({ ok: false, message: 'تعداد درخواست‌های رایگان از این اتصال زیاد شده است؛ کمی بعد دوباره تلاش کن.' }, 429)
+    }
   }
   if (!env.OPENAI_API_KEY) {
     return jsonResponse({ ok: false, message: 'کلید OPENAI_API_KEY در محیط Cloudflare تنظیم نشده است.' }, 503)
@@ -61,7 +65,7 @@ export async function onRequestPost({ request, env }) {
     return jsonResponse({ ok: false, message: 'اطلاعات ارسالی معتبر نیست.' }, 400)
   }
 
-  const { fileName, fileType, base64, drawingType, notes, project } = body || {}
+  const { fileName, fileType, base64, drawingType, notes, project, wallHeight } = body || {}
   if (
     typeof fileName !== 'string' || fileName.length > 255 ||
     !ALLOWED_TYPES.has(fileType) ||
@@ -77,9 +81,11 @@ export async function onRequestPost({ request, env }) {
 نوع انتخاب‌شده توسط کاربر: ${String(drawingType || 'نامشخص').slice(0, 100)}
 یادداشت مهندس: ${String(notes || '').slice(0, 3000)}
 پروژه: ${String(project?.name || '').slice(0, 200)}؛ شهر: ${String(project?.city || '').slice(0, 100)}؛ نوع ساختمان: ${String(project?.buildingType || '').slice(0, 100)}؛ تعداد طبقات: ${String(project?.floors || '').slice(0, 10)}
-وظیفه: نوع نقشه را تشخیص بده (پلان معماری، سازه، تأسیسات، نما، برش، جزئیات یا نامشخص). عناصر قابل مشاهده را استخراج کن: دیوار، ستون، در/پنجره یا بازشو، خط اندازه/ابعاد و فضاهای داخلی. برای دیوار، طول فقط وقتی بنویس که اندازه یا مقیاس معتبر و خوانا باشد؛ از حدس زدن طول خودداری کن. اگر محل یا مقدار نامطمئن است، توضیح بده. نقشه را برای جانمایی نهایی وال‌پست یا تصمیم ایمنی تأیید نکن. پاسخ فقط JSON معتبر با این ساختار باشد:
-{"drawingType":"نوع نقشه","summary":"خلاصه کوتاه فارسی","scaleOrUnits":"مقیاس/واحد قابل خواندن یا نامشخص","entities":[{"type":"دیوار|ستون|بازشو (در یا پنجره)|اندازه یا خط اندازه|فضای داخلی|سایر","label":"شناسه یا توضیح کوتاه","dimensions":"ابعاد خوانده‌شده یا خالی","notes":"مبنای تشخیص و میزان اطمینان"}],"uncertainties":["موارد مبهم یا نیازمند بازبینی"]}
-حداکثر 80 عنصر برگردان. اگر نقشه ناخوانا یا از نوع نامرتبط است، صریحاً بنویس. هیچ طولی را بر اساس حدس یا صرفاً ظاهر تصویر نساز.`
+ارتفاع طبقه اعلام‌شده برای برآورد اولیه: ${String(wallHeight || 3).slice(0, 10)} متر. اگر ارتفاع اعلام نشده باشد، ۳ متر را مبنا بگیر.
+وظیفه: نوع نقشه را تشخیص بده (پلان معماری، سازه، تأسیسات، نما، برش، جزئیات یا نامشخص). عناصر قابل مشاهده را استخراج کن: دیوار، ستون، در/پنجره یا بازشو، خط اندازه/ابعاد و فضاهای داخلی. برای دیوار، طول فقط وقتی بنویس که اندازه یا مقیاس معتبر و خوانا باشد؛ از حدس زدن طول خودداری کن. با توجه به ضوابط اولیه پروژه، اگر طول آزاد دیوارِ خوانا بیشتر از ۴٫۵ متر باشد، پیشنهاد بررسی وادار میانی بده؛ اگر ارتفاع واقعی دیوار بیشتر از ۳٫۵ متر باشد، پیشنهاد بررسی عضو افقی بده. در کنار ستون‌ها، انتهای آزاد دیوار و اطراف بازشوها، نیاز به بررسی اتصال/وادار را فقط به‌عنوان پیشنهاد مطرح کن. چون ارتفاع طبقه لزوماً برابر ارتفاع خالص دیوار نیست، از ارتفاع طبقه به‌تنهایی نتیجه قطعی درباره عضو افقی نگیر. اگر اندازه، مقیاس، محل یا نوع دیوار نامطمئن است، توصیه قطعی نده و مورد را در uncertainties بیاور. نقشه را برای جانمایی نهایی وال‌پست یا تصمیم ایمنی تأیید نکن.
+پاسخ فقط JSON معتبر با این ساختار باشد:
+{"drawingType":"نوع نقشه","summary":"خلاصه کوتاه فارسی","scaleOrUnits":"مقیاس/واحد قابل خواندن یا نامشخص","entities":[{"type":"دیوار|ستون|بازشو (در یا پنجره)|اندازه یا خط اندازه|فضای داخلی|سایر","label":"شناسه یا توضیح کوتاه","dimensions":"ابعاد خوانده‌شده یا خالی","notes":"مبنای تشخیص و میزان اطمینان"}],"wallpostRecommendations":[{"wallLabel":"شناسه دیوار یا ناحیه","lengthMeters":"طول خوانده‌شده به متر یا خالی","action":"پیشنهاد اولیه یا نیازمند اندازه‌گذاری","reason":"دلیل پیشنهاد و محدودیت اطمینان"}],"uncertainties":["موارد مبهم یا نیازمند بازبینی"]}
+حداکثر 80 عنصر و 30 پیشنهاد برگردان. اگر نقشه ناخوانا یا از نوع نامرتبط است، صریحاً بنویس. هیچ طولی را بر اساس حدس یا صرفاً ظاهر تصویر نساز.`
 
   const content = [{ type: 'input_text', text: prompt }]
   if (mimeType === 'application/pdf') {
@@ -135,6 +141,12 @@ export async function onRequestPost({ request, env }) {
       notes: typeof entity?.notes === 'string' ? entity.notes.slice(0, 1000) : '',
     }))
     analysis.uncertainties = analysis.uncertainties.slice(0, 30).map((item) => String(item).slice(0, 500))
+    analysis.wallpostRecommendations = (Array.isArray(analysis.wallpostRecommendations) ? analysis.wallpostRecommendations : []).slice(0, 30).map((item) => ({
+      wallLabel: typeof item?.wallLabel === 'string' ? item.wallLabel.slice(0, 200) : '',
+      lengthMeters: typeof item?.lengthMeters === 'string' || typeof item?.lengthMeters === 'number' ? String(item.lengthMeters).slice(0, 40) : '',
+      action: typeof item?.action === 'string' ? item.action.slice(0, 500) : 'نیازمند بررسی مهندس',
+      reason: typeof item?.reason === 'string' ? item.reason.slice(0, 1000) : '',
+    }))
     return jsonResponse({ ok: true, model: 'gpt-4o-mini', analysis })
   } catch (error) {
     console.error('Could not parse OpenAI analysis response:', error)
