@@ -1294,6 +1294,27 @@ async function openSavedFile(file) {
                     برای استخراج اولیه عناصر از دکمه «تحلیل هوشمند نقشه» استفاده کن؛ نتایج خودکار قطعی نیستند و باید بررسی شوند.
                   </p>
 
+                  {activeAnalysisRecord.aiAnalysis && (
+                    <aside className="saved-project" style={{ marginTop: '14px', borderRight: '4px solid #e6b422' }}>
+                      <div className="saved-project-content" style={{ width: '100%' }}>
+                        <h4 style={{ marginTop: 0 }}>خلاصه تحلیل هوشمند</h4>
+                        <p style={{ lineHeight: 1.9 }}>{activeAnalysisRecord.aiAnalysis.summary || 'خلاصه‌ای ارائه نشده است.'}</p>
+                        <p style={{ marginBottom: '6px' }}>
+                          <strong>مقیاس/واحد:</strong> {activeAnalysisRecord.aiAnalysis.scaleOrUnits || 'نامشخص'}
+                        </p>
+                        {activeAnalysisRecord.aiAnalysis.uncertainties?.length > 0 && (
+                          <div>
+                            <strong>موارد نیازمند بررسی:</strong>
+                            <ul style={{ lineHeight: 1.9, paddingRight: '22px' }}>
+                              {activeAnalysisRecord.aiAnalysis.uncertainties.map((item, index) => <li key={index}>{item}</li>)}
+                            </ul>
+                          </div>
+                        )}
+                        <small>زمان تحلیل: {activeAnalysisRecord.aiAnalysis.analyzedAt || 'نامشخص'} — نتایج اولیه‌اند و تأیید مهندس لازم است.</small>
+                      </div>
+                    </aside>
+                  )}
+
                   <div className="form-actions">
                     <button className="primary-button" type="button" onClick={addPlanEntity} disabled={!currentAnalysisFile}>
                       + افزودن عنصر نقشه
