@@ -57,21 +57,19 @@ export default function QuickWallpostCalculator({ onOpenAccount }) {
     setMessage('نقشه در حال بررسی است؛ ممکن است کمی زمان ببرد…')
     setResult(null)
     try {
-      const base64 = await fileToBase64(file)
+      const formData = new FormData()
+      formData.append('file', file, file.name)
+      formData.append('drawingType', 'تشخیص خودکار')
+      formData.append('notes', notes.trim())
+      formData.append('wallHeight', String(height))
+      formData.append('projectName', 'محاسبه سریع مشتری')
+      formData.append('city', '')
+      formData.append('buildingType', 'نامشخص')
+      formData.append('floors', '1')
       const response = await fetch('/api/analyze-plan', {
         method: 'POST',
         credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          fileName: file.name,
-          fileType: file.type,
-          base64,
-          drawingType: 'تشخیص خودکار',
-          notes: notes.trim(),
-          wallHeight: height,
-          guest: true,
-          project: { name: 'محاسبه سریع مشتری', city: '', buildingType: 'نامشخص', floors: '1' },
-        }),
+        body: formData,
       })
       const data = await response.json().catch(() => ({}))
       if (!response.ok || !data.ok || !data.analysis) {
@@ -82,7 +80,7 @@ export default function QuickWallpostCalculator({ onOpenAccount }) {
       setMessage('بررسی اولیه تمام شد. موارد نامطمئن باید توسط مهندس کنترل شوند.')
     } catch (error) {
       console.error('Guest wallpost analysis failed:', error)
-      setMessage('ارتباط با سرویس تحلیل برقرار نشد. کمی بعد دوباره تلاش کن.')
+      setMessage('ارسال نقشه به سرویس تحلیل ناموفق بود. اگر اینترنت وصل است، دوباره نقشه را انتخاب کن و تلاش کن.')
     } finally {
       setBusy(false)
     }
