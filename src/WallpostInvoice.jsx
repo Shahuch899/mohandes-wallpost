@@ -34,7 +34,7 @@ function itemWeightKg(item) {
 }
 
 export default function WallpostInvoice({ analysis }) {
-  const [basePrice, setBasePrice] = useState('')
+  const [basePrice, setBasePrice] = useState('180000')
   const [items, setItems] = useState(initialItems)
   const [projectName, setProjectName] = useState('')
   const [city, setCity] = useState('')
