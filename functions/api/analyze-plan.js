@@ -149,7 +149,7 @@ export async function onRequestPost({ request, env }) {
     upstream = await fetch('https://direct.beatapi.io/v1beta/models/gemini-3.8-flash-free:generateContent', {
       method: 'POST',
       headers: {
-        Authorization: `Bearer ${apiKey}`,
+        'x-goog-api-key': apiKey,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
@@ -164,10 +164,17 @@ export async function onRequestPost({ request, env }) {
 
   if (!upstream.ok) {
     const status = upstream.status
-    console.error('BeatAPI Gemini analysis returned status:', status)
-    if (status === 401 || status === 403) return jsonResponse({ ok: false, message: 'کلید BeatAPI پذیرفته نشد؛ secret با نام BEATAPI_API_KEY را در Cloudflare بررسی کن.' }, 502)
+    let upstreamError = ''
+    try {
+      const errorBody = await upstream.json()
+      upstreamError = String(errorBody?.error?.code || errorBody?.error?.message || '').slice(0, 240)
+    } catch {}
+    console.error('BeatAPI Gemini analysis returned status:', status, upstreamError)
+    if (status === 401) return jsonResponse({ ok: false, message: 'BeatAPI درخواست را احراز هویت نکرد؛ کلیدِ ارسال‌شده را بررسی کن.', providerCode: upstreamError || 'unauthorized' }, 502)
+    if (status === 403) return jsonResponse({ ok: false, message: 'BeatAPI دسترسی این کلید به مدل را رد کرد؛ ممکن است مدل رایگان برای این کلید فعال نباشد.', providerCode: upstreamError || 'forbidden' }, 502)
     if (status === 429) return jsonResponse({ ok: false, message: 'محدودیت درخواست مدل رایگان فعال است؛ حدود یک دقیقه صبر کن و دوباره تلاش کن.' }, 429)
-    return jsonResponse({ ok: false, message: 'سرویس هوش مصنوعی نتوانست نقشه را تحلیل کند. کمی بعد دوباره تلاش کن.' }, 502)
+    if (status === 402) return jsonResponse({ ok: false, message: 'اعتبار حساب BeatAPI برای این درخواست کافی نیست.', providerCode: upstreamError || 'insufficient_credits' }, 502)
+    return jsonResponse({ ok: false, message: 'سرویس هوش مصنوعی نتوانست نقشه را تحلیل کند. کمی بعد دوباره تلاش کن.', providerCode: upstreamError || String(status) }, 502)
   }
 
   try {
