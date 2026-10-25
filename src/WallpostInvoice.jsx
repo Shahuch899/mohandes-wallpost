@@ -46,6 +46,17 @@ export default function WallpostInvoice({ analysis, file }) {
   const [projectName, setProjectName] = useState('')
   const [city, setCity] = useState('')
   const [priceSource, setPriceSource] = useState('')
+  const [customer, setCustomer] = useState('')
+  const [customerPhone, setCustomerPhone] = useState('')
+  const [invoiceNumber, setInvoiceNumber] = useState('FACT-225')
+  const [invoiceDate, setInvoiceDate] = useState('1405/08/04')
+  const [paymentStatus, setPaymentStatus] = useState('تسویه نشده')
+  const [discount, setDiscount] = useState('0')
+  const [taxPercent, setTaxPercent] = useState('0')
+  const [deposit, setDeposit] = useState('0')
+  const [previousDebt, setPreviousDebt] = useState('0')
+  const [shipping, setShipping] = useState('0')
+  const [description, setDescription] = useState('ورق سیاه ۲ میلی‌متر، فولاد ST37\\nمطابق آیین‌نامه ۲۸۰۰؛ ویرایش پنجم')
 
   const totals = useMemo(() => {
     return items.reduce((sum, item) => {
@@ -59,6 +70,10 @@ export default function WallpostInvoice({ analysis, file }) {
     }, { weight: 0, amount: 0 })
   }, [items, basePrice])
 
+  const discountAmount = Math.max(0, toNumber(discount))
+  const taxAmount = Math.max(0, totals.amount - discountAmount) * Math.max(0, toNumber(taxPercent)) / 100
+  const payable = Math.max(0, totals.amount - discountAmount) + taxAmount + Math.max(0, toNumber(previousDebt)) + Math.max(0, toNumber(shipping)) - Math.max(0, toNumber(deposit))
+
   function updateItem(id, field, value) {
     setItems((current) => current.map((item) => item.id === id
       ? { ...item, [field]: Math.max(0, toNumber(value)) }
@@ -67,6 +82,7 @@ export default function WallpostInvoice({ analysis, file }) {
 
   return (
     <section className="work-panel wallpost-invoice-tool" dir="rtl">
+      <div className="invoice-print-header"><div className="invoice-brand-mark">م</div><h1>مهندس وال‌پست</h1><p>فروش و اجرای تخصصی وال‌پست</p><p>خیابان قدس، ساختمان ریزدنس، طبقه اول — تلفن: 09149458870</p><div className="invoice-yellow-title">فاکتور فروش کالا / سرویس</div></div>
       <div className="invoice-tool-heading">
         <div>
           <h3>برآورد وزن و فاکتور وال‌پست</h3>
@@ -75,6 +91,7 @@ export default function WallpostInvoice({ analysis, file }) {
         <button className="primary-button" type="button" onClick={() => window.print()}>چاپ / ذخیره PDF</button>
       </div>
 
+      <div className="invoice-meta-grid"><label>شماره فاکتور<input value={invoiceNumber} onChange={(event) => setInvoiceNumber(event.target.value)} /></label><label>تاریخ فاکتور<input value={invoiceDate} onChange={(event) => setInvoiceDate(event.target.value)} /></label><label>طرف حساب / مشتری<input value={customer} onChange={(event) => setCustomer(event.target.value)} placeholder="نام مشتری یا شرکت" /></label><label>شماره تماس مشتری<input value={customerPhone} onChange={(event) => setCustomerPhone(event.target.value)} inputMode="tel" /></label><label>وضعیت پرداخت<select value={paymentStatus} onChange={(event) => setPaymentStatus(event.target.value)}><option>تسویه نشده</option><option>بخشی پرداخت شده</option><option>تسویه شده</option></select></label></div>
       <div className="invoice-input-grid">
         <label>نام پروژه<input value={projectName} maxLength={120} onChange={(event) => setProjectName(event.target.value)} placeholder="نام پروژه" /></label>
         <label>شهر<input value={city} maxLength={80} onChange={(event) => setCity(event.target.value)} placeholder="شهر پروژه" /></label>
@@ -110,12 +127,14 @@ export default function WallpostInvoice({ analysis, file }) {
         </table>
       </div>
 
+      <div className="invoice-adjustments"><label>تخفیف (تومان)<input inputMode="decimal" value={discount} onChange={(event) => setDiscount(event.target.value)} /></label><label>مالیات (%)<input inputMode="decimal" value={taxPercent} onChange={(event) => setTaxPercent(event.target.value)} /></label><label>بیعانه (تومان)<input inputMode="decimal" value={deposit} onChange={(event) => setDeposit(event.target.value)} /></label><label>بدهی قبلی (تومان)<input inputMode="decimal" value={previousDebt} onChange={(event) => setPreviousDebt(event.target.value)} /></label><label>هزینه ارسال (تومان)<input inputMode="decimal" value={shipping} onChange={(event) => setShipping(event.target.value)} /></label></div>
       <div className="invoice-total-row">
         <div><span>وزن کل نظری</span><strong>{formatNumber(totals.weight)} کیلوگرم</strong></div>
         <div><span>ضریب قیمت</span><strong>۱٫۲۰</strong></div>
-        <div><span>مبلغ کل برآورد</span><strong>{formatNumber(totals.amount, 0)} تومان</strong></div>
+        <div><span>جمع اقلام</span><strong>{formatNumber(totals.amount, 0)} تومان</strong></div>
       </div>
 
+      <div className="invoice-bottom-grid"><section className="invoice-bank-box"><h4>اطلاعات پرداخت</h4><p>بانک: بانک مهر ایران</p><p>نام صاحب حساب: شاهو چکاله</p><p>شماره کارت / حساب / شبا: برای تکمیل توسط فروشنده</p></section><section className="invoice-description-box"><label>توضیحات فنی فاکتور<textarea value={description} onChange={(event) => setDescription(event.target.value)} rows={4} /></label></section></div><div className="invoice-payable"><span>مبلغ قابل پرداخت</span><strong>{formatNumber(payable, 0)} تومان</strong><small>جمع اقلام − تخفیف + مالیات + بدهی قبلی + ارسال − بیعانه</small></div><div className="invoice-signatures"><span>امضای خریدار</span><span>امضای فروشنده</span><span>تأیید اجرای ساختمان</span></div>
       {analysis && <div className="invoice-analysis-summary">
         <strong>خلاصه بررسی نقشه بارگذاری‌شده:</strong> {analysis.summary || 'خلاصه‌ای ثبت نشده است'}
         <p>تعداد قطعات این فاکتور هنوز از روی مختصات و اندازه‌های قطعی نقشه به‌صورت خودکار تأیید نشده؛ تعدادها را فقط پس از بازبینی وارد کن.</p>
@@ -131,7 +150,22 @@ export default function WallpostInvoice({ analysis, file }) {
         {!planUrl && <p>فایل نقشه برای نمایش در دسترس نیست.</p>}
       </section>
       <style>{`
-        .wallpost-invoice-tool { margin-top: 22px; }
+        .wallpost-invoice-tool { margin-top: 22px; color:#20242b; }
+        .invoice-print-header { text-align:center; border-bottom:2px solid #d6c600; padding:8px 0 12px; margin-bottom:14px; }
+        .invoice-brand-mark { width:42px; height:42px; display:grid; place-items:center; margin:0 auto 5px; background:#252525; color:#e2ce00; font-weight:900; font-size:26px; }
+        .invoice-print-header h1 { font-size:24px; margin:4px 0; } .invoice-print-header p { font-size:11px; margin:4px 0; }
+        .invoice-yellow-title { margin-top:12px; padding:8px; background:#d6c600; color:#fff; font-size:17px; font-weight:800; }
+        .invoice-meta-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px 16px; margin:16px 0; }
+        .invoice-meta-grid label,.invoice-adjustments label { display:grid; gap:5px; font-size:12px; font-weight:700; }
+        .invoice-meta-grid input,.invoice-meta-grid select,.invoice-adjustments input,.invoice-description-box textarea { width:100%; min-width:0; border:1px solid #dfe3e8; border-radius:6px; padding:8px; background:#fff; color:#20242b; font:inherit; }
+        .invoice-adjustments { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin-top:14px; }
+        .invoice-bottom-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:16px; }
+        .invoice-bank-box,.invoice-description-box { border:1px solid #c8c8c8; padding:12px; font-size:12px; line-height:1.8; }
+        .invoice-bank-box h4 { margin:0 0 6px; } .invoice-bank-box p { margin:4px 0; }
+        .invoice-description-box label { display:grid; gap:8px; font-weight:700; }
+        .invoice-payable { margin-top:12px; background:#d6c600; color:#fff; padding:14px; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
+        .invoice-payable strong { font-size:19px; } .invoice-payable small { flex-basis:100%; }
+        .invoice-signatures { display:flex; justify-content:space-between; gap:12px; margin:45px 0 12px; font-size:11px; }
         .invoice-tool-heading { display:flex; justify-content:space-between; align-items:flex-start; gap:14px; flex-wrap:wrap; }
         .invoice-tool-heading h3 { margin:0 0 8px; }
         .invoice-tool-heading p,.invoice-caveat,.invoice-analysis-summary p { color:#667085; font-size:12px; line-height:1.9; }
@@ -163,7 +197,7 @@ export default function WallpostInvoice({ analysis, file }) {
         .invoice-plan-page p { font-size:12px; line-height:1.8; color:#667085; }
         .invoice-plan-image { display:block; max-width:100%; max-height:230mm; width:auto; height:auto; object-fit:contain; margin:12px auto; }
         .invoice-plan-pdf { width:100%; height:230mm; border:0; }
-        @media(max-width:650px) { .invoice-input-grid,.invoice-total-row { grid-template-columns:1fr; } }
+        @media(max-width:650px) { .invoice-input-grid,.invoice-total-row,.invoice-meta-grid,.invoice-adjustments,.invoice-bottom-grid { grid-template-columns:1fr; } }
         @media print {
           body * { visibility:hidden; }
           .wallpost-invoice-tool,.wallpost-invoice-tool * { visibility:visible; }
