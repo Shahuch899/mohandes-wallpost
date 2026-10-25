@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import WallpostInvoice from './WallpostInvoice.jsx'
 
 const MAX_FILE_BYTES = 15 * 1024 * 1024
 const allowedTypes = new Set(['application/pdf', 'image/jpeg', 'image/png', 'image/webp'])
@@ -161,6 +162,8 @@ export default function QuickWallpostCalculator({ onOpenAccount }) {
           <button className="secondary-button" type="button" onClick={onOpenAccount}>من مشتری دائمی هستم؛ ورود / ثبت‌نام</button>
         </section>
       )}
+
+      {result && <WallpostInvoice analysis={result} file={file} />}
     </section>
   )
 }
