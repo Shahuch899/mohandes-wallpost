@@ -48,24 +48,75 @@ export async function onRequestPost({ request, env }) {
     return jsonResponse({ ok: false, message: 'کلید OPENAI_API_KEY در محیط Cloudflare تنظیم نشده است.' }, 503)
   }
 
-  let raw
-  try {
-    raw = await request.text()
-    if (new TextEncoder().encode(raw).byteLength > MAX_JSON_BYTES) {
-      return jsonResponse({ ok: false, message: 'حجم فایل برای تحلیل بیش از حد مجاز است.' }, 413)
+  let fileName = ''
+  let fileType = ''
+  let base64 = ''
+  let drawingType = 'تشخیص خودکار'
+  let notes = ''
+  let project = {}
+  let wallHeight = 3
+  const requestType = request.headers.get('content-type') || ''
+
+  if (requestType.includes('multipart/form-data')) {
+    let form
+    try {
+      form = await request.formData()
+    } catch {
+      return jsonResponse({ ok: false, message: 'بارگذاری فایل کامل نشد. اتصال اینترنت را بررسی کن و دوباره تلاش کن.' }, 400)
     }
-  } catch {
-    return jsonResponse({ ok: false, message: 'خواندن درخواست ناموفق بود.' }, 400)
+    const uploadedFile = form.get('file')
+    if (!uploadedFile || typeof uploadedFile.arrayBuffer !== 'function') {
+      return jsonResponse({ ok: false, message: 'فایل نقشه به درخواست نرسیده است؛ دوباره فایل را انتخاب کن.' }, 400)
+    }
+    fileName = String(uploadedFile.name || 'plan')
+    fileType = String(uploadedFile.type || '')
+    if (!ALLOWED_TYPES.has(fileType)) {
+      return jsonResponse({ ok: false, message: 'فقط PDF، JPG، PNG یا WebP قابل قبول است.' }, 400)
+    }
+    if (uploadedFile.size > MAX_FILE_BYTES) {
+      return jsonResponse({ ok: false, message: 'حجم فایل باید حداکثر ۱۵ مگابایت باشد.' }, 413)
+    }
+    try {
+      const bytes = new Uint8Array(await uploadedFile.arrayBuffer())
+      let binary = ''
+      const chunkSize = 0x8000
+      for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+        binary += String.fromCharCode(...bytes.subarray(offset, offset + chunkSize))
+      }
+      base64 = btoa(binary)
+    } catch (error) {
+      console.error('Could not encode uploaded plan:', error)
+      return jsonResponse({ ok: false, message: 'خواندن فایل نقشه ناموفق بود. دوباره فایل را انتخاب کن.' }, 400)
+    }
+    drawingType = String(form.get('drawingType') || 'تشخیص خودکار').slice(0, 100)
+    notes = String(form.get('notes') || '').slice(0, 3000)
+    wallHeight = Number(form.get('wallHeight') || 3)
+    project = {
+      name: String(form.get('projectName') || 'محاسبه سریع مشتری').slice(0, 200),
+      city: String(form.get('city') || '').slice(0, 100),
+      buildingType: String(form.get('buildingType') || 'نامشخص').slice(0, 100),
+      floors: String(form.get('floors') || '1').slice(0, 10),
+    }
+  } else {
+    let raw
+    try {
+      raw = await request.text()
+      if (new TextEncoder().encode(raw).byteLength > MAX_JSON_BYTES) {
+        return jsonResponse({ ok: false, message: 'حجم فایل برای تحلیل بیش از حد مجاز است.' }, 413)
+      }
+    } catch {
+      return jsonResponse({ ok: false, message: 'خواندن درخواست ناموفق بود.' }, 400)
+    }
+
+    let body
+    try {
+      body = JSON.parse(raw)
+    } catch {
+      return jsonResponse({ ok: false, message: 'اطلاعات ارسالی معتبر نیست.' }, 400)
+    }
+    ;({ fileName = '', fileType = '', base64 = '', drawingType = 'تشخیص خودکار', notes = '', project = {}, wallHeight = 3 } = body || {})
   }
 
-  let body
-  try {
-    body = JSON.parse(raw)
-  } catch {
-    return jsonResponse({ ok: false, message: 'اطلاعات ارسالی معتبر نیست.' }, 400)
-  }
-
-  const { fileName, fileType, base64, drawingType, notes, project, wallHeight } = body || {}
   if (
     typeof fileName !== 'string' || fileName.length > 255 ||
     !ALLOWED_TYPES.has(fileType) ||
