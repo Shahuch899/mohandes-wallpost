@@ -44,8 +44,9 @@ export async function onRequestPost({ request, env }) {
       return jsonResponse({ ok: false, message: 'تعداد درخواست‌های رایگان از این اتصال زیاد شده است؛ کمی بعد دوباره تلاش کن.' }, 429)
     }
   }
-  if (!env.OPENAI_API_KEY) {
-    return jsonResponse({ ok: false, message: 'کلید OPENAI_API_KEY در محیط Cloudflare تنظیم نشده است.' }, 503)
+  const apiKey = env.BEATAPI_API_KEY || env.OPENAI_API_KEY
+  if (!apiKey) {
+    return jsonResponse({ ok: false, message: 'کلید BEATAPI_API_KEY در محیط Cloudflare تنظیم نشده است.' }, 503)
   }
 
   let fileName = ''
@@ -138,51 +139,49 @@ export async function onRequestPost({ request, env }) {
 {"drawingType":"نوع نقشه","summary":"خلاصه کوتاه فارسی","scaleOrUnits":"مقیاس/واحد قابل خواندن یا نامشخص","entities":[{"type":"دیوار|ستون|بازشو (در یا پنجره)|اندازه یا خط اندازه|فضای داخلی|سایر","label":"شناسه یا توضیح کوتاه","dimensions":"ابعاد خوانده‌شده یا خالی","notes":"مبنای تشخیص و میزان اطمینان"}],"wallpostRecommendations":[{"wallLabel":"شناسه دیوار یا ناحیه","lengthMeters":"طول خوانده‌شده به متر یا خالی","action":"پیشنهاد اولیه یا نیازمند اندازه‌گذاری","reason":"دلیل پیشنهاد و محدودیت اطمینان"}],"uncertainties":["موارد مبهم یا نیازمند بازبینی"]}
 حداکثر 80 عنصر و 30 پیشنهاد برگردان. اگر نقشه ناخوانا یا از نوع نامرتبط است، صریحاً بنویس. هیچ طولی را بر اساس حدس یا صرفاً ظاهر تصویر نساز.`
 
-  const content = [{ type: 'input_text', text: prompt }]
-  if (mimeType === 'application/pdf') {
-    content.push({
-      type: 'input_file',
-      filename: fileName,
-      file_data: `data:application/pdf;base64,${base64}`,
-    })
-  } else {
-    content.push({
-      type: 'input_image',
-      image_url: `data:${mimeType};base64,${base64}`,
-      detail: 'high',
-    })
-  }
+  const parts = [
+    { text: prompt },
+    { inlineData: { mimeType, data: base64 } },
+  ]
 
   let upstream
   try {
-    upstream = await fetch('https://api.openai.com/v1/responses', {
+    upstream = await fetch('https://direct.beatapi.io/v1beta/models/gemini-3.8-flash-free:generateContent', {
       method: 'POST',
       headers: {
-        Authorization: `Bearer ${env.OPENAI_API_KEY}`,
+        'x-goog-api-key': apiKey,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        model: 'gpt-4o-mini',
-        input: [{ role: 'user', content }],
-        max_output_tokens: 5000,
+        contents: [{ role: 'user', parts }],
+        generationConfig: { maxOutputTokens: 5000, responseMimeType: 'application/json' },
       }),
     })
   } catch (error) {
-    console.error('OpenAI request failed:', error)
+    console.error('BeatAPI Gemini request failed:', error)
     return jsonResponse({ ok: false, message: 'ارتباط با سرویس هوش مصنوعی برقرار نشد.' }, 502)
   }
 
   if (!upstream.ok) {
     const status = upstream.status
-    console.error('OpenAI analysis returned status:', status)
-    if (status === 401) return jsonResponse({ ok: false, message: 'کلید OPENAI_API_KEY معتبر نیست؛ مقدار کلید را در Cloudflare بررسی کن.' }, 502)
-    if (status === 429) return jsonResponse({ ok: false, message: 'سهمیه یا اعتبار API تمام شده یا محدودیت درخواست فعال است؛ وضعیت اعتبار OpenAI API را بررسی کن.' }, 429)
-    return jsonResponse({ ok: false, message: 'سرویس هوش مصنوعی نتوانست نقشه را تحلیل کند. کمی بعد دوباره تلاش کن.' }, 502)
+    let upstreamError = ''
+    try {
+      const errorBody = await upstream.json()
+      upstreamError = String(errorBody?.error?.code || errorBody?.error?.message || '').slice(0, 240)
+    } catch {}
+    console.error('BeatAPI Gemini analysis returned status:', status, upstreamError)
+    if (status === 401) return jsonResponse({ ok: false, message: 'BeatAPI درخواست را احراز هویت نکرد؛ کلیدِ ارسال‌شده را بررسی کن.', providerCode: upstreamError || 'unauthorized' }, 502)
+    if (status === 403) return jsonResponse({ ok: false, message: 'BeatAPI دسترسی این کلید به مدل را رد کرد؛ ممکن است مدل رایگان برای این کلید فعال نباشد.', providerCode: upstreamError || 'forbidden' }, 502)
+    if (status === 429) return jsonResponse({ ok: false, message: 'محدودیت درخواست مدل رایگان فعال است؛ حدود یک دقیقه صبر کن و دوباره تلاش کن.' }, 429)
+    if (status === 402) return jsonResponse({ ok: false, message: 'اعتبار حساب BeatAPI برای این درخواست کافی نیست.', providerCode: upstreamError || 'insufficient_credits' }, 502)
+    return jsonResponse({ ok: false, message: 'سرویس هوش مصنوعی نتوانست نقشه را تحلیل کند. کمی بعد دوباره تلاش کن.', providerCode: upstreamError || String(status) }, 502)
   }
 
   try {
     const data = await upstream.json()
-    const text = extractOutputText(data)
+    const text = Array.isArray(data?.candidates?.[0]?.content?.parts)
+      ? data.candidates[0].content.parts.map((part) => typeof part.text === 'string' ? part.text : '').join('\\n')
+      : extractOutputText(data)
     if (!text) return jsonResponse({ ok: false, message: 'پاسخ تحلیل خالی بود؛ تصویر واضح‌تری بارگذاری کن.' }, 502)
     const analysis = parseAnalysis(text)
     analysis.entities = analysis.entities.slice(0, 80).map((entity) => ({
@@ -198,9 +197,9 @@ export async function onRequestPost({ request, env }) {
       action: typeof item?.action === 'string' ? item.action.slice(0, 500) : 'نیازمند بررسی مهندس',
       reason: typeof item?.reason === 'string' ? item.reason.slice(0, 1000) : '',
     }))
-    return jsonResponse({ ok: true, model: 'gpt-4o-mini', analysis })
+    return jsonResponse({ ok: true, model: 'gemini-3.8-flash-free', analysis })
   } catch (error) {
-    console.error('Could not parse OpenAI analysis response:', error)
+    console.error('Could not parse BeatAPI Gemini analysis response:', error)
     return jsonResponse({ ok: false, message: 'پاسخ هوش مصنوعی قابل خواندن نبود. دوباره تلاش کن.' }, 502)
   }
 }
