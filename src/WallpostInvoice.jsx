@@ -70,9 +70,9 @@ export default function WallpostInvoice({ analysis, file }) {
     }, { weight: 0, amount: 0 })
   }, [items, basePrice])
 
-  const discountAmount = Math.max(0, toNumber(discount))
+  const discountAmount = Math.min(totals.amount, Math.max(0, toNumber(discount)))
   const taxAmount = Math.max(0, totals.amount - discountAmount) * Math.max(0, toNumber(taxPercent)) / 100
-  const payable = Math.max(0, totals.amount - discountAmount) + taxAmount + Math.max(0, toNumber(previousDebt)) + Math.max(0, toNumber(shipping)) - Math.max(0, toNumber(deposit))
+  const payable = Math.max(0, totals.amount - discountAmount + taxAmount + Math.max(0, toNumber(previousDebt)) + Math.max(0, toNumber(shipping)) - Math.max(0, toNumber(deposit)))
 
   function updateItem(id, field, value) {
     setItems((current) => current.map((item) => item.id === id
@@ -199,15 +199,21 @@ export default function WallpostInvoice({ analysis, file }) {
         .invoice-plan-pdf { width:100%; height:230mm; border:0; }
         @media(max-width:650px) { .invoice-input-grid,.invoice-total-row,.invoice-meta-grid,.invoice-adjustments,.invoice-bottom-grid { grid-template-columns:1fr; } }
         @media print {
+          @page { size: A4 portrait; margin: 10mm; }
           body * { visibility:hidden; }
           .wallpost-invoice-tool,.wallpost-invoice-tool * { visibility:visible; }
-          .wallpost-invoice-tool { position:absolute; inset:0; width:100%; margin:0; border:0; box-shadow:none; }
-          .wallpost-invoice-tool button { display:none; }
-          .invoice-table { font-size:9px; }
-          .invoice-plan-page { break-before:page; page-break-before:always; }
-          .invoice-plan-image { max-height:235mm; }
-          .invoice-plan-pdf { height:235mm; }
-          .invoice-table th,.invoice-table td { padding:4px 3px; }
+          .wallpost-invoice-tool { position:absolute; left:0; top:0; width:100%; margin:0; padding:0; border:0; box-shadow:none; background:#fff; color:#111; }
+          .wallpost-invoice-tool button { display:none !important; }
+          .invoice-table { font-size:8px; table-layout:auto; }
+          .invoice-table th,.invoice-table td { padding:3px 2px; white-space:normal; }
+          .dimension-inputs { gap:2px; }
+          .dimension-inputs input { width:38px; min-width:0; padding:2px; border:0; }
+          .quantity-input,.unit-price-input,.invoice-meta-grid input,.invoice-meta-grid select,.invoice-input-grid input,.invoice-adjustments input,.invoice-description-box textarea { border:0; padding:1px; background:transparent; color:#111; appearance:none; }
+          .invoice-plan-page { break-before:page; page-break-before:always; margin:0; padding:0; border:0; }
+          .invoice-plan-image { max-height:250mm; max-width:100%; }
+          .invoice-plan-pdf { height:250mm; }
+          .invoice-signatures { break-inside:avoid; }
+          .invoice-bottom-grid,.invoice-payable,.invoice-total-row { break-inside:avoid; }
         }
       `}</style>
     </section>
