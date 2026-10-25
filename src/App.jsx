@@ -220,6 +220,7 @@ export default function App() {
   const [files, setFiles] = useState([])
   const [message, setMessage] = useState('')
   const [saving, setSaving] = useState(false)
+  const [analyzingPlan, setAnalyzingPlan] = useState(false)
   const [analysisProjectId, setAnalysisProjectId] = useState('')
   const [analysisFileId, setAnalysisFileId] = useState('')
   const [analysisRecords, setAnalysisRecords] = useState(() => {
@@ -645,6 +646,89 @@ async function openSavedFile(file) {
       },
     })
     setMessage('بعد نامعلوم محاسبه و ذخیره شد؛ پیش از استفاده اجرایی آن را تأیید کن.')
+  }
+
+  async function analyzeSelectedPlan() {
+    if (!currentAnalysisProject || !currentAnalysisFile || analyzingPlan) return
+
+    setAnalyzingPlan(true)
+    setMessage('در حال ارسال نقشه برای تحلیل هوشمند؛ ممکن است کمی زمان ببرد...')
+    try {
+      const attachment = await getAttachment(currentAnalysisFile.id)
+      if (!attachment?.blob) {
+        setMessage('فایل نقشه در حافظه مرورگر پیدا نشد. دوباره آن را از بخش مدیریت پروژه‌ها بارگذاری کن.')
+        return
+      }
+
+      const bytes = new Uint8Array(await attachment.blob.arrayBuffer())
+      let binary = ''
+      const chunkSize = 0x8000
+      for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+        binary += String.fromCharCode(...bytes.subarray(offset, offset + chunkSize))
+      }
+      const base64 = btoa(binary)
+
+      const response = await fetch('/api/analyze-plan', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          fileName: currentAnalysisFile.name,
+          fileType: currentAnalysisFile.type,
+          base64,
+          drawingType: activeAnalysisRecord.drawingType || 'نامشخص',
+          notes: activeAnalysisRecord.notes || '',
+          project: {
+            name: currentAnalysisProject.name,
+            city: currentAnalysisProject.city,
+            buildingType: currentAnalysisProject.buildingType,
+            floors: currentAnalysisProject.floors,
+          },
+        }),
+      })
+      const data = await response.json().catch(() => ({}))
+      if (!response.ok || !data.ok || !data.analysis) {
+        setMessage(data.message || 'تحلیل نقشه انجام نشد. تنظیم کلید هوش مصنوعی و انتشار نسخه را بررسی کن.')
+        return
+      }
+
+      const analysis = data.analysis
+      const detectedEntities = (Array.isArray(analysis.entities) ? analysis.entities : []).map((entity, index) => ({
+        id: `ai-${Date.now()}-${index}-${Math.random().toString(36).slice(2, 6)}`,
+        type: ['دیوار', 'ستون', 'بازشو (در یا پنجره)', 'اندازه یا خط اندازه', 'فضای داخلی', 'سایر'].includes(entity.type) ? entity.type : 'سایر',
+        label: String(entity.label || `عنصر ${index + 1}`).slice(0, 200),
+        dimensions: String(entity.dimensions || '').slice(0, 300),
+        status: 'نیازمند بررسی',
+        notes: String(entity.notes || '').slice(0, 1000),
+        source: 'تحلیل هوش مصنوعی',
+      }))
+
+      setAnalysisRecords((current) => ({
+        ...current,
+        [currentAnalysisFile.id]: {
+          ...(current[currentAnalysisFile.id] || {}),
+          projectId: currentAnalysisProject.id,
+          fileName: currentAnalysisFile.name,
+          drawingType: String(analysis.drawingType || currentAnalysisFile.drawingType || 'نامشخص').slice(0, 100),
+          notes: current[currentAnalysisFile.id]?.notes ?? activeAnalysisRecord.notes ?? '',
+          aiAnalysis: {
+            summary: String(analysis.summary || '').slice(0, 5000),
+            uncertainties: Array.isArray(analysis.uncertainties) ? analysis.uncertainties.map((item) => String(item).slice(0, 500)).slice(0, 30) : [],
+            scaleOrUnits: String(analysis.scaleOrUnits || 'از روی فایل قطعی نیست').slice(0, 200),
+            analyzedAt: new Date().toLocaleString('fa-IR'),
+            model: data.model || 'gpt-4o-mini',
+          },
+          entities: [...(Array.isArray(current[currentAnalysisFile.id]?.entities) ? current[currentAnalysisFile.id].entities : []), ...detectedEntities],
+          updatedAt: new Date().toLocaleString('fa-IR'),
+        },
+      }))
+      setMessage(`تحلیل اولیه تمام شد: ${detectedEntities.length.toLocaleString('fa-IR')} عنصر شناسایی‌شده به فهرست اضافه شد. همه موارد نیازمند بررسی مهندس هستند.`)
+    } catch (error) {
+      console.error('Plan analysis failed:', error)
+      setMessage('ارتباط با سرویس تحلیل برقرار نشد. اتصال اینترنت و تنظیم OPENAI_API_KEY در Cloudflare را بررسی کن.')
+    } finally {
+      setAnalyzingPlan(false)
+    }
   }
 
   function saveAnalysisRecord() {
@@ -1095,6 +1179,14 @@ async function openSavedFile(file) {
                   <button
                     className="primary-button"
                     type="button"
+                    disabled={!currentAnalysisFile || analyzingPlan}
+                    onClick={analyzeSelectedPlan}
+                  >
+                    {analyzingPlan ? 'در حال تحلیل نقشه…' : 'تحلیل هوشمند نقشه'}
+                  </button>
+                  <button
+                    className="primary-button"
+                    type="button"
                     disabled={!currentAnalysisFile}
                     onClick={saveAnalysisRecord}
                   >
@@ -1199,7 +1291,7 @@ async function openSavedFile(file) {
                   <h3 id="plan-elements-title">فهرست عناصر نقشه و وضعیت بررسی</h3>
                   <p>
                     این فهرست فعلاً برای ثبت دستی اطلاعات قابل مشاهده روی نقشه است. هر عنصر به‌صورت مستقل ذخیره می‌شود و می‌توانی وضعیت تأیید آن را مشخص کنی.
-                    تشخیص خودکار دیوار، ستون، بازشو یا اندازه هنوز به موتور تحلیل نقشه متصل نشده است.
+                    برای استخراج اولیه عناصر از دکمه «تحلیل هوشمند نقشه» استفاده کن؛ نتایج خودکار قطعی نیستند و باید بررسی شوند.
                   </p>
 
                   <div className="form-actions">
