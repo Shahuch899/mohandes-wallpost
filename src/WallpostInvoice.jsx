@@ -5,11 +5,11 @@ const THICKNESS_M = 0.002
 const PRICE_FACTOR = 1.2
 
 const initialItems = [
-  { id: 'column-channel', name: 'ناودانی منقطع کنار ستون', code: 'C', lengthCm: 30, webCm: 15.5, flangeCm: 7, quantity: 0 },
-  { id: 'ceiling-channel', name: 'ناودانی منقطع زیر سقف', code: 'C', lengthCm: 20, webCm: 15.5, flangeCm: 7, quantity: 0 },
-  { id: 'middle-post', name: 'وادار میانی', code: 'H', lengthCm: 300, webCm: 15.5, flangeCm: 5, quantity: 0 },
-  { id: 'end-post', name: 'وادار انتهایی', code: 'U', lengthCm: 300, webCm: 15.5, flangeCm: 5, quantity: 0 },
-  { id: 'horizontal-post', name: 'وادار افقی', code: 'H', lengthCm: 100, webCm: 15.5, flangeCm: 5, quantity: 0 },
+  { id: 'column-channel', name: 'ناودانی منقطع کنار ستون', code: 'C', lengthCm: 30, webCm: 15.5, flangeCm: 7, quantity: 0, manualUnitPrice: '' },
+  { id: 'ceiling-channel', name: 'ناودانی منقطع زیر سقف', code: 'C', lengthCm: 20, webCm: 15.5, flangeCm: 7, quantity: 0, manualUnitPrice: '' },
+  { id: 'middle-post', name: 'وادار میانی', code: 'H', lengthCm: 300, webCm: 15.5, flangeCm: 5, quantity: 0, manualUnitPrice: '' },
+  { id: 'end-post', name: 'وادار انتهایی', code: 'U', lengthCm: 300, webCm: 15.5, flangeCm: 5, quantity: 0, manualUnitPrice: '' },
+  { id: 'horizontal-post', name: 'وادار افقی', code: 'H', lengthCm: 100, webCm: 15.5, flangeCm: 5, quantity: 0, manualUnitPrice: '' },
 ]
 
 function toNumber(value) {
@@ -62,7 +62,7 @@ export default function WallpostInvoice({ analysis, file }) {
     return items.reduce((sum, item) => {
       const weight = itemWeightKg(item)
       const totalWeight = weight * item.quantity
-      const unitPrice = weight * toNumber(basePrice) * PRICE_FACTOR
+      const unitPrice = item.manualUnitPrice !== '' ? toNumber(item.manualUnitPrice) : weight * toNumber(basePrice) * PRICE_FACTOR
       return {
         weight: sum.weight + totalWeight,
         amount: sum.amount + unitPrice * item.quantity,
@@ -102,11 +102,11 @@ export default function WallpostInvoice({ analysis, file }) {
 
       <div className="invoice-table-wrap">
         <table className="invoice-table">
-          <thead><tr><th>شرح قطعه</th><th>ابعاد (سانتی‌متر)</th><th>تعداد</th><th>وزن واحد (کیلوگرم)</th><th>وزن کل</th><th>قیمت واحد (تومان)</th><th>مبلغ کل</th></tr></thead>
+          <thead><tr><th>شرح قطعه</th><th>ابعاد (سانتی‌متر)</th><th>تعداد</th><th>وزن واحد (کیلوگرم)</th><th>وزن کل</th><th>قیمت واحد (قابل ویرایش)</th><th>مبلغ کل</th></tr></thead>
           <tbody>
             {items.map((item) => {
               const weight = itemWeightKg(item)
-              const unitPrice = weight * toNumber(basePrice) * PRICE_FACTOR
+              const unitPrice = item.manualUnitPrice !== '' ? toNumber(item.manualUnitPrice) : weight * toNumber(basePrice) * PRICE_FACTOR
               return <tr key={item.id}>
                 <td><strong>{item.name}</strong><small>{item.code} — ورق ۲ میلی‌متر</small></td>
                 <td>
@@ -184,7 +184,7 @@ export default function WallpostInvoice({ analysis, file }) {
         .dimension-inputs { display:flex; gap:4px; }
         .dimension-inputs label { display:grid; gap:3px; font-size:10px; }
         .dimension-inputs input { width:58px; padding:5px; }
-        .quantity-input { width:72px; }
+        .quantity-input { width:72px; }\n        .unit-price-input { width:115px; max-width:100%; border:1px solid #dfe3e8; border-radius:6px; padding:7px; background:#fff; color:#20242b; }
         .invoice-total-row { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin-top:16px; }
         .invoice-total-row div { background:#f7f8fa; border-radius:9px; padding:12px; }
         .invoice-total-row span,.invoice-total-row strong { display:block; }
