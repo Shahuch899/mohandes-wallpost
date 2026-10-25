@@ -163,7 +163,7 @@ export default function QuickWallpostCalculator({ onOpenAccount }) {
         </section>
       )}
 
-      {result && <WallpostInvoice analysis={result} />}
+      {result && <WallpostInvoice analysis={result} file={file} />}
     </section>
   )
 }
