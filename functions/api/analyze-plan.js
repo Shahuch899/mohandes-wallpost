@@ -166,7 +166,7 @@ export async function onRequestPost({ request, env }) {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        model: 'gpt-6-luna',
+        model: 'gpt-6.1-sol-free',
         input: [{ role: 'user', content }],
         max_output_tokens: 5000,
       }),
@@ -205,7 +205,7 @@ export async function onRequestPost({ request, env }) {
       action: typeof item?.action === 'string' ? item.action.slice(0, 500) : 'نیازمند بررسی مهندس',
       reason: typeof item?.reason === 'string' ? item.reason.slice(0, 1000) : '',
     }))
-    return jsonResponse({ ok: true, model: 'gpt-6-luna', analysis })
+    return jsonResponse({ ok: true, model: 'gpt-6.1-sol-free', analysis })
   } catch (error) {
     console.error('Could not parse BeatAPI analysis response:', error)
     return jsonResponse({ ok: false, message: 'پاسخ هوش مصنوعی قابل خواندن نبود. دوباره تلاش کن.' }, 502)
