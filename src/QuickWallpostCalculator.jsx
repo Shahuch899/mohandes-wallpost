@@ -196,7 +196,7 @@ export default function QuickWallpostCalculator({ onOpenAccount }) {
                 {result.wallpostRecommendations.map((item, index) => (
                   <article key={index}>
                     <strong>{item.wallLabel || ('دیوار ' + (index + 1))}</strong>
-                    <span>{item.lengthMeters ? ('طول خوانده‌شده: ' + item.lengthMeters + ' متر') : 'طول دقیق از نقشه تأیید نشد'}</span>
+                    <span>{item.lengthMeters ? ('طول اعلام‌شده در تحلیل (نیازمند کنترل): ' + item.lengthMeters + ' متر') : 'طول دقیق از نقشه تأیید نشد'}</span>
                     <p>{item.action || 'نیازمند بررسی مهندس'}</p>
                     {item.reason && <small>{item.reason}</small>}
                   </article>
