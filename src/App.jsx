@@ -165,11 +165,17 @@ function WallpostIcon({ type }) {
 
   return (
     <svg viewBox="0 0 48 48" aria-hidden="true" focusable="false">
-      <path d="M8 6h32v36H8z" fill="none" stroke="currentColor" strokeWidth="2.5" />
-      <path d="M8 6h8v36H8z" fill="currentColor" opacity=".2" />
-      <path d="M20 12h8v3h-8zm0 10h8v3h-8zm0 10h8v3h-8z" fill="#f3bd35" />
-      <path d="M10 12h4m-4 10h4m-4 10h4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-      <path d="M34 12h4m-4 10h4m-4 10h4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+      <path d="M8 5h32v38H8z" fill="currentColor" opacity=".08" stroke="currentColor" strokeWidth="2.5" />
+      <path d="M8 5h7v38H8z" fill="currentColor" opacity=".24" />
+      <path d="M21 10h7v5h-7zm0 11h7v5h-7zm0 11h7v5h-7z" fill="#f3bd35" />
+      <g fill="#fff" stroke="currentColor" strokeWidth=".8">
+        <rect x="9.5" y="10" width="4" height="7" rx="2" />
+        <rect x="9.5" y="21" width="4" height="7" rx="2" />
+        <rect x="9.5" y="32" width="4" height="7" rx="2" />
+        <rect x="34.5" y="10" width="4" height="7" rx="2" />
+        <rect x="34.5" y="21" width="4" height="7" rx="2" />
+        <rect x="34.5" y="32" width="4" height="7" rx="2" />
+      </g>
     </svg>
   )
 }
