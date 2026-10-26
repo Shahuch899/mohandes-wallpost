@@ -138,10 +138,41 @@ function parseDimensionNumber(value) {
 }
 
 const modules = [
-  { number: '01', icon: '⌗', title: 'محاسبات وال‌پست', description: 'شروع محاسبه سریع؛ در ادامه برآورد مصالح و فاکتور' },
-  { number: '02', icon: '▦', title: 'مدیریت پروژه‌ها', description: 'ثبت مشخصات ساختمان و نگهداری نقشه‌های پروژه' },
-  { number: '03', icon: '✓', title: 'کنترل ضوابط', description: 'بخش تکمیلی؛ بررسی موارد فنی در مرحله بعد توسعه' },
+  { number: '01', icon: 'wallpost', title: 'محاسبات وال‌پست', description: 'شروع محاسبه سریع؛ در ادامه برآورد مصالح و فاکتور' },
+  { number: '02', icon: 'channel', title: 'مدیریت پروژه‌ها', description: 'ثبت مشخصات ساختمان و نگهداری نقشه‌های پروژه' },
+  { number: '03', icon: 'check', title: 'کنترل ضوابط', description: 'بخش تکمیلی؛ بررسی موارد فنی در مرحله بعد توسعه' },
 ]
+
+function WallpostIcon({ type }) {
+  if (type === 'check') {
+    return (
+      <svg viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+        <path d="M10 25l9 9L38 14" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M6 6h36v36H6z" fill="none" stroke="currentColor" strokeWidth="1.5" opacity=".35" />
+      </svg>
+    )
+  }
+
+  if (type === 'channel') {
+    return (
+      <svg viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+        <path d="M12 7v34h24V7" fill="none" stroke="currentColor" strokeWidth="4" strokeLinejoin="round" />
+        <path d="M19 13h6m-6 8h6m-6 8h6m-6 8h6" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
+        <path d="M31 13h2m-2 8h2m-2 8h2m-2 8h2" fill="none" stroke="#f3bd35" strokeWidth="2.5" strokeLinecap="round" />
+      </svg>
+    )
+  }
+
+  return (
+    <svg viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+      <path d="M8 6h32v36H8z" fill="none" stroke="currentColor" strokeWidth="2.5" />
+      <path d="M8 6h8v36H8z" fill="currentColor" opacity=".2" />
+      <path d="M20 12h8v3h-8zm0 10h8v3h-8zm0 10h8v3h-8z" fill="#f3bd35" />
+      <path d="M10 12h4m-4 10h4m-4 10h4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+      <path d="M34 12h4m-4 10h4m-4 10h4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  )
+}
 
 function AuthScreen({ mode, setMode, form, setForm, message, busy, onSubmit, onCancel }) {
   const registerMode = mode === 'register'
@@ -958,7 +989,7 @@ async function openSavedFile(file) {
               {modules.map((module) => (
                 <button className="module-card" key={module.number} onClick={() => setSelected(module.title)}>
                   <div className="card-top">
-                    <div className="module-icon">{module.icon}</div>
+                    <div className={`module-icon module-icon-${module.icon}`}><WallpostIcon type={module.icon} /></div>
                     <span className="module-number">{module.number}</span>
                   </div>
                   <h3>{module.title}</h3>
