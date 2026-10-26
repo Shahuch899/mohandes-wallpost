@@ -19,6 +19,8 @@ function fileToBase64(file) {
 export default function QuickWallpostCalculator({ onOpenAccount }) {
   const [file, setFile] = useState(null)
   const [wallHeight, setWallHeight] = useState('3')
+  const [exteriorWallThicknessCm, setExteriorWallThicknessCm] = useState('15')
+  const [interiorWallThicknessCm, setInteriorWallThicknessCm] = useState('10')
   const [editingHeight, setEditingHeight] = useState(false)
   const [notes, setNotes] = useState('')
   const [busy, setBusy] = useState(false)
@@ -53,6 +55,12 @@ export default function QuickWallpostCalculator({ onOpenAccount }) {
       setMessage('ارتفاع طبقه را بین ۱٫۵ تا ۱۰ متر وارد کن.')
       return
     }
+    const exteriorThickness = Number(exteriorWallThicknessCm)
+    const interiorThickness = Number(interiorWallThicknessCm)
+    if (!Number.isFinite(exteriorThickness) || exteriorThickness < 5 || exteriorThickness > 50 || !Number.isFinite(interiorThickness) || interiorThickness < 5 || interiorThickness > 50) {
+      setMessage('ضخامت دیوارهای داخلی و خارجی را بین ۵ تا ۵۰ سانتی‌متر وارد کن.')
+      return
+    }
     setBusy(true)
     setMessage('نقشه در حال بررسی است؛ ممکن است کمی زمان ببرد…')
     setResult(null)
@@ -62,6 +70,8 @@ export default function QuickWallpostCalculator({ onOpenAccount }) {
       formData.append('drawingType', 'تشخیص خودکار')
       formData.append('notes', notes.trim())
       formData.append('wallHeight', String(height))
+      formData.append('exteriorWallThicknessCm', String(exteriorThickness))
+      formData.append('interiorWallThicknessCm', String(interiorThickness))
       formData.append('projectName', 'محاسبه سریع مشتری')
       formData.append('city', '')
       formData.append('buildingType', 'نامشخص')
@@ -115,6 +125,19 @@ export default function QuickWallpostCalculator({ onOpenAccount }) {
           </button>
         </div>
 
+        <div className="quick-thickness-grid">
+          <label>
+            <span>ضخامت دیوار خارجی</span>
+            <div><input type="number" min="5" max="50" step="1" value={exteriorWallThicknessCm} onChange={(event) => setExteriorWallThicknessCm(event.target.value)} required /><b>سانتی‌متر</b></div>
+            <small>پیش‌فرض: ۱۵ سانتی‌متر</small>
+          </label>
+          <label>
+            <span>ضخامت دیوار داخلی</span>
+            <div><input type="number" min="5" max="50" step="1" value={interiorWallThicknessCm} onChange={(event) => setInteriorWallThicknessCm(event.target.value)} required /><b>سانتی‌متر</b></div>
+            <small>پیش‌فرض: ۱۰ سانتی‌متر</small>
+          </label>
+        </div>
+
         <label className="quick-notes">
           توضیحات <span>(اختیاری)</span>
           <textarea rows="2" value={notes} maxLength={1000} onChange={(event) => setNotes(event.target.value)} placeholder="اگر نکته خاصی هست اینجا بنویس؛ در غیر این صورت خالی بگذار." />
@@ -132,6 +155,9 @@ export default function QuickWallpostCalculator({ onOpenAccount }) {
           <h3>نتیجه بررسی اولیه</h3>
           <p>{result.summary || 'خلاصه‌ای از نقشه ارائه نشد.'}</p>
           <div className="quick-result-meta">
+            <span><strong>ضخامت خارجی مبنا:</strong> {result.wallThicknessAssessment?.exteriorSelectedCm ?? exteriorWallThicknessCm} سانتی‌متر</span>
+            <span><strong>ضخامت داخلی مبنا:</strong> {result.wallThicknessAssessment?.interiorSelectedCm ?? interiorWallThicknessCm} سانتی‌متر</span>
+            {result.wallThicknessAssessment?.notes && <span><strong>بررسی ضخامت:</strong> {result.wallThicknessAssessment.notes}</span>}
             <span><strong>نوع نقشه:</strong> {result.drawingType || 'نامشخص'}</span>
             <span><strong>مقیاس / واحد:</strong> {result.scaleOrUnits || 'نامشخص'}</span>
             <span><strong>عناصر شناسایی‌شده:</strong> {(result.entities || []).length}</span>
