@@ -44,8 +44,12 @@ export async function onRequestPost({ request, env }) {
       return jsonResponse({ ok: false, message: 'تعداد درخواست‌های رایگان از این اتصال زیاد شده است؛ کمی بعد دوباره تلاش کن.' }, 429)
     }
   }
-  if (!env.OPENAI_API_KEY) {
-    return jsonResponse({ ok: false, message: 'کلید OPENAI_API_KEY در محیط Cloudflare تنظیم نشده است.' }, 503)
+  // BeatAPI is the configured OpenAI-compatible provider for this project.
+  // Accept the preferred BEATAPI_API_KEY name and the older OPENAI_API_KEY
+  // name so existing Cloudflare secrets do not have to be replaced immediately.
+  const apiKey = env.BEATAPI_API_KEY || env.OPENAI_API_KEY
+  if (!apiKey) {
+    return jsonResponse({ ok: false, message: 'کلید BEATAPI_API_KEY در محیط Cloudflare تنظیم نشده است. برای سازگاری، نام قدیمی OPENAI_API_KEY نیز پذیرفته می‌شود.' }, 503)
   }
 
   let fileName = ''
@@ -155,10 +159,10 @@ export async function onRequestPost({ request, env }) {
 
   let upstream
   try {
-    upstream = await fetch('https://api.openai.com/v1/responses', {
+    upstream = await fetch('https://direct.beatapi.io/v1/responses', {
       method: 'POST',
       headers: {
-        Authorization: `Bearer ${env.OPENAI_API_KEY}`,
+        Authorization: `Bearer ${apiKey}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
@@ -168,14 +172,17 @@ export async function onRequestPost({ request, env }) {
       }),
     })
   } catch (error) {
-    console.error('OpenAI request failed:', error)
+    console.error('BeatAPI request failed:', error)
     return jsonResponse({ ok: false, message: 'ارتباط با سرویس هوش مصنوعی برقرار نشد.' }, 502)
   }
 
   if (!upstream.ok) {
     const status = upstream.status
-    console.error('OpenAI analysis returned status:', status)
-    if (status === 401) return jsonResponse({ ok: false, message: 'کلید OPENAI_API_KEY معتبر نیست؛ مقدار کلید را در Cloudflare بررسی کن.' }, 502)
+    console.error('BeatAPI analysis returned status:', status)
+    if (status === 401) return jsonResponse({ ok: false, message: 'کلید BeatAPI معتبر نیست یا غیرفعال شده است؛ کلید را در پنل BeatAPI بررسی کن.' }, 502)
+    if (status === 402) return jsonResponse({ ok: false, message: 'اعتبار حساب یا سقف مصرف کلید BeatAPI برای این درخواست کافی نیست.' }, 402)
+    if (status === 403) return jsonResponse({ ok: false, message: 'این کلید BeatAPI اجازه استفاده از مدل انتخاب‌شده را ندارد.' }, 502)
+    if (status === 404) return jsonResponse({ ok: false, message: 'مدل یا مسیر API در BeatAPI پیدا نشد؛ باید شناسه مدل پشتیبانی‌شده را بررسی کنیم.' }, 502)
     if (status === 429) return jsonResponse({ ok: false, message: 'سهمیه یا اعتبار API تمام شده یا محدودیت درخواست فعال است؛ وضعیت اعتبار OpenAI API را بررسی کن.' }, 429)
     return jsonResponse({ ok: false, message: 'سرویس هوش مصنوعی نتوانست نقشه را تحلیل کند. کمی بعد دوباره تلاش کن.' }, 502)
   }
@@ -200,7 +207,7 @@ export async function onRequestPost({ request, env }) {
     }))
     return jsonResponse({ ok: true, model: 'gpt-4o-mini', analysis })
   } catch (error) {
-    console.error('Could not parse OpenAI analysis response:', error)
+    console.error('Could not parse BeatAPI analysis response:', error)
     return jsonResponse({ ok: false, message: 'پاسخ هوش مصنوعی قابل خواندن نبود. دوباره تلاش کن.' }, 502)
   }
 }
