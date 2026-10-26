@@ -155,9 +155,11 @@ export default function QuickWallpostCalculator({ onOpenAccount }) {
           <h3>نتیجه بررسی اولیه</h3>
           <p>{result.summary || 'خلاصه‌ای از نقشه ارائه نشد.'}</p>
           <div className="quick-result-meta">
-            <span><strong>ضخامت خارجی مبنا:</strong> {result.wallThicknessAssessment?.exteriorSelectedCm ?? exteriorWallThicknessCm} سانتی‌متر</span>
-            <span><strong>ضخامت داخلی مبنا:</strong> {result.wallThicknessAssessment?.interiorSelectedCm ?? interiorWallThicknessCm} سانتی‌متر</span>
-            {result.wallThicknessAssessment?.notes && <span><strong>بررسی ضخامت:</strong> {result.wallThicknessAssessment.notes}</span>}
+            <span><strong>ضخامت خارجی انتخاب‌شده:</strong> {result.wallThicknessAssessment?.exteriorSelectedCm ?? exteriorWallThicknessCm} سانتی‌متر</span>
+            <span><strong>ضخامت داخلی انتخاب‌شده:</strong> {result.wallThicknessAssessment?.interiorSelectedCm ?? interiorWallThicknessCm} سانتی‌متر</span>
+            {result.wallThicknessAssessment?.exteriorDetectedCm && <span><strong>ضخامت خارجی خوانده‌شده از نقشه:</strong> {result.wallThicknessAssessment.exteriorDetectedCm} سانتی‌متر</span>}
+            {result.wallThicknessAssessment?.interiorDetectedCm && <span><strong>ضخامت داخلی خوانده‌شده از نقشه:</strong> {result.wallThicknessAssessment.interiorDetectedCm} سانتی‌متر</span>}
+            {result.wallThicknessAssessment?.notes && <span><strong>بررسی ضخامت و کیفیت نقشه:</strong> {result.wallThicknessAssessment.notes}</span>}
             <span><strong>نوع نقشه:</strong> {result.drawingType || 'نامشخص'}</span>
             <span><strong>مقیاس / واحد:</strong> {result.scaleOrUnits || 'نامشخص'}</span>
             <span><strong>عناصر شناسایی‌شده:</strong> {(result.entities || []).length}</span>
