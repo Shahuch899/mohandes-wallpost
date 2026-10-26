@@ -158,6 +158,21 @@ export default function QuickWallpostCalculator({ onOpenAccount }) {
         <section className="quick-result" aria-live="polite">
           <h3>نتیجه بررسی اولیه</h3>
           <p>{result.summary || 'خلاصه‌ای از نقشه ارائه نشد.'}</p>
+          {previewUrl && Array.isArray(result.wallpostRecommendations) && result.wallpostRecommendations.some((item) => Array.isArray(item.placementPoints) && item.placementPoints.some((point) => Number.isFinite(point.x) && Number.isFinite(point.y))) && (
+            <section className="quick-plan-overlay">
+              <h4>پیش‌نمایش جانمایی پیشنهادی روی تصویر نقشه</h4>
+              <p>نشان‌ها مکان‌یابی تصویری هوش مصنوعی هستند، نه اندازه‌گذاری اجرایی. نقاط باید با نقشه کنترل شوند.</p>
+              <div style={{ position: 'relative', width: '100%', lineHeight: 0 }}>
+                <img src={previewUrl} alt="نقشه بارگذاری‌شده با نشان‌های پیشنهادی وال‌پست" style={{ display: 'block', width: '100%', height: 'auto' }} />
+                {result.wallpostRecommendations.flatMap((item, recIndex) => (Array.isArray(item.placementPoints) ? item.placementPoints : []).filter((point) => Number.isFinite(point.x) && Number.isFinite(point.y)).map((point, pointIndex) => (
+                  <span key={recIndex + '-' + pointIndex} title={(point.label || item.wallLabel || 'محل پیشنهادی') + ' — اطمینان: ' + (point.confidence || 'نامشخص')} style={{ position: 'absolute', left: (point.x / 10) + '%', top: (point.y / 10) + '%', transform: 'translate(-50%, -50%)', width: 22, height: 22, borderRadius: '50%', background: point.confidence === 'بالا' ? '#15803d' : point.confidence === 'متوسط' ? '#d97706' : '#b91c1c', color: '#fff', border: '2px solid #fff', boxShadow: '0 1px 5px #0008', fontSize: 12, fontWeight: 700, lineHeight: '18px', textAlign: 'center', zIndex: 2 }}>{pointIndex + 1}</span>
+                )))}
+              </div>
+              <ul>{result.wallpostRecommendations.flatMap((item) => (Array.isArray(item.placementPoints) ? item.placementPoints : []).map((point) => ({ ...point, wallLabel: item.wallLabel }))).map((point, index) => (
+                <li key={index}><strong>{point.label || point.wallLabel || ('نقطه ' + (index + 1))}</strong> — {point.kind || 'محل پیشنهادی'}؛ اطمینان: {point.confidence || 'نامشخص'}{point.basis ? '؛ مبنا: ' + point.basis : ''}</li>
+              ))}</ul>
+            </section>
+          )}
           <div className="quick-result-meta">
             <span><strong>ضخامت خارجی انتخاب‌شده:</strong> {result.wallThicknessAssessment?.exteriorSelectedCm ?? exteriorWallThicknessCm} سانتی‌متر</span>
             <span><strong>ضخامت داخلی انتخاب‌شده:</strong> {result.wallThicknessAssessment?.interiorSelectedCm ?? interiorWallThicknessCm} سانتی‌متر</span>
