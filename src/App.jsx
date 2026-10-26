@@ -698,7 +698,7 @@ async function openSavedFile(file) {
       const analysis = data.analysis
       const detectedEntities = (Array.isArray(analysis.entities) ? analysis.entities : []).map((entity, index) => ({
         id: `ai-${Date.now()}-${index}-${Math.random().toString(36).slice(2, 6)}`,
-        type: ['دیوار', 'ستون', 'بازشو (در یا پنجره)', 'اندازه یا خط اندازه', 'فضای داخلی', 'سایر'].includes(entity.type) ? entity.type : 'سایر',
+        type: ['دیوار', 'ستون', 'بازشو (در یا پنجره)', 'اندازه یا خط اندازه', 'محور', 'فضای داخلی', 'سایر'].includes(entity.type) ? entity.type : 'سایر',
         label: String(entity.label || `عنصر ${index + 1}`).slice(0, 200),
         dimensions: String(entity.dimensions || '').slice(0, 300),
         status: 'نیازمند بررسی',
