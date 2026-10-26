@@ -156,17 +156,24 @@ function WallpostIcon({ type }) {
   if (type === 'channel') {
     return (
       <svg viewBox="0 0 48 48" aria-hidden="true" focusable="false">
-        <path d="M12 7v34h24V7" fill="none" stroke="currentColor" strokeWidth="4" strokeLinejoin="round" />
-        <path d="M19 13h6m-6 8h6m-6 8h6m-6 8h6" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
-        <path d="M31 13h2m-2 8h2m-2 8h2m-2 8h2" fill="none" stroke="#f3bd35" strokeWidth="2.5" strokeLinecap="round" />
+        <path d="M9 6v36h30V6" fill="currentColor" fillOpacity=".08" stroke="currentColor" strokeWidth="3.5" strokeLinejoin="round" />
+        <path d="M9 6h9M9 42h9M30 6h9M30 42h9" fill="none" stroke="#f3bd35" strokeWidth="2.5" strokeLinecap="round" />
+        <g fill="#fff" stroke="currentColor" strokeWidth=".8">
+          <rect x="11.5" y="11" width="4" height="7" rx="2" />
+          <rect x="11.5" y="22" width="4" height="7" rx="2" />
+          <rect x="11.5" y="33" width="4" height="6" rx="2" />
+          <rect x="32.5" y="11" width="4" height="7" rx="2" />
+          <rect x="32.5" y="22" width="4" height="7" rx="2" />
+          <rect x="32.5" y="33" width="4" height="6" rx="2" />
+        </g>
       </svg>
     )
   }
 
   return (
     <svg viewBox="0 0 48 48" aria-hidden="true" focusable="false">
-      <path d="M8 5h32v38H8z" fill="currentColor" opacity=".08" stroke="currentColor" strokeWidth="2.5" />
-      <path d="M8 5h7v38H8z" fill="currentColor" opacity=".24" />
+      <path d="M8 5h32v38H8z" fill="currentColor" fillOpacity=".08" stroke="currentColor" strokeWidth="2.5" />
+      <path d="M8 5h7v38H8z" fill="currentColor" fillOpacity=".24" />
       <path d="M21 10h7v5h-7zm0 11h7v5h-7zm0 11h7v5h-7z" fill="#f3bd35" />
       <g fill="#fff" stroke="currentColor" strokeWidth=".8">
         <rect x="9.5" y="10" width="4" height="7" rx="2" />
@@ -175,6 +182,11 @@ function WallpostIcon({ type }) {
         <rect x="34.5" y="10" width="4" height="7" rx="2" />
         <rect x="34.5" y="21" width="4" height="7" rx="2" />
         <rect x="34.5" y="32" width="4" height="7" rx="2" />
+      </g>
+      <g fill="#fff" stroke="currentColor" strokeWidth=".8">
+        <rect x="22" y="10" width="5" height="8" rx="2.5" />
+        <rect x="22" y="21" width="5" height="8" rx="2.5" />
+        <rect x="22" y="32" width="5" height="8" rx="2.5" />
       </g>
     </svg>
   )
