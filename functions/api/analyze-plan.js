@@ -157,36 +157,55 @@ export async function onRequestPost({ request, env }) {
     })
   }
 
+  // Try the free model first, then only the explicitly supported fallback IDs.
+  // Paid fallback models can incur charges if the free model is unavailable.
+  const modelsToTry = [
+    'gpt-6.1-sol-free',
+    'gpt-5.6-sol',
+    'gpt-6.1-sol',
+    'gpt-6-luna',
+  ]
   let upstream
-  try {
-    upstream = await fetch('https://direct.beatapi.io/v1/responses', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        model: 'gpt-6.1-sol-free',
-        input: [{ role: 'user', content }],
-        max_output_tokens: 5000,
-      }),
-    })
-  } catch (error) {
-    console.error('BeatAPI request failed:', error)
-    return jsonResponse({ ok: false, message: 'ارتباط با سرویس هوش مصنوعی برقرار نشد.' }, 502)
+  let selectedModel = ''
+  let lastStatus = 0
+  for (const model of modelsToTry) {
+    try {
+      const response = await fetch('https://direct.beatapi.io/v1/responses', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          model,
+          input: [{ role: 'user', content }],
+          max_output_tokens: 5000,
+        }),
+      })
+      upstream = response
+      selectedModel = model
+      lastStatus = response.status
+      // Only switch models for permission/not-found errors. Other errors should
+      // be surfaced instead of silently repeating potentially billable requests.
+      if (response.ok || (response.status !== 403 && response.status !== 404)) break
+    } catch (error) {
+      console.error('BeatAPI request failed:', error)
+      return jsonResponse({ ok: false, message: 'ارتباط با سرویس هوش مصنوعی برقرار نشد.' }, 502)
+    }
   }
 
+  if (!upstream) {
+    return jsonResponse({ ok: false, message: 'پاسخی از سرویس هوش مصنوعی دریافت نشد.' }, 502)
+  }
   if (!upstream.ok) {
-    const status = upstream.status
-    console.error('BeatAPI analysis returned status:', status)
-    if (status === 401) return jsonResponse({ ok: false, message: 'کلید BeatAPI معتبر نیست یا غیرفعال شده است؛ کلید را در پنل BeatAPI بررسی کن.' }, 502)
-    if (status === 402) return jsonResponse({ ok: false, message: 'اعتبار حساب یا سقف مصرف کلید BeatAPI برای این درخواست کافی نیست.' }, 402)
-    if (status === 403) return jsonResponse({ ok: false, message: 'این کلید BeatAPI اجازه استفاده از مدل انتخاب‌شده را ندارد.' }, 502)
-    if (status === 404) return jsonResponse({ ok: false, message: 'مدل یا مسیر API در BeatAPI پیدا نشد؛ باید شناسه مدل پشتیبانی‌شده را بررسی کنیم.' }, 502)
-    if (status === 429) return jsonResponse({ ok: false, message: 'اعتبار BeatAPI تمام شده یا محدودیت درخواست فعال است؛ موجودی و سقف مصرف را در پنل BeatAPI بررسی کن.' }, 429)
+    console.error('BeatAPI analysis returned status:', lastStatus, 'model:', selectedModel)
+    if (lastStatus === 401) return jsonResponse({ ok: false, message: 'کلید BeatAPI معتبر نیست یا غیرفعال شده است؛ کلید را در پنل BeatAPI بررسی کن.' }, 502)
+    if (lastStatus === 402) return jsonResponse({ ok: false, message: 'اعتبار حساب یا سقف مصرف کلید BeatAPI برای این درخواست کافی نیست.' }, 402)
+    if (lastStatus === 403) return jsonResponse({ ok: false, message: 'کلید BeatAPI اجازه استفاده از هیچ‌یک از مدل‌های جایگزین تنظیم‌شده را ندارد؛ مجوز مدل‌ها را بررسی کن.' }, 502)
+    if (lastStatus === 404) return jsonResponse({ ok: false, message: 'هیچ‌یک از شناسه‌های مدل تنظیم‌شده در BeatAPI پیدا نشد؛ فهرست مدل‌های فعال کلید را بررسی کن.' }, 502)
+    if (lastStatus === 429) return jsonResponse({ ok: false, message: 'اعتبار BeatAPI تمام شده یا محدودیت درخواست فعال است؛ موجودی و سقف مصرف را در پنل BeatAPI بررسی کن.' }, 429)
     return jsonResponse({ ok: false, message: 'سرویس هوش مصنوعی نتوانست نقشه را تحلیل کند. کمی بعد دوباره تلاش کن.' }, 502)
   }
-
   try {
     const data = await upstream.json()
     const text = extractOutputText(data)
@@ -205,7 +224,7 @@ export async function onRequestPost({ request, env }) {
       action: typeof item?.action === 'string' ? item.action.slice(0, 500) : 'نیازمند بررسی مهندس',
       reason: typeof item?.reason === 'string' ? item.reason.slice(0, 1000) : '',
     }))
-    return jsonResponse({ ok: true, model: 'gpt-6.1-sol-free', analysis })
+    return jsonResponse({ ok: true, model: selectedModel, analysis })
   } catch (error) {
     console.error('Could not parse BeatAPI analysis response:', error)
     return jsonResponse({ ok: false, message: 'پاسخ هوش مصنوعی قابل خواندن نبود. دوباره تلاش کن.' }, 502)
