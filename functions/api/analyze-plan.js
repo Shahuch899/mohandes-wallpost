@@ -258,8 +258,15 @@ export async function onRequestPost({ request, env }) {
         kind: typeof point?.kind === 'string' ? point.kind.slice(0, 100) : 'سایر',
         x: (typeof point?.x === 'number' || (typeof point?.x === 'string' && point.x.trim() !== '')) && Number.isFinite(Number(point.x)) ? Math.max(0, Math.min(1000, Number(point.x))) : null,
         y: (typeof point?.y === 'number' || (typeof point?.y === 'string' && point.y.trim() !== '')) && Number.isFinite(Number(point.y)) ? Math.max(0, Math.min(1000, Number(point.y))) : null,
-        confidence: typeof point?.confidence === 'string' ? point.confidence.slice(0, 30) : 'نامشخص',
-        basis: typeof point?.basis === 'string' ? point.basis.slice(0, 300) : '',
+        confidence: (() => {
+          const rawConfidence = typeof point?.confidence === 'string' ? point.confidence.trim() : ''
+          const basis = typeof point?.basis === 'string' ? point.basis.trim() : ''
+          const supported = basis.length >= 20 && !/(نامشخص|ناخوانا|حدسی|تخمین|تقریبی|نیازمند تأیید|نیازمند تایید|قابل تأیید نیست|قابل تایید نیست)/i.test(basis)
+          if (!supported) return 'پایین'
+          if (rawConfidence === 'بالا' || rawConfidence === 'متوسط' || rawConfidence === 'پایین') return rawConfidence
+          return 'نامشخص'
+        })(),
+        basis: typeof point?.basis === 'string' ? point.basis.trim().slice(0, 300) : '',
       })).filter((point) => point.x !== null && point.y !== null),
     }))
     return jsonResponse({ ok: true, model: selectedModel, analysis })
