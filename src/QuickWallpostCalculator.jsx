@@ -211,7 +211,49 @@ export default function QuickWallpostCalculator({ onOpenAccount }) {
             </>
           )}
           <p className="quick-safety-note">این نتیجه بررسی اولیه هوش مصنوعی است، نه نقشه اجرایی تأییدشده. پیش از خرید مصالح یا اجرا، ابعاد و جانمایی باید کنترل شوند.</p>
-          <button className="secondary-button" type="button" onClick={onOpenAccount}>من مشتری دائمی هستم؛ ورود / ثبت‌نام</button>
+          <button className="primary-button no-print" type="button" onClick={() => window.print()}>چاپ پیش‌نویس فاکتور و نقشه (۲ صفحه)</button>
+          <div className="print-document" dir="rtl">
+            <section className="print-page">
+              <header className="print-header">
+                <div><strong>مهندس وال‌پست</strong><span>به مدیریت مهندس شاهو چکاله</span></div>
+                <div className="print-invoice-title"><strong>پیش‌نویس برآورد</strong><span>غیرنهایی — نیازمند کنترل مهندس</span></div>
+              </header>
+              <div className="print-warning">این برگه فاکتور فروش نهایی نیست. مقدار مصالح و قیمت‌ها هنوز از فهرست قیمت تأییدشده محاسبه نشده‌اند؛ مبلغ قابل پرداخت صادر نمی‌شود.</div>
+              <h3>مشخصات بررسی</h3>
+              <div className="print-meta">
+                <span>تاریخ چاپ: {new Date().toLocaleDateString('fa-IR')}</span>
+                <span>نوع نقشه: {result.drawingType || 'نامشخص'}</span>
+                <span>ارتفاع طبقه: {wallHeight} متر</span>
+                <span>ضخامت دیوار خارجی: {exteriorWallThicknessCm} سانتی‌متر</span>
+                <span>ضخامت دیوار داخلی: {interiorWallThicknessCm} سانتی‌متر</span>
+              </div>
+              <h3>فهرست اولیه موارد پیشنهادی</h3>
+              <table className="print-table">
+                <thead><tr><th>ردیف</th><th>دیوار / مورد</th><th>طول خوانده‌شده</th><th>پیشنهاد هوش مصنوعی</th><th>تعداد قطعی</th><th>قیمت</th></tr></thead>
+                <tbody>
+                  {(Array.isArray(result.wallpostRecommendations) ? result.wallpostRecommendations : []).map((item, index) => (
+                    <tr key={index}><td>{index + 1}</td><td>{item.wallLabel || ('دیوار ' + (index + 1))}</td><td>{item.lengthMeters ? item.lengthMeters + ' متر' : 'تأیید نشده'}</td><td>{item.action || item.reason || 'نیازمند بررسی'}</td><td>محاسبه نشده</td><td>ثبت نشده</td></tr>
+                  ))}
+                  {(!Array.isArray(result.wallpostRecommendations) || result.wallpostRecommendations.length === 0) && <tr><td colSpan="6">پیشنهاد قابل فهرست‌کردن برگردانده نشده است؛ بررسی دستی لازم است.</td></tr>}
+                </tbody>
+              </table>
+              <div className="print-totals"><span>جمع مصالح: محاسبه نشده</span><span>جمع کل: صادر نشده</span></div>
+              <p className="print-footnote">این پیش‌نویس برای بررسی اولیه است و جایگزین نقشه اجرایی یا تأیید مهندس محاسب نیست.</p>
+              <footer className="print-page-number">صفحه ۱ از ۲</footer>
+            </section>
+            <section className="print-page print-plan-page">
+              <header className="print-header"><div><strong>مهندس وال‌پست</strong><span>نقشه جانمایی پیشنهادی</span></div><div className="print-invoice-title"><strong>صفحه دوم</strong><span>نقاط پیشنهادی هوش مصنوعی</span></div></header>
+              {previewUrl ? (
+                <div className="print-plan-image">
+                  <img src={previewUrl} alt="نقشه اصلی بارگذاری‌شده" />
+                  {(Array.isArray(result.wallpostRecommendations) ? result.wallpostRecommendations : []).flatMap((item, recIndex) => (Array.isArray(item.placementPoints) ? item.placementPoints : []).filter((point) => Number.isFinite(point.x) && Number.isFinite(point.y)).map((point, pointIndex) => ({ ...point, id: recIndex + '-' + pointIndex, number: pointIndex + 1 }))).map((point) => <span key={point.id} style={{left: (point.x / 10) + '%', top: (point.y / 10) + '%'}}>{point.number}</span>)}
+                </div>
+              ) : <p className="print-warning">تصویر قابل چاپ از خود نقشه در دسترس نیست. فایل PDF در این نسخه به تصویر جانمایی تبدیل نمی‌شود؛ لطفاً تصویر JPG یا PNG واضح بارگذاری شود.</p>}
+              <p className="print-footnote">نشان‌ها صرفاً محل‌های پیشنهادی اولیه هستند. پیش از اجرا باید با ابعاد، بازشوها، ستون‌ها و نقشه اصلی تطبیق داده شوند.</p>
+              <footer className="print-page-number">صفحه ۲ از ۲</footer>
+            </section>
+          </div>
+          <button className="secondary-button no-print" type="button" onClick={onOpenAccount}>من مشتری دائمی هستم؛ ورود / ثبت‌نام</button>
         </section>
       )}
     </section>
