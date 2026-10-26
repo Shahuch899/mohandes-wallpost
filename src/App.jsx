@@ -720,6 +720,14 @@ async function openSavedFile(file) {
             scaleOrUnits: String(analysis.scaleOrUnits || 'از روی فایل قطعی نیست').slice(0, 200),
             analyzedAt: new Date().toLocaleString('fa-IR'),
             model: data.model || 'gpt-4o-mini',
+            wallpostRecommendations: Array.isArray(analysis.wallpostRecommendations)
+              ? analysis.wallpostRecommendations.slice(0, 30).map((item) => ({
+                  wallLabel: String(item.wallLabel || '').slice(0, 200),
+                  lengthMeters: String(item.lengthMeters || '').slice(0, 40),
+                  action: String(item.action || 'نیازمند بررسی مهندس').slice(0, 500),
+                  reason: String(item.reason || '').slice(0, 1000),
+                }))
+              : [],
           },
           entities: [...(Array.isArray(current[currentAnalysisFile.id]?.entities) ? current[currentAnalysisFile.id].entities : []), ...detectedEntities],
           updatedAt: new Date().toLocaleString('fa-IR'),
@@ -1310,6 +1318,21 @@ async function openSavedFile(file) {
                       <div className="saved-project-content" style={{ width: '100%' }}>
                         <h4 style={{ marginTop: 0 }}>خلاصه تحلیل هوشمند</h4>
                         <p style={{ lineHeight: 1.9 }}>{activeAnalysisRecord.aiAnalysis.summary || 'خلاصه‌ای ارائه نشده است.'}</p>
+                        {Array.isArray(activeAnalysisRecord.aiAnalysis.wallpostRecommendations) && activeAnalysisRecord.aiAnalysis.wallpostRecommendations.length > 0 && (
+                          <div style={{ marginTop: '14px' }}>
+                            <h5 style={{ margin: '0 0 8px' }}>پیشنهادهای اولیه وال‌پست (نیازمند تأیید مهندس)</h5>
+                            <div style={{ display: 'grid', gap: '8px' }}>
+                              {activeAnalysisRecord.aiAnalysis.wallpostRecommendations.map((item, index) => (
+                                <article key={index} style={{ padding: '10px 12px', border: '1px solid #e4e7ec', borderRadius: '10px', background: '#fff' }}>
+                                  <strong>{item.wallLabel || `ناحیه ${index + 1}`}</strong>
+                                  {item.lengthMeters && <span> — طول گزارش‌شده: {item.lengthMeters} متر</span>}
+                                  <p style={{ margin: '6px 0', lineHeight: 1.8 }}>{item.action}</p>
+                                  {item.reason && <small style={{ lineHeight: 1.8, color: '#687386' }}>{item.reason}</small>}
+                                </article>
+                              ))}
+                            </div>
+                          </div>
+                        )}
                         <p style={{ marginBottom: '6px' }}>
                           <strong>مقیاس/واحد:</strong> {activeAnalysisRecord.aiAnalysis.scaleOrUnits || 'نامشخص'}
                         </p>
