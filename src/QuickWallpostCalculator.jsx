@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 const MAX_FILE_BYTES = 15 * 1024 * 1024
 const allowedTypes = new Set(['application/pdf', 'image/jpeg', 'image/png', 'image/webp'])
@@ -18,6 +18,8 @@ function fileToBase64(file) {
 
 export default function QuickWallpostCalculator({ onOpenAccount }) {
   const [file, setFile] = useState(null)
+  const [previewUrl, setPreviewUrl] = useState('')
+  useEffect(() => () => { if (previewUrl) URL.revokeObjectURL(previewUrl) }, [previewUrl])
   const [wallHeight, setWallHeight] = useState('3')
   const [exteriorWallThicknessCm, setExteriorWallThicknessCm] = useState('15')
   const [interiorWallThicknessCm, setInteriorWallThicknessCm] = useState('10')
@@ -39,6 +41,8 @@ export default function QuickWallpostCalculator({ onOpenAccount }) {
       setMessage('حجم نقشه باید حداکثر ۱۵ مگابایت باشد.')
       return
     }
+    if (previewUrl) URL.revokeObjectURL(previewUrl)
+    setPreviewUrl(selected.type.startsWith('image/') ? URL.createObjectURL(selected) : '')
     setFile(selected)
     setResult(null)
     setMessage('')
