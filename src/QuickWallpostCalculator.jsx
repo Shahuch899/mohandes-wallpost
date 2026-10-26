@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { collectPlacementPoints } from './placementPoints.js'
 
 const MAX_FILE_BYTES = 15 * 1024 * 1024
 const allowedTypes = new Set(['application/pdf', 'image/jpeg', 'image/png', 'image/webp'])
@@ -28,15 +29,7 @@ export default function QuickWallpostCalculator({ onOpenAccount }) {
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [result, setResult] = useState(null)
-  const validPlacementPoints = (Array.isArray(result?.wallpostRecommendations) ? result.wallpostRecommendations : [])
-    .flatMap((item, recIndex) => (Array.isArray(item.placementPoints) ? item.placementPoints : [])
-      .filter((point) => Number.isFinite(point.x) && Number.isFinite(point.y))
-      .map((point, pointIndex) => ({
-        ...point,
-        id: recIndex + '-' + pointIndex,
-        wallLabel: item.wallLabel || '',
-      })))
-    .map((point, index) => ({ ...point, number: index + 1 }))
+  const validPlacementPoints = collectPlacementPoints(result?.wallpostRecommendations)
 
   function chooseFile(event) {
     const selected = event.target.files?.[0] || null
