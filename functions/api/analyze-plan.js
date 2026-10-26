@@ -154,6 +154,12 @@ export async function onRequestPost({ request, env }) {
 6) برای هر قطعه دیوار یک وضعیت اطمینان تعیین کن و آن را صریحاً در notes بنویس: «خوانا مستقیم»، «محاسبه‌شده از زنجیره اندازه خوانا»، «تطبیق محتمل»، یا «نامشخص». طول قطعی را فقط وقتی در lengthMeters قرار بده که اندازه مستقیم خوانا باشد یا محاسبه از زنجیره‌ای از اندازه‌های خوانا و آشکارا مرتبط انجام شده باشد. در حالت محاسبه‌شده، مبنای محاسبه را در notes بنویس. در حالت تطبیق محتمل، مقدار را فقط به‌عنوان تخمینی و نیازمند تأیید در notes بیاور و فیلد طول قطعی را خالی بگذار؛ در حالت نامشخص طول را خالی بگذار.
 7) با توجه به قاعده اولیه کاربر، فقط وقتی طول آزادِ خوانا و تأییدپذیر یک بخش دیوار بیش از ۴٫۵ متر است پیشنهاد «بررسی وادار میانی» بده. اگر طول کلی یا ارتباط خط اندازه با دیوار مبهم است، فقط «نیازمند اندازه‌گذاری» بنویس. برای دیوارهای مجاور ستون، انتهای آزاد و اطراف بازشوها پیشنهاد بررسی اتصال/وادار را مطرح کن، نه حکم قطعی. عضو افقی را فقط با ارتفاع خالص واقعی دیوار بیش از ۳٫۵ متر پیشنهاد بررسی کن؛ ارتفاع طبقه به تنهایی کافی نیست.
 8) تناقض‌ها و داده‌های ناخوانا را صریحاً در uncertainties بیاور. اگر فایل PDF دارای متن/ابعاد قابل استخراج است از آن‌ها استفاده کن، اما متن استخراج‌شده را با موقعیت گرافیکی روی نقشه تطبیق بده. از حدس زدن، ساختن ابعاد، یا تأیید ایمنی/اجرایی خودداری کن.
+بازبینی اجباری پیش از تولید JSON:
+الف) برای هر قطعه دیوار، ابتدا در ذهن خود یک رکورد اندازه‌گذاری بساز: «شناسه قطعه؛ نقطه شروع؛ نقطه پایان؛ عدد اندازه؛ نوع اندازه (طول آزاد/محور تا محور/طول کلی/بازشو/نامشخص)؛ واحد؛ منبع بصری؛ نتیجه تطبیق». اگر یکی از دو انتها یا نوع اندازه نامشخص است، طول قطعی را خالی بگذار.
+ب) برای اندازه‌های زنجیره‌ای، فقط وقتی جمع/تفریق کن که همه اعداد از یک زنجیره مشخص باشند و با همان قطعه دیوار تطبیق داشته باشند. در notes دقیقاً بنویس کدام اندازه‌ها و چه عملیاتی استفاده شده‌اند. هرگز عدد را صرفاً به دلیل نزدیک بودن به دیوار به آن نسبت نده.
+ج) اگر نقشه فقط فاصله محور تا محور را نشان می‌دهد و ابعاد ستون‌ها/بازشوها/فاصله‌های خالی برای محاسبه طول آزاد کافی نیستند، خروجی باید «نیازمند اندازه‌گذاری» باشد؛ فاصله محورها را به متر طول دیوار تبدیل نکن.
+د) برای جلوگیری از فهرست ساختگی، قطعه‌های دیوار را تنها وقتی جداگانه ثبت کن که دو مرز آن‌ها روی تصویر قابل شناسایی باشند. اگر مرزها واضح نیستند، یک مورد با شناسه «نامشخص» و شرح علت در uncertainties بهتر از چند قطعه حدسی است.
+هـ) کنترل سازگاری نهایی: اگر طول یک قطعه در entities و wallpostRecommendations با هم فرق دارد، یا یک اندازه هم‌زمان به‌عنوان طول کلی و طول آزاد استفاده شده، آن طول را قطعی گزارش نکن و تناقض را در uncertainties ذکر کن.
 پاسخ فقط JSON معتبر با این ساختار باشد:
 {"drawingType":"نوع نقشه","summary":"خلاصه کوتاه فارسی","scaleOrUnits":"مقیاس و واحد فقط در صورت خوانایی؛ وگرنه نامشخص","wallThicknessAssessment":{"exteriorSelectedCm":${Number(exteriorWallThicknessCm)},"interiorSelectedCm":${Number(interiorWallThicknessCm)},"exteriorDetectedCm":"فقط اگر نقشه آن را مستقیم و قابل‌اتکا نشان می‌دهد، وگرنه خالی","interiorDetectedCm":"فقط اگر نقشه آن را مستقیم و قابل‌اتکا نشان می‌دهد، وگرنه خالی","notes":"توضیح درباره کیفیت تصویر و اینکه ضخامت‌ها خوانده شده‌اند یا فرض برآورد هستند"},"entities":[{"type":"دیوار|ستون|بازشو (در یا پنجره)|اندازه یا خط اندازه|محور|فضای داخلی|سایر","label":"شناسه یکتا یا توضیح کوتاه","dimensions":"اندازه مستقیماً خوانده‌شده یا خالی","notes":"موقعیت، مبنای اندازه، ارتباط با خط اندازه و سطح اطمینان"}],"wallpostRecommendations":[{"wallLabel":"شناسه یکتا و موقعیت دیوار","lengthMeters":"فقط طول آزاد مستقیم و قابل‌تأیید؛ وگرنه خالی","action":"پیشنهاد اولیه یا نیازمند اندازه‌گذاری","reason":"دلیل و محدودیت اطمینان","placementPoints":[{"label":"شناسه محل پیشنهادی","kind":"انتهای دیوار|کنار بازشو|وادار میانی|سایر","x":0,"y":0,"confidence":"بالا|متوسط|پایین","basis":"نشانه گرافیکی قابل مشاهده برای تعیین نقطه"}]}],"uncertainties":["موارد مبهم یا نیازمند بازبینی"]}
 مختصات جانمایی: فقط برای پیشنهادهایی placementPoints بده که محل فیزیکی‌شان در تصویر قابل مکان‌یابی است. x و y مختصات نرمال‌شده از 0 تا 1000 هستند؛ (0,0) گوشه بالا-چپ صفحه/تصویر کامل و (1000,1000) گوشه پایین-راست است. نقطه باید دقیقاً روی محل پیشنهادی روی نقشه قرار بگیرد، نه مختصات پیکسلی و نه مختصات برآوردشده از متن نامرتبط. هر نقطه label یکتا، kind، confidence و basis داشته باشد. اگر فایل چندصفحه‌ای است یا محل را نمی‌توان روی صفحه/تصویر ارائه‌شده به‌طور قابل اتکا مکان‌یابی کرد، placementPoints را خالی بگذار و دلیل را در uncertainties بنویس. مختصات تقریبی را با confidence پایین علامت بزن و هرگز آن را مختصات اجرایی قطعی جلوه نده. حداکثر 80 عنصر و 30 پیشنهاد برگردان. اولویت با قطعه‌های واقعی دیوار و محل دو انتهای آن‌هاست، نه فهرست‌کردن چند دیوار کلی و مبهم. اگر یک دیوار چند بخش دارد، برای هر بخش شناسه یکتا بساز و در label شناسه و موقعیت را درج کن. اگر از روی تصویر نمی‌توان قطعه‌ها را مطمئن جدا کرد، این محدودیت را در uncertainties بگو و طول نساز. هرگز برای پر کردن فهرست، تعداد دیوار یا طولی را حدس نزن. `
@@ -173,14 +179,10 @@ export async function onRequestPost({ request, env }) {
     })
   }
 
-  // Try the free model first, then only the explicitly supported fallback IDs.
-  // Paid fallback models can incur charges if the free model is unavailable.
-  const modelsToTry = [
-    'gpt-6.1-sol-free',
-    'gpt-5.6-sol',
-    'gpt-6.1-sol',
-    'gpt-6-luna',
-  ]
+  // Plan analysis requires vision. Use only the free, image-capable Gemini model.
+  // Never fall back to paid models automatically: that could incur charges.
+  // The BeatAPI key must explicitly have access to this model.
+  const modelsToTry = ['gemini-3.8-flash-free']
   let upstream
   let selectedModel = ''
   let lastStatus = 0
@@ -217,8 +219,8 @@ export async function onRequestPost({ request, env }) {
     console.error('BeatAPI analysis returned status:', lastStatus, 'model:', selectedModel)
     if (lastStatus === 401) return jsonResponse({ ok: false, message: 'کلید BeatAPI معتبر نیست یا غیرفعال شده است؛ کلید را در پنل BeatAPI بررسی کن.' }, 502)
     if (lastStatus === 402) return jsonResponse({ ok: false, message: 'اعتبار حساب یا سقف مصرف کلید BeatAPI برای این درخواست کافی نیست.' }, 402)
-    if (lastStatus === 403) return jsonResponse({ ok: false, message: 'کلید BeatAPI اجازه استفاده از هیچ‌یک از مدل‌های جایگزین تنظیم‌شده را ندارد؛ مجوز مدل‌ها را بررسی کن.' }, 502)
-    if (lastStatus === 404) return jsonResponse({ ok: false, message: 'هیچ‌یک از شناسه‌های مدل تنظیم‌شده در BeatAPI پیدا نشد؛ فهرست مدل‌های فعال کلید را بررسی کن.' }, 502)
+    if (lastStatus === 403) return jsonResponse({ ok: false, message: 'تحلیل نقشه به مدل تصویری نیاز دارد، اما کلید BeatAPI فعلی اجازه استفاده از مدل رایگان Gemini را ندارد. در پنل BeatAPI دسترسی مدل gemini-3.8-flash-free را فعال کن؛ هیچ مدل پولی به‌صورت خودکار امتحان نمی‌شود.' }, 502)
+    if (lastStatus === 404) return jsonResponse({ ok: false, message: 'مدل تصویری رایگان gemini-3.8-flash-free در این کلید پیدا نشد یا فعال نیست؛ فهرست مدل‌های مجاز BeatAPI را بررسی کن.' }, 502)
     if (lastStatus === 429) return jsonResponse({ ok: false, message: 'اعتبار BeatAPI تمام شده یا محدودیت درخواست فعال است؛ موجودی و سقف مصرف را در پنل BeatAPI بررسی کن.' }, 429)
     return jsonResponse({ ok: false, message: 'سرویس هوش مصنوعی نتوانست نقشه را تحلیل کند. کمی بعد دوباره تلاش کن.' }, 502)
   }
@@ -250,10 +252,17 @@ export async function onRequestPost({ request, env }) {
       placementPoints: (Array.isArray(item?.placementPoints) ? item.placementPoints : []).slice(0, 12).map((point) => ({
         label: typeof point?.label === 'string' ? point.label.slice(0, 100) : '',
         kind: typeof point?.kind === 'string' ? point.kind.slice(0, 100) : 'سایر',
-        x: (typeof point?.x === 'number' || (typeof point?.x === 'string' && point.x.trim() !== '')) && Number.isFinite(Number(point.x)) ? Math.max(0, Math.min(1000, Number(point.x))) : null,
-        y: (typeof point?.y === 'number' || (typeof point?.y === 'string' && point.y.trim() !== '')) && Number.isFinite(Number(point.y)) ? Math.max(0, Math.min(1000, Number(point.y))) : null,
-        confidence: typeof point?.confidence === 'string' ? point.confidence.slice(0, 30) : 'نامشخص',
-        basis: typeof point?.basis === 'string' ? point.basis.slice(0, 300) : '',
+        x: (typeof point?.x === 'number' || (typeof point?.x === 'string' && point.x.trim() !== '')) && Number.isFinite(Number(point.x)) && Number(point.x) >= 0 && Number(point.x) <= 1000 ? Number(point.x) : null,
+        y: (typeof point?.y === 'number' || (typeof point?.y === 'string' && point.y.trim() !== '')) && Number.isFinite(Number(point.y)) && Number(point.y) >= 0 && Number(point.y) <= 1000 ? Number(point.y) : null,
+        confidence: (() => {
+          const rawConfidence = typeof point?.confidence === 'string' ? point.confidence.trim() : ''
+          const basis = typeof point?.basis === 'string' ? point.basis.trim() : ''
+          const supported = basis.length >= 20 && !/(نامشخص|ناخوانا|حدسی|تخمین|تقریبی|نیازمند تأیید|نیازمند تایید|قابل تأیید نیست|قابل تایید نیست)/i.test(basis)
+          if (!supported) return 'پایین'
+          if (rawConfidence === 'بالا' || rawConfidence === 'متوسط' || rawConfidence === 'پایین') return rawConfidence
+          return 'نامشخص'
+        })(),
+        basis: typeof point?.basis === 'string' ? point.basis.trim().slice(0, 300) : '',
       })).filter((point) => point.x !== null && point.y !== null),
     }))
     return jsonResponse({ ok: true, model: selectedModel, analysis })

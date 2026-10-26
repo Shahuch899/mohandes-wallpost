@@ -138,10 +138,70 @@ function parseDimensionNumber(value) {
 }
 
 const modules = [
-  { number: '01', icon: '▦', title: 'مدیریت پروژه‌ها', description: 'ثبت مشخصات ساختمان و بارگذاری نقشه‌ها' },
-  { number: '02', icon: '▤', title: 'محاسبات وال‌پست', description: 'جانمایی اعضا، برآورد مصالح و صدور فاکتور' },
-  { number: '03', icon: '✓', title: 'کنترل ضوابط', description: 'بررسی موارد فنی پیش از تأیید نهایی' },
+  { number: '01', icon: 'wallpost', title: 'محاسبات وال‌پست', description: 'شروع محاسبه سریع؛ در ادامه برآورد مصالح و فاکتور' },
+  { number: '02', icon: 'channel', title: 'مدیریت پروژه‌ها', description: 'ثبت مشخصات ساختمان و نگهداری نقشه‌های پروژه' },
+  { number: '03', icon: 'check', title: 'کنترل ضوابط', description: 'بخش تکمیلی؛ بررسی موارد فنی در مرحله بعد توسعه' },
 ]
+
+function WallpostIcon({ type }) {
+  if (type === 'brick') {
+    return (
+      <svg viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+        <g fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round">
+          <path d="M5 7h18v10H5zM25 7h18v10H25zM5 19h10v10H5zM17 19h18v10H17zM37 19h6v10h-6zM5 31h18v10H5zM25 31h18v10H25z" />
+        </g>
+        <path d="M5 7h18v10H5zM17 19h18v10H17zM25 31h18v10H25z" fill="#f3bd35" fillOpacity=".42" stroke="currentColor" strokeWidth="1.5" />
+      </svg>
+    )
+  }
+
+  if (type === 'check') {
+    return (
+      <svg viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+        <path d="M10 25l9 9L38 14" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M6 6h36v36H6z" fill="none" stroke="currentColor" strokeWidth="1.5" opacity=".35" />
+      </svg>
+    )
+  }
+
+  if (type === 'channel') {
+    return (
+      <svg viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+        <path d="M9 6v36h30V6" fill="currentColor" fillOpacity=".08" stroke="currentColor" strokeWidth="3.5" strokeLinejoin="round" />
+        <path d="M9 6h9M9 42h9M30 6h9M30 42h9" fill="none" stroke="#f3bd35" strokeWidth="2.5" strokeLinecap="round" />
+        <g fill="#fff" stroke="currentColor" strokeWidth=".8">
+          <rect x="11.5" y="11" width="4" height="7" rx="2" />
+          <rect x="11.5" y="22" width="4" height="7" rx="2" />
+          <rect x="11.5" y="33" width="4" height="6" rx="2" />
+          <rect x="32.5" y="11" width="4" height="7" rx="2" />
+          <rect x="32.5" y="22" width="4" height="7" rx="2" />
+          <rect x="32.5" y="33" width="4" height="6" rx="2" />
+        </g>
+      </svg>
+    )
+  }
+
+  return (
+    <svg viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+      <path d="M8 5h32v38H8z" fill="currentColor" fillOpacity=".08" stroke="currentColor" strokeWidth="2.5" />
+      <path d="M8 5h7v38H8z" fill="currentColor" fillOpacity=".24" />
+      <path d="M21 10h7v5h-7zm0 11h7v5h-7zm0 11h7v5h-7z" fill="#f3bd35" />
+      <g fill="#fff" stroke="currentColor" strokeWidth=".8">
+        <rect x="9.5" y="10" width="4" height="7" rx="2" />
+        <rect x="9.5" y="21" width="4" height="7" rx="2" />
+        <rect x="9.5" y="32" width="4" height="7" rx="2" />
+        <rect x="34.5" y="10" width="4" height="7" rx="2" />
+        <rect x="34.5" y="21" width="4" height="7" rx="2" />
+        <rect x="34.5" y="32" width="4" height="7" rx="2" />
+      </g>
+      <g fill="#fff" stroke="currentColor" strokeWidth=".8">
+        <rect x="22" y="10" width="5" height="8" rx="2.5" />
+        <rect x="22" y="21" width="5" height="8" rx="2.5" />
+        <rect x="22" y="32" width="5" height="8" rx="2.5" />
+      </g>
+    </svg>
+  )
+}
 
 function AuthScreen({ mode, setMode, form, setForm, message, busy, onSubmit, onCancel }) {
   const registerMode = mode === 'register'
@@ -888,13 +948,13 @@ async function openSavedFile(file) {
         <nav id="primary-navigation" className={`sidebar-nav ${mobileMenuOpen ? 'is-open' : ''}`} aria-label="منوی اصلی">
           <div className="menu-label">منوی اصلی</div>
           <button type="button" className={`menu-item ${!selected ? 'active' : ''}`} aria-current={!selected ? 'page' : undefined} onClick={() => navigateTo(null)}>
-            <span aria-hidden="true">▦</span> داشبورد
+            <span className="menu-icon"><WallpostIcon type="brick" /></span> داشبورد
           </button>
           <button type="button" className={`menu-item ${selected === 'مدیریت پروژه‌ها' ? 'active' : ''}`} aria-current={selected === 'مدیریت پروژه‌ها' ? 'page' : undefined} onClick={() => navigateTo('مدیریت پروژه‌ها')}>
-            <span aria-hidden="true">▤</span> پروژه‌های من
+            <span className="menu-icon"><WallpostIcon type="channel" /></span> پروژه‌های من
           </button>
           <button type="button" className={`menu-item ${selected === 'محاسبات وال‌پست' ? 'active' : ''}`} aria-current={selected === 'محاسبات وال‌پست' ? 'page' : undefined} onClick={() => navigateTo('محاسبات وال‌پست')}>
-            <span aria-hidden="true">⌗</span> محاسبات وال‌پست
+            <span className="menu-icon"><WallpostIcon type="wallpost" /></span> محاسبات وال‌پست
           </button>
         </nav>
 
@@ -927,11 +987,16 @@ async function openSavedFile(file) {
             <section className="welcome">
               <div className="welcome-content">
                 <span className="eyebrow">دستیار تخصصی ساختمان</span>
-                <h2>به مهندس وال‌پست خوش آمدید</h2>
-                <p>پروژه‌ها و نقشه‌های ساختمانی را در یک محیط یکپارچه مدیریت کن.</p>
-                <button className="primary-button" onClick={() => setSelected('مدیریت پروژه‌ها')}>
-                  + ایجاد پروژه جدید
-                </button>
+                <h2>محاسبه وال‌پست را ساده‌تر شروع کن</h2>
+                <p>برای شروع یک محاسبه سریع وارد بخش محاسبات شو؛ اگر می‌خواهی نقشه‌ها و اطلاعات ساختمان را نگه داری، یک پروژه بساز.</p>
+                <div className="hero-actions">
+                  <button className="primary-button" onClick={() => setSelected('محاسبات وال‌پست')}>
+                    شروع محاسبه وال‌پست ←
+                  </button>
+                  <button className="hero-secondary-button" onClick={() => setSelected('مدیریت پروژه‌ها')}>
+                    + ایجاد پروژه
+                  </button>
+                </div>
               </div>
               <div className="blueprint" aria-hidden="true">
                 <div className="blueprint-frame">
@@ -953,7 +1018,7 @@ async function openSavedFile(file) {
               {modules.map((module) => (
                 <button className="module-card" key={module.number} onClick={() => setSelected(module.title)}>
                   <div className="card-top">
-                    <div className="module-icon">{module.icon}</div>
+                    <div className={`module-icon module-icon-${module.icon}`}><WallpostIcon type={module.icon} /></div>
                     <span className="module-number">{module.number}</span>
                   </div>
                   <h3>{module.title}</h3>

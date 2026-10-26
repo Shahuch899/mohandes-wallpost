@@ -1055,7 +1055,347 @@ footer span:first-child {
   .print-totals { display: flex; justify-content: space-between; border: 1px solid #777; padding: 10px; margin-top: 14px; font-weight: bold; }
   .print-footnote { margin-top: 14px; font-size: 9pt; line-height: 1.8; }
   .print-page-number { position: absolute; bottom: 0; left: 0; right: 0; border-top: 1px solid #aaa; padding-top: 6px; text-align: center; font-size: 8pt; }
-  .print-plan-image { position: relative; width: 100%; max-height: 225mm; text-align: center; }
-  .print-plan-image img { max-width: 100%; max-height: 225mm; width: auto; height: auto; object-fit: contain; }
-  .print-plan-image span { position: absolute; transform: translate(-50%, -50%); width: 22px; height: 22px; display: grid; place-items: center; border: 2px solid #fff; border-radius: 50%; background: #c62828; color: white; font-size: 10pt; font-weight: bold; box-shadow: 0 0 2px #000; }
+  .print-plan-image { width: 100%; text-align: center; margin: 0 auto; }
+  .print-plan-image-frame { position: relative; display: inline-block; max-width: 100%; vertical-align: top; line-height: 0; }
+  .print-plan-image img { display: block; max-width: 100%; max-height: 165mm; width: auto; height: auto; object-fit: contain; }
+  .print-plan-image-frame span { position: absolute; transform: translate(-50%, -50%); width: 22px; height: 22px; display: grid; place-items: center; border: 2px solid #fff; border-radius: 50%; background: #c62828; color: white; font-size: 10pt; font-weight: bold; box-shadow: 0 0 2px #000; line-height: 18px; text-align: center; }
+  .print-placement-legend { margin-top: 7px; font-size: 7.5pt; line-height: 1.45; }
+  .print-placement-legend > strong { display: block; margin-bottom: 4px; font-size: 9pt; }
+  .print-placement-legend ol { columns: 2; column-gap: 18px; margin: 0; padding-right: 18px; }
+  .print-placement-legend li { break-inside: avoid; padding: 1px 0; }
+}
+
+
+/* Mohandes Wallpost visual identity: subtle masonry + steel channel motifs */
+:root {
+  --yellow: #f3bd35;
+  --black: #20242b;
+  --muted: #777f8b;
+  --border: #e2e5e9;
+  --wallpaper-line: rgba(69, 76, 86, 0.055);
+}
+
+body {
+  background-color: #f1f0ec;
+  background-image:
+    linear-gradient(var(--wallpaper-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--wallpaper-line) 1px, transparent 1px),
+    linear-gradient(90deg, transparent 49.7%, rgba(69,76,86,.025) 50%, transparent 50.3%);
+  background-size: 54px 27px, 54px 27px, 108px 54px;
+  background-position: 0 0, 0 0, 27px 13px;
+}
+
+.app {
+  background: transparent;
+}
+
+.main {
+  position: relative;
+  isolation: isolate;
+}
+.main::before {
+  content: '';
+  position: fixed;
+  inset: 0 255px 0 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: .5;
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.76), rgba(247,247,244,.91)),
+    repeating-linear-gradient(0deg, transparent 0 27px, rgba(85,90,98,.055) 27px 28px),
+    repeating-linear-gradient(90deg, transparent 0 53px, rgba(85,90,98,.05) 53px 54px);
+}
+
+.sidebar {
+  position: relative;
+  overflow: hidden;
+  background:
+    linear-gradient(155deg, rgba(255,255,255,.025), transparent 50%),
+    #20242b;
+}
+.sidebar::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  left: -34px;
+  bottom: 95px;
+  width: 170px;
+  height: 210px;
+  opacity: .12;
+  border: 3px solid #f3bd35;
+  border-right-width: 12px;
+  border-radius: 3px;
+  transform: skewY(-18deg);
+  clip-path: polygon(0 0, 78% 0, 78% 18%, 100% 18%, 100% 82%, 78% 82%, 78% 100%, 0 100%);
+}
+
+.brand-logo {
+  position: relative;
+  border-radius: 10px 10px 3px 3px;
+  box-shadow: inset 0 -4px 0 rgba(32,36,43,.14);
+}
+.brand-logo::after {
+  content: '';
+  position: absolute;
+  width: 17px;
+  height: 25px;
+  left: -5px;
+  top: 8px;
+  border: 2px solid #20242b;
+  border-right-width: 4px;
+  border-radius: 2px;
+  opacity: .75;
+}
+
+.welcome {
+  border: 1px solid rgba(255,255,255,.08);
+  background:
+    linear-gradient(105deg, rgba(32,36,43,.97) 0%, rgba(36,42,50,.96) 65%, rgba(45,51,59,.95) 100%),
+    repeating-linear-gradient(0deg, transparent 0 28px, rgba(255,255,255,.08) 28px 29px),
+    repeating-linear-gradient(90deg, transparent 0 56px, rgba(255,255,255,.06) 56px 57px);
+  box-shadow: 0 15px 38px rgba(32,36,43,.12);
+}
+.welcome::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: .16;
+  background:
+    repeating-linear-gradient(0deg, transparent 0 27px, #d3d7dd 27px 28px),
+    repeating-linear-gradient(90deg, transparent 0 53px, #d3d7dd 53px 54px);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 100%);
+}
+
+.blueprint-frame {
+  border-color: rgba(243,189,53,.65);
+  background:
+    linear-gradient(rgba(243,189,53,.055) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(243,189,53,.055) 1px, transparent 1px),
+    rgba(255,255,255,.025);
+  background-size: 15px 15px;
+}
+.blueprint-building {
+  border-width: 3px;
+  box-shadow: 7px 7px 0 rgba(243,189,53,.12);
+}
+.blueprint-building div {
+  border-color: #f3bd35;
+  border-radius: 2px;
+  position: relative;
+}
+.blueprint-building div::after {
+  content: '';
+  position: absolute;
+  inset: 4px auto 4px 5px;
+  width: 5px;
+  border: 1px solid rgba(243,189,53,.8);
+  border-right-width: 3px;
+}
+
+.section-heading h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.section-heading h2::before {
+  content: '';
+  display: inline-block;
+  width: 5px;
+  height: 22px;
+  border-radius: 2px;
+  background: var(--yellow);
+  box-shadow: 3px 0 0 rgba(32,36,43,.12);
+}
+
+.module-card {
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 5px 18px rgba(32,36,43,.035);
+}
+.module-card::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, var(--yellow), transparent);
+  opacity: .75;
+}
+.module-icon {
+  position: relative;
+  border: 1px solid #f0d99a;
+  border-radius: 8px 8px 3px 8px;
+  background: linear-gradient(145deg, #fff7df, #ffedb6);
+}
+.module-icon::after {
+  content: '';
+  position: absolute;
+  left: -4px;
+  bottom: 4px;
+  width: 11px;
+  height: 20px;
+  border: 1.5px solid #8b681b;
+  border-right-width: 3px;
+  border-radius: 1px;
+  opacity: .8;
+}
+.module-card:hover {
+  box-shadow: 0 12px 28px rgba(32,36,43,.09);
+}
+.work-panel,
+.user-badge {
+  box-shadow: 0 5px 20px rgba(32,36,43,.035);
+}
+
+.hero-secondary-button {
+  border: 1px solid #626974;
+  border-radius: 8px;
+  padding: 11px 16px;
+  background: transparent;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  transition: background 0.2s, border-color 0.2s;
+}
+.hero-secondary-button:hover {
+  background: #ffffff12;
+  border-color: var(--yellow);
+}
+.hero-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+@media (max-width: 900px) {
+  .main::before {
+    right: 215px;
+  }
+}
+@media (max-width: 650px) {
+  .main::before {
+    inset: 0;
+    opacity: .3;
+  }
+  .hero-actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .hero-actions button {
+    width: 100%;
+  }
+  .sidebar::after {
+    left: -55px;
+    bottom: 15px;
+    width: 115px;
+    height: 95px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+
+/* Technical punched-steel icons for the wallpost modules */
+.module-icon::after {
+  content: none;
+}
+.module-icon svg {
+  display: block;
+  width: 30px;
+  height: 30px;
+  color: #30343b;
+}
+.module-icon-wallpost svg {
+  width: 32px;
+  height: 32px;
+}
+.module-icon-channel svg {
+  width: 30px;
+  height: 30px;
+}
+.module-icon-check svg {
+  width: 27px;
+  height: 27px;
+}
+
+
+/* Masonry texture refinement: staggered brick courses, kept deliberately subtle */
+body {
+  background-color: #f2f1ed;
+  background-image:
+    linear-gradient(to bottom, rgba(255,255,255,.58), rgba(245,244,240,.82)),
+    linear-gradient(rgba(70,76,84,.075) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(70,76,84,.065) 1px, transparent 1px),
+    linear-gradient(90deg, transparent 49.5%, rgba(70,76,84,.045) 50%, transparent 50.5%);
+  background-size: auto, 100% 30px, 60px 30px, 120px 60px;
+  background-position: 0 0, 0 0, 0 0, 30px 15px;
+  background-attachment: fixed;
+}
+.main::before {
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.82), rgba(247,247,244,.93)),
+    repeating-linear-gradient(0deg, transparent 0 29px, rgba(85,90,98,.07) 29px 30px),
+    repeating-linear-gradient(90deg, transparent 0 59px, rgba(85,90,98,.06) 59px 60px);
+  opacity: .62;
+}
+.welcome {
+  background:
+    linear-gradient(115deg, rgba(32,36,43,.985), rgba(42,48,57,.96)),
+    repeating-linear-gradient(0deg, transparent 0 29px, rgba(255,255,255,.09) 29px 30px),
+    repeating-linear-gradient(90deg, transparent 0 59px, rgba(255,255,255,.075) 59px 60px);
+}
+.module-icon {
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.9), 0 3px 8px rgba(32,36,43,.07);
+}
+.module-icon-wallpost,
+.module-icon-channel {
+  border-color: #d5c28e;
+}
+@media (max-width: 650px) {
+  body {
+    background-size: auto, 100% 26px, 52px 26px, 104px 52px;
+    background-position: 0 0, 0 0, 0 0, 26px 13px;
+  }
+  .main::before {
+    opacity: .38;
+  }
+}
+
+
+/* Navigation uses the same wall/steel visual language as the dashboard cards */
+.menu-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+  margin-inline-end: 9px;
+  color: #d9dde3;
+}
+.menu-icon svg {
+  display: block;
+  width: 21px;
+  height: 21px;
+}
+.menu-item.active .menu-icon {
+  color: var(--black);
+}
+.menu-item {
+  transition: background .18s ease, color .18s ease, border-color .18s ease;
+}
+.menu-item.active {
+  border-inline-start: 3px solid var(--yellow);
+}
+.menu-item:focus-visible,
+.module-card:focus-visible,
+.primary-button:focus-visible,
+.hero-secondary-button:focus-visible {
+  outline: 3px solid #e7b62e;
+  outline-offset: 3px;
 }
