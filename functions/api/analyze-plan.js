@@ -59,6 +59,8 @@ export async function onRequestPost({ request, env }) {
   let notes = ''
   let project = {}
   let wallHeight = 3
+  let exteriorWallThicknessCm = 15
+  let interiorWallThicknessCm = 10
   const requestType = request.headers.get('content-type') || ''
 
   if (requestType.includes('multipart/form-data')) {
@@ -95,6 +97,8 @@ export async function onRequestPost({ request, env }) {
     drawingType = String(form.get('drawingType') || 'تشخیص خودکار').slice(0, 100)
     notes = String(form.get('notes') || '').slice(0, 3000)
     wallHeight = Number(form.get('wallHeight') || 3)
+    exteriorWallThicknessCm = Number(form.get('exteriorWallThicknessCm') || 15)
+    interiorWallThicknessCm = Number(form.get('interiorWallThicknessCm') || 10)
     project = {
       name: String(form.get('projectName') || 'محاسبه سریع مشتری').slice(0, 200),
       city: String(form.get('city') || '').slice(0, 100),
@@ -118,7 +122,7 @@ export async function onRequestPost({ request, env }) {
     } catch {
       return jsonResponse({ ok: false, message: 'اطلاعات ارسالی معتبر نیست.' }, 400)
     }
-    ;({ fileName = '', fileType = '', base64 = '', drawingType = 'تشخیص خودکار', notes = '', project = {}, wallHeight = 3 } = body || {})
+    ;({ fileName = '', fileType = '', base64 = '', drawingType = 'تشخیص خودکار', notes = '', project = {}, wallHeight = 3, exteriorWallThicknessCm = 15, interiorWallThicknessCm = 10 } = body || {})
   }
 
   if (
@@ -131,15 +135,19 @@ export async function onRequestPost({ request, env }) {
     return jsonResponse({ ok: false, message: 'فایل ارسالی معتبر نیست؛ PDF، JPG، PNG یا WebP تا ۱۵ مگابایت پشتیبانی می‌شود.' }, 400)
   }
 
+  if (!Number.isFinite(Number(exteriorWallThicknessCm)) || Number(exteriorWallThicknessCm) < 5 || Number(exteriorWallThicknessCm) > 50 || !Number.isFinite(Number(interiorWallThicknessCm)) || Number(interiorWallThicknessCm) < 5 || Number(interiorWallThicknessCm) > 50) {
+    return jsonResponse({ ok: false, message: 'ضخامت دیوارهای داخلی و خارجی باید بین ۵ تا ۵۰ سانتی‌متر باشد.' }, 400)
+  }
+
   const mimeType = fileType
   const prompt = `تو دستیار بررسی اولیه نقشه ساختمانی برای مهندس وال‌پست هستی. فایل پیوست را صفحه‌به‌صفحه و با دقت بررسی کن. فقط اطلاعات قابل مشاهده یا قابل استنتاج با مبنای روشن را گزارش بده و هر استنتاج را از اندازه‌خوانی مستقیم جدا کن.
 نوع انتخاب‌شده توسط کاربر: ${String(drawingType || 'نامشخص').slice(0, 100)}
 یادداشت مهندس: ${String(notes || '').slice(0, 3000)}
 پروژه: ${String(project?.name || '').slice(0, 200)}؛ شهر: ${String(project?.city || '').slice(0, 100)}؛ نوع ساختمان: ${String(project?.buildingType || '').slice(0, 100)}؛ تعداد طبقات: ${String(project?.floors || '1').slice(0, 10)}
-ارتفاع طبقه اعلام‌شده: ${String(wallHeight || 3).slice(0, 10)} متر. این عدد ارتفاع خالص دیوار محسوب نمی‌شود مگر نقشه صریحاً آن را تأیید کند.
+ارتفاع طبقه اعلام‌شده: ${String(wallHeight || 3).slice(0, 10)} متر. این عدد ارتفاع خالص دیوار محسوب نمی‌شود مگر نقشه صریحاً آن را تأیید کند.\nضخامت مبنای اعلام‌شده توسط کاربر: دیوار خارجی ${String(exteriorWallThicknessCm)} سانتی‌متر؛ دیوار داخلی ${String(interiorWallThicknessCm)} سانتی‌متر. این‌ها مقادیر انتخابی برای برآوردند، نه اندازه قطعی نقشه.
 روش بررسی اجباری:
 1) نوع نقشه و صفحه را تعیین کن. ابتدا کادر نقشه، علائم راهنما، مقیاس عددی/گرافیکی، واحدها، شبکه‌های محوری و شناسه‌های محور (مثلاً حروف و اعداد کنار پلان) را پیدا کن. مقیاس را فقط اگر صریحاً خواناست گزارش کن؛ از متن OCR مبهم نتیجه قطعی نگیر.
-2) عناصر را تفکیک کن: خطوط دیوار، ستون‌ها، درها، پنجره‌ها، بازشوها، پله، خطوط اندازه و برچسب فضاها. خط اندازه را با خود دیوار اشتباه نگیر.
+2) عناصر را تفکیک کن: خطوط دیوار، ستون‌ها، درها، پنجره‌ها، بازشوها، پله، خطوط اندازه و برچسب فضاها. خط اندازه را با خود دیوار اشتباه نگیر. کیفیت فایل را هم ارزیابی کن: وضوح، تاری، کجی، برش خوردن نقشه، کنتراست و خوانایی نوشته‌ها و اندازه‌ها. اگر کیفیت اجازه تشخیص مطمئن نمی‌دهد، در uncertainties بگو دقیقاً چه چیزی ناخواناست و درخواست تصویر واضح‌تر/اسکن یا PDF اصلی کن؛ هرگز اندازه یا ضخامت را حدس نزن.\n3) ضخامت دیوار را فقط وقتی از اندازه‌گذاری صریح، لایه‌های دیوار با مقیاس معتبر و خوانا، یا یادداشت/راهنمای نقشه قابل‌تطبیق می‌توانی تعیین کنی، به‌عنوان ضخامت خوانده‌شده ثبت کن. اگر قابل تشخیص نیست، ضخامت مبنای کاربر را فقط «فرض برآورد» بنویس، نه تشخیص از تصویر. دیوار خارجی و داخلی را جدا کن؛ اگر تشخیص بیرونی/داخلی مبهم است، آن را علامت بزن.
 3) دیوارهای طولانی یا دیوارهایی که بین ستون، گوشه، در یا پنجره قطع می‌شوند را فقط به‌صورت یک «دیوار کلی» ثبت نکن: تا حدی که نقشه اجازه می‌دهد، آن‌ها را به قطعه‌های فیزیکی جداگانه تقسیم کن؛ هر قطعه پیوسته دیوار بین دو نقطه مشخص (مثلاً ستون تا لبه بازشو، لبه بازشو تا ستون، یا گوشه تا ستون) باید شناسه مستقل مانند W-01-A، W-01-B و W-01-C داشته باشد. برای هر قطعه، دو انتهای قطعه و محل آن را با محور/ستون/بازشو یا جهت پلان مشخص کن. شناسه دیوار کلی را فقط برای توضیح زمینه نگه دار؛ آن را جایگزین قطعه‌های واقعی نکن. ابتدا خط اندازه‌ای را پیدا کن که دقیقاً به همان قطعه مربوط است. اگر اندازه کلی دیوار و اندازه بازشوها همگی خوانا هستند و آشکارا به همان زنجیره اندازه تعلق دارند، می‌توان طول باقی‌مانده را با تفریق حساب کرد؛ در notes حتماً بنویس که طول «محاسبه‌شده از زنجیره اندازه» است و اعداد مورد استفاده را ذکر کن. اگر تطبیق یک عدد یا انتهای اندازه با قطعه قطعی نیست، تفریق انجام نده و طول قطعی را خالی بگذار. هرگز طول بازشو، فاصله محور تا محور یا اندازه کلی ساختمان را به عنوان طول آزاد قطعه دیوار گزارش نکن.
 4) نوشته‌هایی مانند L=200 H=300 یا L=150 H=220 را فقط به‌عنوان اندازه/برچسب بازشو یا عنصر مجاور در نظر بگیر، مگر خود نقشه واضحاً معنای دیگری را نشان دهد. واحد و معنای L/H را اگر legend یا متن صریح ندارد، «تفسیر احتمالی، نیازمند تأیید» بنویس. این اعداد به‌تنهایی طول دیوار نیستند.
 5) شبکه محورها برای مکان‌یابی استفاده شود، نه اینکه فاصله محور تا محور را بدون بررسی به طول آزاد دیوار تبدیل کنی. فاصله ستون تا ستون ممکن است شامل ستون‌ها، بازشوها یا بخش‌های بدون دیوار باشد.
@@ -147,7 +155,7 @@ export async function onRequestPost({ request, env }) {
 7) با توجه به قاعده اولیه کاربر، فقط وقتی طول آزادِ خوانا و تأییدپذیر یک بخش دیوار بیش از ۴٫۵ متر است پیشنهاد «بررسی وادار میانی» بده. اگر طول کلی یا ارتباط خط اندازه با دیوار مبهم است، فقط «نیازمند اندازه‌گذاری» بنویس. برای دیوارهای مجاور ستون، انتهای آزاد و اطراف بازشوها پیشنهاد بررسی اتصال/وادار را مطرح کن، نه حکم قطعی. عضو افقی را فقط با ارتفاع خالص واقعی دیوار بیش از ۳٫۵ متر پیشنهاد بررسی کن؛ ارتفاع طبقه به تنهایی کافی نیست.
 8) تناقض‌ها و داده‌های ناخوانا را صریحاً در uncertainties بیاور. اگر فایل PDF دارای متن/ابعاد قابل استخراج است از آن‌ها استفاده کن، اما متن استخراج‌شده را با موقعیت گرافیکی روی نقشه تطبیق بده. از حدس زدن، ساختن ابعاد، یا تأیید ایمنی/اجرایی خودداری کن.
 پاسخ فقط JSON معتبر با این ساختار باشد:
-{"drawingType":"نوع نقشه","summary":"خلاصه کوتاه فارسی","scaleOrUnits":"مقیاس و واحد فقط در صورت خوانایی؛ وگرنه نامشخص","entities":[{"type":"دیوار|ستون|بازشو (در یا پنجره)|اندازه یا خط اندازه|محور|فضای داخلی|سایر","label":"شناسه یکتا یا توضیح کوتاه","dimensions":"اندازه مستقیماً خوانده‌شده یا خالی","notes":"موقعیت، مبنای اندازه، ارتباط با خط اندازه و سطح اطمینان"}],"wallpostRecommendations":[{"wallLabel":"شناسه یکتا و موقعیت دیوار","lengthMeters":"فقط طول آزاد مستقیم و قابل‌تأیید؛ وگرنه خالی","action":"پیشنهاد اولیه یا نیازمند اندازه‌گذاری","reason":"دلیل و محدودیت اطمینان"}],"uncertainties":["موارد مبهم یا نیازمند بازبینی"]}
+{"drawingType":"نوع نقشه","summary":"خلاصه کوتاه فارسی","scaleOrUnits":"مقیاس و واحد فقط در صورت خوانایی؛ وگرنه نامشخص","wallThicknessAssessment":{"exteriorSelectedCm":${Number(exteriorWallThicknessCm)},"interiorSelectedCm":${Number(interiorWallThicknessCm)},"exteriorDetectedCm":"فقط اگر نقشه آن را مستقیم و قابل‌اتکا نشان می‌دهد، وگرنه خالی","interiorDetectedCm":"فقط اگر نقشه آن را مستقیم و قابل‌اتکا نشان می‌دهد، وگرنه خالی","notes":"توضیح درباره کیفیت تصویر و اینکه ضخامت‌ها خوانده شده‌اند یا فرض برآورد هستند"},"entities":[{"type":"دیوار|ستون|بازشو (در یا پنجره)|اندازه یا خط اندازه|محور|فضای داخلی|سایر","label":"شناسه یکتا یا توضیح کوتاه","dimensions":"اندازه مستقیماً خوانده‌شده یا خالی","notes":"موقعیت، مبنای اندازه، ارتباط با خط اندازه و سطح اطمینان"}],"wallpostRecommendations":[{"wallLabel":"شناسه یکتا و موقعیت دیوار","lengthMeters":"فقط طول آزاد مستقیم و قابل‌تأیید؛ وگرنه خالی","action":"پیشنهاد اولیه یا نیازمند اندازه‌گذاری","reason":"دلیل و محدودیت اطمینان"}],"uncertainties":["موارد مبهم یا نیازمند بازبینی"]}
 حداکثر 80 عنصر و 30 پیشنهاد برگردان. اولویت با قطعه‌های واقعی دیوار و محل دو انتهای آن‌هاست، نه فهرست‌کردن چند دیوار کلی و مبهم. اگر یک دیوار چند بخش دارد، برای هر بخش شناسه یکتا بساز و در label شناسه و موقعیت را درج کن. اگر از روی تصویر نمی‌توان قطعه‌ها را مطمئن جدا کرد، این محدودیت را در uncertainties بگو و طول نساز. هرگز برای پر کردن فهرست، تعداد دیوار یا طولی را حدس نزن. `
 
   const content = [{ type: 'input_text', text: prompt }]
@@ -219,6 +227,14 @@ export async function onRequestPost({ request, env }) {
     const text = extractOutputText(data)
     if (!text) return jsonResponse({ ok: false, message: 'پاسخ تحلیل خالی بود؛ تصویر واضح‌تری بارگذاری کن.' }, 502)
     const analysis = parseAnalysis(text)
+    const thicknessAssessment = analysis.wallThicknessAssessment && typeof analysis.wallThicknessAssessment === 'object' ? analysis.wallThicknessAssessment : {}
+    analysis.wallThicknessAssessment = {
+      exteriorSelectedCm: Number(exteriorWallThicknessCm),
+      interiorSelectedCm: Number(interiorWallThicknessCm),
+      exteriorDetectedCm: typeof thicknessAssessment.exteriorDetectedCm === 'string' || typeof thicknessAssessment.exteriorDetectedCm === 'number' ? String(thicknessAssessment.exteriorDetectedCm).slice(0, 40) : '',
+      interiorDetectedCm: typeof thicknessAssessment.interiorDetectedCm === 'string' || typeof thicknessAssessment.interiorDetectedCm === 'number' ? String(thicknessAssessment.interiorDetectedCm).slice(0, 40) : '',
+      notes: typeof thicknessAssessment.notes === 'string' ? thicknessAssessment.notes.slice(0, 1000) : 'ضخامت‌های انتخابی کاربر فقط مبنای برآورد هستند و باید با نقشه تطبیق داده شوند.',
+    }
     analysis.entities = analysis.entities.slice(0, 80).map((entity) => ({
       type: typeof entity?.type === 'string' ? entity.type.slice(0, 100) : 'سایر',
       label: typeof entity?.label === 'string' ? entity.label.slice(0, 200) : '',
