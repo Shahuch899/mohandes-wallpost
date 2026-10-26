@@ -144,6 +144,17 @@ const modules = [
 ]
 
 function WallpostIcon({ type }) {
+  if (type === 'brick') {
+    return (
+      <svg viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+        <g fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round">
+          <path d="M5 7h18v10H5zM25 7h18v10H25zM5 19h10v10H5zM17 19h18v10H17zM37 19h6v10h-6zM5 31h18v10H5zM25 31h18v10H25z" />
+        </g>
+        <path d="M5 7h18v10H5zM17 19h18v10H17zM25 31h18v10H25z" fill="#f3bd35" fillOpacity=".42" stroke="currentColor" strokeWidth="1.5" />
+      </svg>
+    )
+  }
+
   if (type === 'check') {
     return (
       <svg viewBox="0 0 48 48" aria-hidden="true" focusable="false">
@@ -937,13 +948,13 @@ async function openSavedFile(file) {
         <nav id="primary-navigation" className={`sidebar-nav ${mobileMenuOpen ? 'is-open' : ''}`} aria-label="منوی اصلی">
           <div className="menu-label">منوی اصلی</div>
           <button type="button" className={`menu-item ${!selected ? 'active' : ''}`} aria-current={!selected ? 'page' : undefined} onClick={() => navigateTo(null)}>
-            <span aria-hidden="true">▦</span> داشبورد
+            <span className="menu-icon"><WallpostIcon type="brick" /></span> داشبورد
           </button>
           <button type="button" className={`menu-item ${selected === 'مدیریت پروژه‌ها' ? 'active' : ''}`} aria-current={selected === 'مدیریت پروژه‌ها' ? 'page' : undefined} onClick={() => navigateTo('مدیریت پروژه‌ها')}>
-            <span aria-hidden="true">▤</span> پروژه‌های من
+            <span className="menu-icon"><WallpostIcon type="channel" /></span> پروژه‌های من
           </button>
           <button type="button" className={`menu-item ${selected === 'محاسبات وال‌پست' ? 'active' : ''}`} aria-current={selected === 'محاسبات وال‌پست' ? 'page' : undefined} onClick={() => navigateTo('محاسبات وال‌پست')}>
-            <span aria-hidden="true">⌗</span> محاسبات وال‌پست
+            <span className="menu-icon"><WallpostIcon type="wallpost" /></span> محاسبات وال‌پست
           </button>
         </nav>
 
