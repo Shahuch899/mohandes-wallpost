@@ -179,14 +179,10 @@ export async function onRequestPost({ request, env }) {
     })
   }
 
-  // Try the free model first, then only the explicitly supported fallback IDs.
-  // Paid fallback models can incur charges if the free model is unavailable.
-  const modelsToTry = [
-    'gpt-6.1-sol-free',
-    'gpt-5.6-sol',
-    'gpt-6.1-sol',
-    'gpt-6-luna',
-  ]
+  // Plan analysis requires vision. Use only the free, image-capable Gemini model.
+  // Never fall back to paid models automatically: that could incur charges.
+  // The BeatAPI key must explicitly have access to this model.
+  const modelsToTry = ['gemini-3.8-flash-free']
   let upstream
   let selectedModel = ''
   let lastStatus = 0
@@ -223,8 +219,8 @@ export async function onRequestPost({ request, env }) {
     console.error('BeatAPI analysis returned status:', lastStatus, 'model:', selectedModel)
     if (lastStatus === 401) return jsonResponse({ ok: false, message: 'کلید BeatAPI معتبر نیست یا غیرفعال شده است؛ کلید را در پنل BeatAPI بررسی کن.' }, 502)
     if (lastStatus === 402) return jsonResponse({ ok: false, message: 'اعتبار حساب یا سقف مصرف کلید BeatAPI برای این درخواست کافی نیست.' }, 402)
-    if (lastStatus === 403) return jsonResponse({ ok: false, message: 'کلید BeatAPI اجازه استفاده از هیچ‌یک از مدل‌های جایگزین تنظیم‌شده را ندارد؛ مجوز مدل‌ها را بررسی کن.' }, 502)
-    if (lastStatus === 404) return jsonResponse({ ok: false, message: 'هیچ‌یک از شناسه‌های مدل تنظیم‌شده در BeatAPI پیدا نشد؛ فهرست مدل‌های فعال کلید را بررسی کن.' }, 502)
+    if (lastStatus === 403) return jsonResponse({ ok: false, message: 'تحلیل نقشه به مدل تصویری نیاز دارد، اما کلید BeatAPI فعلی اجازه استفاده از مدل رایگان Gemini را ندارد. در پنل BeatAPI دسترسی مدل gemini-3.8-flash-free را فعال کن؛ هیچ مدل پولی به‌صورت خودکار امتحان نمی‌شود.' }, 502)
+    if (lastStatus === 404) return jsonResponse({ ok: false, message: 'مدل تصویری رایگان gemini-3.8-flash-free در این کلید پیدا نشد یا فعال نیست؛ فهرست مدل‌های مجاز BeatAPI را بررسی کن.' }, 502)
     if (lastStatus === 429) return jsonResponse({ ok: false, message: 'اعتبار BeatAPI تمام شده یا محدودیت درخواست فعال است؛ موجودی و سقف مصرف را در پنل BeatAPI بررسی کن.' }, 429)
     return jsonResponse({ ok: false, message: 'سرویس هوش مصنوعی نتوانست نقشه را تحلیل کند. کمی بعد دوباره تلاش کن.' }, 502)
   }
