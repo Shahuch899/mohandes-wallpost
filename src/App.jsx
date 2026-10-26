@@ -138,9 +138,9 @@ function parseDimensionNumber(value) {
 }
 
 const modules = [
-  { number: '01', icon: '▦', title: 'مدیریت پروژه‌ها', description: 'ثبت مشخصات ساختمان و بارگذاری نقشه‌ها' },
-  { number: '02', icon: '▤', title: 'محاسبات وال‌پست', description: 'جانمایی اعضا، برآورد مصالح و صدور فاکتور' },
-  { number: '03', icon: '✓', title: 'کنترل ضوابط', description: 'بررسی موارد فنی پیش از تأیید نهایی' },
+  { number: '01', icon: '⌗', title: 'محاسبات وال‌پست', description: 'شروع محاسبه سریع؛ در ادامه برآورد مصالح و فاکتور' },
+  { number: '02', icon: '▦', title: 'مدیریت پروژه‌ها', description: 'ثبت مشخصات ساختمان و نگهداری نقشه‌های پروژه' },
+  { number: '03', icon: '✓', title: 'کنترل ضوابط', description: 'بخش تکمیلی؛ بررسی موارد فنی در مرحله بعد توسعه' },
 ]
 
 function AuthScreen({ mode, setMode, form, setForm, message, busy, onSubmit, onCancel }) {
@@ -927,11 +927,16 @@ async function openSavedFile(file) {
             <section className="welcome">
               <div className="welcome-content">
                 <span className="eyebrow">دستیار تخصصی ساختمان</span>
-                <h2>به مهندس وال‌پست خوش آمدید</h2>
-                <p>پروژه‌ها و نقشه‌های ساختمانی را در یک محیط یکپارچه مدیریت کن.</p>
-                <button className="primary-button" onClick={() => setSelected('مدیریت پروژه‌ها')}>
-                  + ایجاد پروژه جدید
-                </button>
+                <h2>محاسبه وال‌پست را ساده‌تر شروع کن</h2>
+                <p>برای شروع یک محاسبه سریع وارد بخش محاسبات شو؛ اگر می‌خواهی نقشه‌ها و اطلاعات ساختمان را نگه داری، یک پروژه بساز.</p>
+                <div className="hero-actions">
+                  <button className="primary-button" onClick={() => setSelected('محاسبات وال‌پست')}>
+                    شروع محاسبه وال‌پست ←
+                  </button>
+                  <button className="hero-secondary-button" onClick={() => setSelected('مدیریت پروژه‌ها')}>
+                    + ایجاد پروژه
+                  </button>
+                </div>
               </div>
               <div className="blueprint" aria-hidden="true">
                 <div className="blueprint-frame">
