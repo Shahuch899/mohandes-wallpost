@@ -256,8 +256,8 @@ export async function onRequestPost({ request, env }) {
       placementPoints: (Array.isArray(item?.placementPoints) ? item.placementPoints : []).slice(0, 12).map((point) => ({
         label: typeof point?.label === 'string' ? point.label.slice(0, 100) : '',
         kind: typeof point?.kind === 'string' ? point.kind.slice(0, 100) : 'سایر',
-        x: (typeof point?.x === 'number' || (typeof point?.x === 'string' && point.x.trim() !== '')) && Number.isFinite(Number(point.x)) ? Math.max(0, Math.min(1000, Number(point.x))) : null,
-        y: (typeof point?.y === 'number' || (typeof point?.y === 'string' && point.y.trim() !== '')) && Number.isFinite(Number(point.y)) ? Math.max(0, Math.min(1000, Number(point.y))) : null,
+        x: (typeof point?.x === 'number' || (typeof point?.x === 'string' && point.x.trim() !== '')) && Number.isFinite(Number(point.x)) && Number(point.x) >= 0 && Number(point.x) <= 1000 ? Number(point.x) : null,
+        y: (typeof point?.y === 'number' || (typeof point?.y === 'string' && point.y.trim() !== '')) && Number.isFinite(Number(point.y)) && Number(point.y) >= 0 && Number(point.y) <= 1000 ? Number(point.y) : null,
         confidence: (() => {
           const rawConfidence = typeof point?.confidence === 'string' ? point.confidence.trim() : ''
           const basis = typeof point?.basis === 'string' ? point.basis.trim() : ''
