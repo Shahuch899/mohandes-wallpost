@@ -183,7 +183,7 @@ export async function onRequestPost({ request, env }) {
     if (status === 402) return jsonResponse({ ok: false, message: 'اعتبار حساب یا سقف مصرف کلید BeatAPI برای این درخواست کافی نیست.' }, 402)
     if (status === 403) return jsonResponse({ ok: false, message: 'این کلید BeatAPI اجازه استفاده از مدل انتخاب‌شده را ندارد.' }, 502)
     if (status === 404) return jsonResponse({ ok: false, message: 'مدل یا مسیر API در BeatAPI پیدا نشد؛ باید شناسه مدل پشتیبانی‌شده را بررسی کنیم.' }, 502)
-    if (status === 429) return jsonResponse({ ok: false, message: 'سهمیه یا اعتبار API تمام شده یا محدودیت درخواست فعال است؛ وضعیت اعتبار OpenAI API را بررسی کن.' }, 429)
+    if (status === 429) return jsonResponse({ ok: false, message: 'اعتبار BeatAPI تمام شده یا محدودیت درخواست فعال است؛ موجودی و سقف مصرف را در پنل BeatAPI بررسی کن.' }, 429)
     return jsonResponse({ ok: false, message: 'سرویس هوش مصنوعی نتوانست نقشه را تحلیل کند. کمی بعد دوباره تلاش کن.' }, 502)
   }
 
