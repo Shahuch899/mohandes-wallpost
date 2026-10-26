@@ -1055,9 +1055,14 @@ footer span:first-child {
   .print-totals { display: flex; justify-content: space-between; border: 1px solid #777; padding: 10px; margin-top: 14px; font-weight: bold; }
   .print-footnote { margin-top: 14px; font-size: 9pt; line-height: 1.8; }
   .print-page-number { position: absolute; bottom: 0; left: 0; right: 0; border-top: 1px solid #aaa; padding-top: 6px; text-align: center; font-size: 8pt; }
-  .print-plan-image { position: relative; width: 100%; max-height: 225mm; text-align: center; }
-  .print-plan-image img { max-width: 100%; max-height: 225mm; width: auto; height: auto; object-fit: contain; }
-  .print-plan-image span { position: absolute; transform: translate(-50%, -50%); width: 22px; height: 22px; display: grid; place-items: center; border: 2px solid #fff; border-radius: 50%; background: #c62828; color: white; font-size: 10pt; font-weight: bold; box-shadow: 0 0 2px #000; }
+  .print-plan-image { width: 100%; text-align: center; margin: 0 auto; }
+  .print-plan-image-frame { position: relative; display: inline-block; max-width: 100%; vertical-align: top; line-height: 0; }
+  .print-plan-image img { display: block; max-width: 100%; max-height: 165mm; width: auto; height: auto; object-fit: contain; }
+  .print-plan-image-frame span { position: absolute; transform: translate(-50%, -50%); width: 22px; height: 22px; display: grid; place-items: center; border: 2px solid #fff; border-radius: 50%; background: #c62828; color: white; font-size: 10pt; font-weight: bold; box-shadow: 0 0 2px #000; line-height: 18px; text-align: center; }
+  .print-placement-legend { margin-top: 7px; font-size: 7.5pt; line-height: 1.45; }
+  .print-placement-legend > strong { display: block; margin-bottom: 4px; font-size: 9pt; }
+  .print-placement-legend ol { columns: 2; column-gap: 18px; margin: 0; padding-right: 18px; }
+  .print-placement-legend li { break-inside: avoid; padding: 1px 0; }
 }
 
 
@@ -1379,7 +1384,7 @@ body {
   height: 21px;
 }
 .menu-item.active .menu-icon {
-  color: var(--yellow);
+  color: var(--black);
 }
 .menu-item {
   transition: background .18s ease, color .18s ease, border-color .18s ease;
