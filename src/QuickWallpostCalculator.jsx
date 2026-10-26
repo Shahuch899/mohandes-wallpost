@@ -80,7 +80,7 @@ export default function QuickWallpostCalculator({ onOpenAccount }) {
       setMessage('بررسی اولیه تمام شد. موارد نامطمئن باید توسط مهندس کنترل شوند.')
     } catch (error) {
       console.error('Guest wallpost analysis failed:', error)
-      setMessage('ارسال نقشه به سرویس تحلیل ناموفق بود. اگر اینترنت وصل است، دوباره نقشه را انتخاب کن و تلاش کن.')
+      setMessage(`ارتباط با مسیر /api/analyze-plan برقرار نشد. ${error instanceof Error && error.message ? `جزئیات: ${error.message}. ` : ''}یک تصویر JPG/PNG زیر ۱ مگابایت را امتحان کن؛ اگر همین خطا ماند، باید انتشار Cloudflare Pages و گزارش خطای Function بررسی شود.`)
     } finally {
       setBusy(false)
     }
