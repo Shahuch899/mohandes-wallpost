@@ -1293,3 +1293,27 @@ body {
     animation-duration: 0.01ms !important;
   }
 }
+
+
+/* Technical punched-steel icons for the wallpost modules */
+.module-icon::after {
+  content: none;
+}
+.module-icon svg {
+  display: block;
+  width: 30px;
+  height: 30px;
+  color: #30343b;
+}
+.module-icon-wallpost svg {
+  width: 32px;
+  height: 32px;
+}
+.module-icon-channel svg {
+  width: 30px;
+  height: 30px;
+}
+.module-icon-check svg {
+  width: 27px;
+  height: 27px;
+}
