@@ -28,6 +28,15 @@ export default function QuickWallpostCalculator({ onOpenAccount }) {
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [result, setResult] = useState(null)
+  const validPlacementPoints = (Array.isArray(result?.wallpostRecommendations) ? result.wallpostRecommendations : [])
+    .flatMap((item, recIndex) => (Array.isArray(item.placementPoints) ? item.placementPoints : [])
+      .filter((point) => Number.isFinite(point.x) && Number.isFinite(point.y))
+      .map((point, pointIndex) => ({
+        ...point,
+        id: recIndex + '-' + pointIndex,
+        wallLabel: item.wallLabel || '',
+      })))
+    .map((point, index) => ({ ...point, number: index + 1 }))
 
   function chooseFile(event) {
     const selected = event.target.files?.[0] || null
@@ -158,24 +167,24 @@ export default function QuickWallpostCalculator({ onOpenAccount }) {
         <section className="quick-result" aria-live="polite">
           <h3>نتیجه بررسی اولیه</h3>
           <p>{result.summary || 'خلاصه‌ای از نقشه ارائه نشد.'}</p>
-          {Array.isArray(result.wallpostRecommendations) && result.wallpostRecommendations.length > 0 && !result.wallpostRecommendations.some((item) => Array.isArray(item.placementPoints) && item.placementPoints.some((point) => Number.isFinite(point.x) && Number.isFinite(point.y))) && (
-            <p className="form-message" role="status">هوش مصنوعی برای این نقشه محل‌های جانمایی قابل نمایش با اطمینان کافی برنگرداند. فهرست ابهام‌ها را بررسی کن؛ نبودن نشان روی نقشه به معنی نبودن نیاز به وال‌پست نیست.</p>
+          {Array.isArray(result.wallpostRecommendations) && result.wallpostRecommendations.length > 0 && validPlacementPoints.length === 0 && (
+            <p className="form-message" role="status">هوش مصنوعی برای این نقشه مختصات معتبرِ قابل نمایش برنگرداند. فهرست ابهام‌ها را بررسی کن؛ نبودن نشان روی نقشه به معنی نبودن نیاز به وال‌پست نیست.</p>
           )}
           {!previewUrl && file?.type === 'application/pdf' && (
             <p className="form-message" role="status">فایل PDF بررسی شده است، اما نمایش نشان‌های جانمایی روی خود PDF هنوز در این نسخه فعال نیست. برای دیدن پیش‌نمایش نشان‌ها، در صورت امکان صفحهٔ نقشه را به‌صورت تصویر واضح JPG یا PNG بارگذاری کن.</p>
           )}
-          {previewUrl && Array.isArray(result.wallpostRecommendations) && result.wallpostRecommendations.some((item) => Array.isArray(item.placementPoints) && item.placementPoints.some((point) => Number.isFinite(point.x) && Number.isFinite(point.y))) && (
+          {previewUrl && validPlacementPoints.length > 0 && (
             <section className="quick-plan-overlay">
               <h4>پیش‌نمایش جانمایی پیشنهادی روی تصویر نقشه</h4>
               <p>نشان‌ها مکان‌یابی تصویری هوش مصنوعی هستند، نه اندازه‌گذاری اجرایی. نقاط باید با نقشه کنترل شوند.</p>
               <div style={{ position: 'relative', width: '100%', lineHeight: 0 }}>
                 <img src={previewUrl} alt="نقشه بارگذاری‌شده با نشان‌های پیشنهادی وال‌پست" style={{ display: 'block', width: '100%', height: 'auto' }} />
-                {result.wallpostRecommendations.flatMap((item, recIndex) => (Array.isArray(item.placementPoints) ? item.placementPoints : []).filter((point) => Number.isFinite(point.x) && Number.isFinite(point.y)).map((point, pointIndex) => (
-                  <span key={recIndex + '-' + pointIndex} title={(point.label || item.wallLabel || 'محل پیشنهادی') + ' — اطمینان: ' + (point.confidence || 'نامشخص')} style={{ position: 'absolute', left: (point.x / 10) + '%', top: (point.y / 10) + '%', transform: 'translate(-50%, -50%)', width: 22, height: 22, borderRadius: '50%', background: point.confidence === 'بالا' ? '#15803d' : point.confidence === 'متوسط' ? '#d97706' : '#b91c1c', color: '#fff', border: '2px solid #fff', boxShadow: '0 1px 5px #0008', fontSize: 12, fontWeight: 700, lineHeight: '18px', textAlign: 'center', zIndex: 2 }}>{pointIndex + 1}</span>
-                )))}
+                {validPlacementPoints.map((point) => (
+                  <span key={point.id} title={(point.label || point.wallLabel || 'محل پیشنهادی') + ' — اطمینان: ' + (point.confidence || 'نامشخص')} style={{ position: 'absolute', left: (point.x / 10) + '%', top: (point.y / 10) + '%', transform: 'translate(-50%, -50%)', width: 22, height: 22, borderRadius: '50%', background: point.confidence === 'بالا' ? '#15803d' : point.confidence === 'متوسط' ? '#d97706' : '#b91c1c', color: '#fff', border: '2px solid #fff', boxShadow: '0 1px 5px #0008', fontSize: 12, fontWeight: 700, lineHeight: '18px', textAlign: 'center', zIndex: 2 }}>{point.number}</span>
+                ))}
               </div>
-              <ul>{result.wallpostRecommendations.flatMap((item) => (Array.isArray(item.placementPoints) ? item.placementPoints : []).map((point) => ({ ...point, wallLabel: item.wallLabel }))).map((point, index) => (
-                <li key={index}><strong>{point.label || point.wallLabel || ('نقطه ' + (index + 1))}</strong> — {point.kind || 'محل پیشنهادی'}؛ اطمینان: {point.confidence || 'نامشخص'}{point.basis ? '؛ مبنا: ' + point.basis : ''}</li>
+              <ul>{validPlacementPoints.map((point) => (
+                <li key={point.id}><strong>نشان {point.number}: {point.label || point.wallLabel || ('نقطه ' + point.number)}</strong> — {point.wallLabel ? point.wallLabel + '؛ ' : ''}{point.kind || 'محل پیشنهادی'}؛ اطمینان: {point.confidence || 'نامشخص'}{point.basis ? '؛ مبنا: ' + point.basis : ''}</li>
               ))}</ul>
             </section>
           )}
@@ -244,10 +253,24 @@ export default function QuickWallpostCalculator({ onOpenAccount }) {
             <section className="print-page print-plan-page">
               <header className="print-header"><div><strong>مهندس وال‌پست</strong><span>نقشه جانمایی پیشنهادی</span></div><div className="print-invoice-title"><strong>صفحه دوم</strong><span>نقاط پیشنهادی هوش مصنوعی</span></div></header>
               {previewUrl ? (
-                <div className="print-plan-image">
-                  <img src={previewUrl} alt="نقشه اصلی بارگذاری‌شده" />
-                  {(Array.isArray(result.wallpostRecommendations) ? result.wallpostRecommendations : []).flatMap((item, recIndex) => (Array.isArray(item.placementPoints) ? item.placementPoints : []).filter((point) => Number.isFinite(point.x) && Number.isFinite(point.y)).map((point, pointIndex) => ({ ...point, id: recIndex + '-' + pointIndex, number: pointIndex + 1 }))).map((point) => <span key={point.id} style={{left: (point.x / 10) + '%', top: (point.y / 10) + '%'}}>{point.number}</span>)}
-                </div>
+                <>
+                  <div className="print-plan-image">
+                    <div className="print-plan-image-frame">
+                      <img src={previewUrl} alt="نقشه اصلی بارگذاری‌شده با شماره نقاط پیشنهادی" />
+                      {validPlacementPoints.map((point) => <span key={point.id} style={{left: (point.x / 10) + '%', top: (point.y / 10) + '%'}}>{point.number}</span>)}
+                    </div>
+                  </div>
+                  {validPlacementPoints.length > 0 ? (
+                    <div className="print-placement-legend">
+                      <strong>راهنمای نشان‌های جانمایی</strong>
+                      <ol>{validPlacementPoints.map((point) => (
+                        <li key={point.id}><b>{point.number}.</b> {point.label || point.wallLabel || ('نقطه ' + point.number)}{point.wallLabel && point.label ? ' — ' + point.wallLabel : ''}؛ {point.kind || 'محل پیشنهادی'}؛ اطمینان {point.confidence || 'نامشخص'}</li>
+                      ))}</ol>
+                    </div>
+                  ) : (
+                    <p className="print-warning">برای این تصویر مختصات جانمایی قابل نمایش برنگشته است. نبودن نشان به معنی نبودن نیاز به وال‌پست نیست.</p>
+                  )}
+                </>
               ) : <p className="print-warning">تصویر قابل چاپ از خود نقشه در دسترس نیست. فایل PDF در این نسخه به تصویر جانمایی تبدیل نمی‌شود؛ لطفاً تصویر JPG یا PNG واضح بارگذاری شود.</p>}
               <p className="print-footnote">نشان‌ها صرفاً محل‌های پیشنهادی اولیه هستند. پیش از اجرا باید با ابعاد، بازشوها، ستون‌ها و نقشه اصلی تطبیق داده شوند.</p>
               <footer className="print-page-number">صفحه ۲ از ۲</footer>
