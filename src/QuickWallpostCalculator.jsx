@@ -128,6 +128,11 @@ export default function QuickWallpostCalculator({ onOpenAccount }) {
       setMessage('ضخامت دیوارهای داخلی و خارجی را بین ۵ تا ۵۰ سانتی‌متر وارد کن.')
       return
     }
+    setMaterialItems((current) => current.map((item) =>
+      item.id === 'middle-post' || item.id === 'end-post'
+        ? { ...item, lengthCm: String(Math.round(height * 100)) }
+        : item
+    ))
     setBusy(true)
     setMessage('نقشه در حال بررسی است؛ ممکن است کمی زمان ببرد…')
     setResult(null)
@@ -338,7 +343,7 @@ export default function QuickWallpostCalculator({ onOpenAccount }) {
               <table className="print-table">
                 <thead><tr><th>ردیف</th><th>دیوار / مورد</th><th>طول خوانده‌شده</th><th>پیشنهاد هوش مصنوعی</th></tr></thead>
                 <tbody>
-                  {(Array.isArray(result.wallpostRecommendations) ? result.wallpostRecommendations : []).map((item, index) => (
+                  {(Array.isArray(result.wallpostRecommendations) ? result.wallpostRecommendations : []).slice(0, 4).map((item, index) => (
                     <tr key={index}>
                       <td>{index + 1}</td>
                       <td>{item.wallLabel || ('دیوار ' + (index + 1))}</td>
@@ -349,6 +354,7 @@ export default function QuickWallpostCalculator({ onOpenAccount }) {
                   {(!Array.isArray(result.wallpostRecommendations) || result.wallpostRecommendations.length === 0) && <tr><td colSpan="4">پیشنهاد قابل فهرست‌کردن برگردانده نشده است؛ بررسی دستی لازم است.</td></tr>}
                 </tbody>
               </table>
+              {Array.isArray(result.wallpostRecommendations) && result.wallpostRecommendations.length > 4 && <p className="print-footnote">در این فاکتور، ۴ پیشنهاد نخست نمایش داده شده است؛ فهرست کامل پیشنهادها در گزارش روی سایت موجود است.</p>}
               <h3>برآورد وزنی و مالی قطعات</h3>
               <p className="print-footnote">ابعاد پیش‌فرض قطعات نمونه و قابل ویرایش‌اند. طول وادار افقی نمونهٔ یک‌متری است؛ آن را با اندازهٔ واقعی نقشه جایگزین کن.</p>
               <div className="no-print material-sync-row"><button className="secondary-button" type="button" onClick={syncVerticalLengthsToHeight}>تنظیم طول وادارهای قائم برابر ارتفاع طبقه ({wallHeight} متر)</button></div>
