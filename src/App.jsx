@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import './App.css'
 import QuickWallpostCalculator from './QuickWallpostCalculator.jsx'
+import PhoneVerification from './PhoneVerification.jsx'
 
 const STORAGE_KEY = 'mohandes-wallpost-projects'
 const DB_NAME = 'mohandes-wallpost-files'
@@ -223,6 +224,7 @@ export default function App() {
   const [message, setMessage] = useState('')
   const [saving, setSaving] = useState(false)
   const [analyzingPlan, setAnalyzingPlan] = useState(false)
+  const [phoneVerified, setPhoneVerified] = useState(false)
   const [analysisProjectId, setAnalysisProjectId] = useState('')
   const [analysisFileId, setAnalysisFileId] = useState('')
   const [analysisRecords, setAnalysisRecords] = useState(() => {
@@ -1109,6 +1111,8 @@ async function openSavedFile(file) {
               اطلاعات این بخش در همین مرورگر ذخیره می‌شود.
             </p>
 
+            <PhoneVerification onVerifiedChange={setPhoneVerified} />
+
             {projects.length === 0 ? (
               <div>
                 <p>هنوز پروژه‌ای ثبت نشده است. ابتدا یک پروژه بساز و نقشه را به آن پیوست کن.</p>
@@ -1198,7 +1202,7 @@ async function openSavedFile(file) {
                   <button
                     className="primary-button"
                     type="button"
-                    disabled={!currentAnalysisFile || analyzingPlan}
+                    disabled={!currentAnalysisFile || analyzingPlan || !phoneVerified}
                     onClick={analyzeSelectedPlan}
                   >
                     {analyzingPlan ? 'در حال تحلیل نقشه…' : 'تحلیل هوشمند نقشه'}
