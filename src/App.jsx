@@ -142,7 +142,7 @@ const modules = [
   { number: '01', icon: '▦', title: 'مدیریت پروژه‌ها', description: 'ثبت مشخصات ساختمان و بارگذاری نقشه‌ها' },
   { number: '02', icon: '▤', title: 'محاسبات وال‌پست', description: 'جانمایی اعضا، برآورد مصالح و صدور فاکتور' },
   { number: '03', icon: '✓', title: 'کنترل ضوابط', description: 'بررسی موارد فنی پیش از تأیید نهایی' },
-  { number: '04', icon: '§', title: 'قوانین و ضوابط وال‌پست', description: 'دانلود استاندارد ۲۸۰۰ و مطالعه نکات اجرایی' },
+  { number: '04', icon: '§', title: 'قوانین و ضوابط وال‌پست', description: 'کتابخانه استاندارد ۲۸۰۰، منابع PDF و نکات اجرایی' },
 ]
 
 function AuthScreen({ mode, setMode, form, setForm, message, busy, onSubmit, onCancel }) {
