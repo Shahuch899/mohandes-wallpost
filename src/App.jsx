@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import './App.css'
 import QuickWallpostCalculator from './QuickWallpostCalculator.jsx'
+import WallpostRegulations from './WallpostRegulations.jsx'
 
 const STORAGE_KEY = 'mohandes-wallpost-projects'
 const DB_NAME = 'mohandes-wallpost-files'
@@ -141,6 +142,7 @@ const modules = [
   { number: '01', icon: '▦', title: 'مدیریت پروژه‌ها', description: 'ثبت مشخصات ساختمان و بارگذاری نقشه‌ها' },
   { number: '02', icon: '▤', title: 'محاسبات وال‌پست', description: 'جانمایی اعضا، برآورد مصالح و صدور فاکتور' },
   { number: '03', icon: '✓', title: 'کنترل ضوابط', description: 'بررسی موارد فنی پیش از تأیید نهایی' },
+  { number: '04', icon: '§', title: 'قوانین و ضوابط وال‌پست', description: 'دانلود استاندارد ۲۸۰۰ و مطالعه نکات اجرایی' },
 ]
 
 function AuthScreen({ mode, setMode, form, setForm, message, busy, onSubmit, onCancel }) {
@@ -896,6 +898,9 @@ async function openSavedFile(file) {
           <button type="button" className={`menu-item ${selected === 'محاسبات وال‌پست' ? 'active' : ''}`} aria-current={selected === 'محاسبات وال‌پست' ? 'page' : undefined} onClick={() => navigateTo('محاسبات وال‌پست')}>
             <span aria-hidden="true">⌗</span> محاسبات وال‌پست
           </button>
+          <button type="button" className={`menu-item ${selected === 'قوانین و ضوابط وال‌پست' ? 'active' : ''}`} aria-current={selected === 'قوانین و ضوابط وال‌پست' ? 'page' : undefined} onClick={() => navigateTo('قوانین و ضوابط وال‌پست')}>
+            <span aria-hidden="true">§</span> قوانین و ضوابط وال‌پست
+          </button>
         </nav>
 
         <div className="sidebar-bottom">
@@ -1445,6 +1450,13 @@ async function openSavedFile(file) {
             <h2>کنترل ضوابط</h2>
             <p>این بخش پس از تکمیل برآورد و جانمایی، برای کنترل ضوابط فنی و ثبت موارد نیازمند تأیید مهندس توسعه داده می‌شود.</p>
           </section>
+        )}
+
+        {selected === 'قوانین و ضوابط وال‌پست' && (
+          <>
+            <button className="close-button" onClick={() => setSelected(null)}>بازگشت به داشبورد ×</button>
+            <WallpostRegulations />
+          </>
         )}
 
         <footer>
