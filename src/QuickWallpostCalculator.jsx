@@ -3,6 +3,20 @@ import { useEffect, useState } from 'react'
 const MAX_FILE_BYTES = 15 * 1024 * 1024
 const allowedTypes = new Set(['application/pdf', 'image/jpeg', 'image/png', 'image/webp'])
 
+function invoiceNumber(value) {
+  const normalized = String(value ?? '')
+    .replace(/[۰-۹]/g, (digit) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(digit))
+    .replace(/[٬،,]/g, '')
+    .replace(/٫/g, '.')
+    .trim()
+  const number = Number(normalized)
+  return normalized && Number.isFinite(number) && number >= 0 ? number : 0
+}
+
+function invoiceMoney(value) {
+  return Number(value || 0).toLocaleString('fa-IR', { maximumFractionDigits: 0 })
+}
+
 function fileToBase64(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader()
@@ -28,6 +42,28 @@ export default function QuickWallpostCalculator({ onOpenAccount }) {
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [result, setResult] = useState(null)
+  const [invoiceEntries, setInvoiceEntries] = useState({})
+
+  useEffect(() => {
+    const recommendations = Array.isArray(result?.wallpostRecommendations) ? result.wallpostRecommendations : []
+    setInvoiceEntries(Object.fromEntries(recommendations.map((item, index) => [
+      String(index),
+      { quantity: '', unitPrice: '' },
+    ])))
+  }, [result])
+
+  const invoiceTotal = (Array.isArray(result?.wallpostRecommendations) ? result.wallpostRecommendations : [])
+    .reduce((sum, item, index) => {
+      const entry = invoiceEntries[String(index)] || {}
+      return sum + invoiceNumber(entry.quantity) * invoiceNumber(entry.unitPrice)
+    }, 0)
+
+  function updateInvoiceEntry(index, field, value) {
+    setInvoiceEntries((current) => ({
+      ...current,
+      [String(index)]: { ...(current[String(index)] || { quantity: '', unitPrice: '' }), [field]: value },
+    }))
+  }
 
   function chooseFile(event) {
     const selected = event.target.files?.[0] || null
@@ -218,7 +254,7 @@ export default function QuickWallpostCalculator({ onOpenAccount }) {
                 <div><strong>مهندس وال‌پست</strong><span>به مدیریت مهندس شاهو چکاله</span></div>
                 <div className="print-invoice-title"><strong>پیش‌نویس برآورد</strong><span>غیرنهایی — نیازمند کنترل مهندس</span></div>
               </header>
-              <div className="print-warning">این برگه فاکتور فروش نهایی نیست. مقدار مصالح و قیمت‌ها هنوز از فهرست قیمت تأییدشده محاسبه نشده‌اند؛ مبلغ قابل پرداخت صادر نمی‌شود.</div>
+              <div className="print-warning">این برگه پیش‌نویس است، نه فاکتور نهایی. تعداد و قیمت واحد را فقط پس از کنترل مهندس و تأیید قیمت وارد کن؛ هوش مصنوعی این مقادیر را قطعی محاسبه نکرده است.</div>
               <h3>مشخصات بررسی</h3>
               <div className="print-meta">
                 <span>تاریخ چاپ: {new Date().toLocaleDateString('fa-IR')}</span>
@@ -229,16 +265,24 @@ export default function QuickWallpostCalculator({ onOpenAccount }) {
               </div>
               <h3>فهرست اولیه موارد پیشنهادی</h3>
               <table className="print-table">
-                <thead><tr><th>ردیف</th><th>دیوار / مورد</th><th>طول خوانده‌شده</th><th>پیشنهاد هوش مصنوعی</th><th>تعداد قطعی</th><th>قیمت</th></tr></thead>
+                <thead><tr><th>ردیف</th><th>دیوار / مورد</th><th>طول خوانده‌شده</th><th>پیشنهاد هوش مصنوعی</th><th>تعداد (ورودی دستی)</th><th>قیمت واحد (تومان)</th><th>مبلغ ردیف</th></tr></thead>
                 <tbody>
                   {(Array.isArray(result.wallpostRecommendations) ? result.wallpostRecommendations : []).map((item, index) => (
-                    <tr key={index}><td>{index + 1}</td><td>{item.wallLabel || ('دیوار ' + (index + 1))}</td><td>{item.lengthMeters ? item.lengthMeters + ' متر' : 'تأیید نشده'}</td><td>{item.action || item.reason || 'نیازمند بررسی'}</td><td>محاسبه نشده</td><td>ثبت نشده</td></tr>
+                    <tr key={index}>
+                      <td>{index + 1}</td>
+                      <td>{item.wallLabel || ('دیوار ' + (index + 1))}</td>
+                      <td>{item.lengthMeters ? item.lengthMeters + ' متر' : 'تأیید نشده'}</td>
+                      <td>{item.action || item.reason || 'نیازمند بررسی'}</td>
+                      <td><input className="invoice-edit-input" style={{ width: '90px', maxWidth: '100%' }} aria-label={'تعداد دستی ردیف ' + (index + 1)} inputMode="decimal" value={invoiceEntries[String(index)]?.quantity ?? ''} onChange={(event) => updateInvoiceEntry(index, 'quantity', event.target.value)} placeholder="پس از کنترل" /></td>
+                      <td><input className="invoice-edit-input" style={{ width: '110px', maxWidth: '100%' }} aria-label={'قیمت واحد ردیف ' + (index + 1)} inputMode="numeric" value={invoiceEntries[String(index)]?.unitPrice ?? ''} onChange={(event) => updateInvoiceEntry(index, 'unitPrice', event.target.value)} placeholder="تومان" /></td>
+                      <td>{invoiceMoney(invoiceNumber(invoiceEntries[String(index)]?.quantity) * invoiceNumber(invoiceEntries[String(index)]?.unitPrice))}</td>
+                    </tr>
                   ))}
-                  {(!Array.isArray(result.wallpostRecommendations) || result.wallpostRecommendations.length === 0) && <tr><td colSpan="6">پیشنهاد قابل فهرست‌کردن برگردانده نشده است؛ بررسی دستی لازم است.</td></tr>}
+                  {(!Array.isArray(result.wallpostRecommendations) || result.wallpostRecommendations.length === 0) && <tr><td colSpan="7">پیشنهاد قابل فهرست‌کردن برگردانده نشده است؛ بررسی دستی لازم است.</td></tr>}
                 </tbody>
               </table>
-              <div className="print-totals"><span>جمع مصالح: محاسبه نشده</span><span>جمع کل: صادر نشده</span></div>
-              <p className="print-footnote">این پیش‌نویس برای بررسی اولیه است و جایگزین نقشه اجرایی یا تأیید مهندس محاسب نیست.</p>
+              <div className="print-totals"><span>جمع ردیف‌های واردشده: {invoiceMoney(invoiceTotal)} تومان</span><span>جمع کل نهایی: نیازمند تأیید دستی</span></div>
+              <p className="print-footnote">تعداد و قیمت‌ها فقط ورودی دستی هستند و از روی نقشه به‌صورت قطعی محاسبه نشده‌اند. این پیش‌نویس جایگزین نقشه اجرایی یا تأیید مهندس محاسب نیست.</p>
               <footer className="print-page-number">صفحه ۱ از ۲</footer>
             </section>
             <section className="print-page print-plan-page">
