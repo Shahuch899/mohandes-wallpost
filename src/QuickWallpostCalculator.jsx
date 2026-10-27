@@ -6,6 +6,7 @@ const allowedTypes = new Set(['application/pdf', 'image/jpeg', 'image/png', 'ima
 function invoiceNumber(value) {
   const normalized = String(value ?? '')
     .replace(/[۰-۹]/g, (digit) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(digit))
+    .replace(/[٠-٩]/g, (digit) => '٠١٢٣٤٥٦٧٨٩'.indexOf(digit))
     .replace(/[٬،,]/g, '')
     .replace(/٫/g, '.')
     .trim()
