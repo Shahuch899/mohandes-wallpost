@@ -1074,6 +1074,12 @@ footer span:first-child {
   .print-table { width: 100%; border-collapse: collapse; font-size: 8.5pt; }
   .print-table th, .print-table td { border: 1px solid #777; padding: 6px 4px; text-align: right; vertical-align: top; }
   .print-table th { background: #eee; }
+  .material-table .material-dimensions { display: flex; flex-wrap: wrap; justify-content: center; gap: 1px; }
+  .material-table .material-dimensions label { display: grid; gap: 1px; width: 29px; font-size: 6pt; }
+  .material-table input { width: 100%; min-width: 0; padding: 1px 0; border: 0; border-radius: 0; background: transparent; color: #111; font: inherit; font-size: 7pt; text-align: center; opacity: 1; }
+  .material-table .material-number-input { width: 38px; }
+  .material-table .material-price-input { width: 54px; }
+  .material-table td small { font-size: 6.5pt; }
   .print-totals { display: flex; justify-content: space-between; border: 1px solid #777; padding: 10px; margin-top: 14px; font-weight: bold; }
   .print-footnote { margin-top: 14px; font-size: 9pt; line-height: 1.8; }
   .print-page-number { position: absolute; bottom: 0; left: 0; right: 0; border-top: 1px solid #aaa; padding-top: 6px; text-align: center; font-size: 8pt; }
