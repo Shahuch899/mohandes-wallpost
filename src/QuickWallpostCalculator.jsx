@@ -273,6 +273,50 @@ export default function QuickWallpostCalculator({ onOpenAccount }) {
               <ul>{result.uncertainties.map((item, index) => <li key={index}>{item}</li>)}</ul>
             </>
           )}
+          <section className="quick-material-estimator" aria-label="برآورد وزن و قیمت قطعات">
+            <div className="material-estimator-heading">
+              <div>
+                <h4>برآورد وزن و فاکتور مصالح</h4>
+                <p>ابعاد، تعداد و قیمت واحد را پس از کنترل نقشه وارد کن؛ وزن‌ها نظری‌اند.</p>
+              </div>
+              <button className="secondary-button" type="button" onClick={syncVerticalLengthsToHeight}>همسان‌سازی طول وادارهای قائم با ارتفاع {wallHeight} متر</button>
+            </div>
+            <div className="material-table-scroll">
+              <table className="material-screen-table">
+                <thead><tr><th>شرح قطعه</th><th>طول / جان / بال (cm) و ضخامت (mm)</th><th>تعداد</th><th>وزن واحد</th><th>وزن کل</th><th>قیمت واحد (تومان)</th><th>مبلغ کل (تومان)</th></tr></thead>
+                <tbody>
+                  {materialItems.map((item) => {
+                    const unitWeight = itemWeightKg(item)
+                    const quantity = invoiceNumber(item.quantity)
+                    const unitPrice = invoiceNumber(item.unitPrice)
+                    return (
+                      <tr key={item.id}>
+                        <td><strong>{item.name}</strong><small>{item.kind === 'plate' ? 'صفحه تخت؛ وزن بر اساس طول × عرض × ضخامت' : 'مقطع نمونه؛ ورق ۲ میلی‌متر پیش‌فرض'}</small></td>
+                        <td>
+                          <div className="material-dimensions">
+                            <label>طول<input aria-label={item.name + ' طول سانتی‌متر'} inputMode="decimal" value={item.lengthCm} onChange={(event) => updateMaterialItem(item.id, 'lengthCm', event.target.value)} /></label>
+                            <label>جان/عرض<input aria-label={item.name + ' جان یا عرض سانتی‌متر'} inputMode="decimal" value={item.webCm} onChange={(event) => updateMaterialItem(item.id, 'webCm', event.target.value)} /></label>
+                            <label>بال<input aria-label={item.name + ' بال سانتی‌متر'} inputMode="decimal" value={item.kind === 'plate' ? '—' : item.flangeCm} disabled={item.kind === 'plate'} onChange={(event) => updateMaterialItem(item.id, 'flangeCm', event.target.value)} /></label>
+                            <label>ضخامت<input aria-label={item.name + ' ضخامت میلی‌متر'} inputMode="decimal" value={item.thicknessMm} onChange={(event) => updateMaterialItem(item.id, 'thicknessMm', event.target.value)} /></label>
+                          </div>
+                        </td>
+                        <td><input className="material-number-input" aria-label={'تعداد ' + item.name} inputMode="decimal" value={item.quantity} onChange={(event) => updateMaterialItem(item.id, 'quantity', event.target.value)} placeholder="تعداد" /></td>
+                        <td>{invoiceDecimal(unitWeight, 3)} kg</td>
+                        <td>{invoiceDecimal(unitWeight * quantity, 2)} kg</td>
+                        <td><input className="material-price-input" aria-label={'قیمت واحد ' + item.name} inputMode="numeric" value={item.unitPrice} onChange={(event) => updateMaterialItem(item.id, 'unitPrice', event.target.value)} placeholder="وارد کن" /></td>
+                        <td>{invoiceMoney(unitPrice * quantity)}</td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <div className="material-estimator-totals">
+              <span>وزن کل نظری: <strong>{invoiceDecimal(materialTotals.weight, 2)} کیلوگرم</strong></span>
+              <span>جمع اقلام قیمت‌گذاری‌شده: <strong>{invoiceMoney(materialTotals.amount)} تومان</strong></span>
+            </div>
+            <p className="material-estimator-note">پیش‌فرض مقاطع برای جان ۱۵٫۵ سانتی‌متر و بال ۵ سانتی‌متر است و باید متناسب با هر دیوار اصلاح شود. طول وادار افقی نمونهٔ ۱ متری است. خم، پرت ورق، سوراخ‌کاری، پیچ، رول‌بولت، EPS و سایر متعلقات محاسبه نشده‌اند. مبلغ نهایی تا زمان تکمیل تعداد و قیمت‌های دستی قابل اتکا نیست.</p>
+          </section>
           <p className="quick-safety-note">این نتیجه بررسی اولیه هوش مصنوعی است، نه نقشه اجرایی تأییدشده. پیش از خرید مصالح یا اجرا، ابعاد و جانمایی باید کنترل شوند.</p>
           <button className="primary-button no-print" type="button" onClick={() => window.print()}>چاپ پیش‌نویس فاکتور و نقشه (۲ صفحه)</button>
           <div className="print-document" dir="rtl">
