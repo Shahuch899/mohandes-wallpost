@@ -1,8 +1,7 @@
-import { isSameOrigin, jsonResponse } from '../../_shared/auth.js'
+import { jsonResponse } from '../../_shared/auth.js'
 import { currentVerifiedPhone } from '../../_shared/phone-verification.js'
 
 export async function onRequestGet({ request, env }) {
-  if (!isSameOrigin(request)) return jsonResponse({ ok: false, message: 'مبدأ درخواست معتبر نیست.' }, 403)
   const verified = await currentVerifiedPhone(request, env)
   if (!verified) return jsonResponse({ ok: true, verified: false })
 
