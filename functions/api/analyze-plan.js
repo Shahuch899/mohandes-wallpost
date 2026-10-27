@@ -135,6 +135,10 @@ export async function onRequestPost({ request, env }) {
     return jsonResponse({ ok: false, message: 'فایل ارسالی معتبر نیست؛ PDF، JPG، PNG یا WebP تا ۱۵ مگابایت پشتیبانی می‌شود.' }, 400)
   }
 
+  if (!Number.isFinite(Number(wallHeight)) || Number(wallHeight) < 1.5 || Number(wallHeight) > 10) {
+    return jsonResponse({ ok: false, message: 'ارتفاع طبقه باید بین ۱٫۵ تا ۱۰ متر باشد.' }, 400)
+  }
+
   if (!Number.isFinite(Number(exteriorWallThicknessCm)) || Number(exteriorWallThicknessCm) < 5 || Number(exteriorWallThicknessCm) > 50 || !Number.isFinite(Number(interiorWallThicknessCm)) || Number(interiorWallThicknessCm) < 5 || Number(interiorWallThicknessCm) > 50) {
     return jsonResponse({ ok: false, message: 'ضخامت دیوارهای داخلی و خارجی باید بین ۵ تا ۵۰ سانتی‌متر باشد.' }, 400)
   }
