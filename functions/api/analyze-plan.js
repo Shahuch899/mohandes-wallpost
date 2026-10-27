@@ -5,6 +5,7 @@ import {
   isSameOrigin,
   jsonResponse,
 } from '../_shared/auth.js'
+import { currentVerifiedPhone } from '../_shared/phone-verification.js'
 
 const MAX_FILE_BYTES = 15 * 1024 * 1024
 const MAX_JSON_BYTES = 22 * 1024 * 1024
@@ -36,6 +37,10 @@ export async function onRequestPost({ request, env }) {
   }
   if (!hasDatabase(env)) {
     return jsonResponse({ ok: false, message: 'پایگاه داده در دسترس نیست؛ اتصال حساب کاربری را بررسی کن.' }, 500)
+  }
+  const phoneVerification = await currentVerifiedPhone(request, env)
+  if (!phoneVerification) {
+    return jsonResponse({ ok: false, code: 'PHONE_VERIFICATION_REQUIRED', message: 'برای تحلیل نقشه، ابتدا شماره موبایل خود را با کد پیامکی تأیید کن.' }, 401)
   }
   const user = await currentUser(request, env)
   if (!user) {

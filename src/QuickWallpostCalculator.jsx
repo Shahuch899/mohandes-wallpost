@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import PhoneVerification from './PhoneVerification.jsx'
 
 const MAX_FILE_BYTES = 15 * 1024 * 1024
 const allowedTypes = new Set(['application/pdf', 'image/jpeg', 'image/png', 'image/webp'])
@@ -28,6 +29,7 @@ export default function QuickWallpostCalculator({ onOpenAccount }) {
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [result, setResult] = useState(null)
+  const [phoneVerified, setPhoneVerified] = useState(false)
 
   function chooseFile(event) {
     const selected = event.target.files?.[0] || null
@@ -50,6 +52,10 @@ export default function QuickWallpostCalculator({ onOpenAccount }) {
 
   async function calculate(event) {
     event.preventDefault()
+    if (!phoneVerified) {
+      setMessage('برای تحلیل نقشه، ابتدا شماره موبایل را با کد پیامکی تأیید کن.')
+      return
+    }
     if (!file || busy) {
       if (!file) setMessage('ابتدا نقشه ساختمان را بارگذاری کن.')
       return
@@ -104,6 +110,7 @@ export default function QuickWallpostCalculator({ onOpenAccount }) {
     <section className="work-panel quick-calculator">
       <h2>محاسبه وال‌پست</h2>
       <p>فقط نقشه را بارگذاری کن و ارتفاع طبقه را بررسی کن. نوشتن توضیحات لازم نیست.</p>
+      <PhoneVerification onVerifiedChange={setPhoneVerified} />
       <form onSubmit={calculate} className="quick-calculator-form">
         <label className="quick-upload">
           <span className="quick-upload-icon" aria-hidden="true">＋</span>
@@ -147,7 +154,7 @@ export default function QuickWallpostCalculator({ onOpenAccount }) {
           <textarea rows="2" value={notes} maxLength={1000} onChange={(event) => setNotes(event.target.value)} placeholder="اگر نکته خاصی هست اینجا بنویس؛ در غیر این صورت خالی بگذار." />
         </label>
 
-        <button className="primary-button quick-submit" type="submit" disabled={busy || !file}>
+        <button className="primary-button quick-submit" type="submit" disabled={busy || !file || !phoneVerified}>
           {busy ? 'در حال بررسی نقشه…' : 'بررسی نقشه و برآورد اولیه وال‌پست'}
         </button>
       </form>
