@@ -45,9 +45,6 @@ export async function onRequestPost({ request, env }) {
       'SELECT phone_number, role, send_count, window_started_at, last_sent_at, verified_until FROM phone_otp_challenges WHERE phone_hash = ?1 LIMIT 1',
     ).bind(phoneHash).first()
 
-    if (existing && Number(existing.verified_until || 0) > now) {
-      return jsonResponse({ ok: true, alreadyVerified: true, message: 'این شماره قبلاً تأیید شده است.' })
-    }
     if (existing && now - Number(existing.last_sent_at || 0) < PHONE_OTP_LIMITS.resendSeconds) {
       const remaining = PHONE_OTP_LIMITS.resendSeconds - (now - Number(existing.last_sent_at || 0))
       return jsonResponse({ ok: false, message: `برای ارسال دوباره کد، ${remaining} ثانیه صبر کن.` }, 429)
