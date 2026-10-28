@@ -374,7 +374,7 @@ export default function QuickWallpostCalculator({ onOpenAccount }) {
             <p className="material-estimator-note">پیش‌فرض مقاطع برای جان ۱۵٫۵ سانتی‌متر و بال ۵ سانتی‌متر است و باید متناسب با هر دیوار اصلاح شود. طول وادار افقی نمونهٔ ۱ متری است. خم، پرت ورق، سوراخ‌کاری، پیچ، رول‌بولت، EPS و سایر متعلقات محاسبه نشده‌اند. مبلغ نهایی تا زمان تکمیل تعداد و قیمت‌های دستی قابل اتکا نیست.</p>
           </section>
           <p className="quick-safety-note">این نتیجه بررسی اولیه هوش مصنوعی است، نه نقشه اجرایی تأییدشده. پیش از خرید مصالح یا اجرا، ابعاد و جانمایی باید کنترل شوند.</p>
-          <button className="primary-button no-print" type="button" onClick={() => window.print()}>چاپ پیش‌نویس فاکتور و نقشه (۲ صفحه)</button>
+          <button className="primary-button no-print" type="button" onClick={() => window.print()}>چاپ فاکتور فروش (یک صفحه)</button>
           <div className="print-document" dir="rtl">
             <section className="print-page">
               <header className="print-header">
