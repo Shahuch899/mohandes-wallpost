@@ -1292,3 +1292,77 @@ footer span:first-child {
     background: rgba(255,255,255,.96);
   }
 }
+
+
+/* Purpose-built Wallpost engineering illustration */
+.wallpost-hero-art {
+  width: min(360px, 42%);
+  min-width: 275px;
+  height: 255px;
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  padding: 8px 10px 5px;
+  border: 1px solid #525b67;
+  border-radius: 12px;
+  background:
+    linear-gradient(rgba(245,189,50,.055) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(245,189,50,.055) 1px, transparent 1px),
+    #20262e;
+  background-size: 18px 18px;
+  box-shadow: inset 0 0 0 5px rgba(255,255,255,.018), 0 14px 35px #0002;
+}
+.wallpost-art-caption {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 8px 0;
+  color: #f5bd32;
+  font-size: 10px;
+}
+.wallpost-art-caption b {
+  color: #9da8b6;
+  font-size: 8px;
+  letter-spacing: 1.4px;
+}
+.wallpost-technical-svg {
+  display: block;
+  width: 100%;
+  max-height: 202px;
+  overflow: visible;
+}
+.wallpost-art-legend {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 8px 4px;
+  color: #c4ccd6;
+  font-size: 9px;
+}
+.wallpost-art-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.wallpost-art-legend i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: #f5bd32;
+}
+.wallpost-art-legend span:nth-child(2) i { background: #aeb8c5; }
+@media (max-width: 760px) {
+  .wallpost-hero-art {
+    width: 100%;
+    min-width: 0;
+    max-width: 340px;
+    height: 235px;
+    margin: 12px auto 0;
+  }
+  .wallpost-technical-svg { max-height: 184px; }
+  .wallpost-art-legend { font-size: 8px; }
+}
