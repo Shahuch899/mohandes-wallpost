@@ -217,7 +217,23 @@ export default function QuickWallpostCalculator({ onOpenAccount }) {
         </label>
 
         <button className="primary-button quick-submit" type="submit" disabled={busy || !file}>
-          {busy ? 'در حال بررسی نقشه…' : 'بررسی نقشه و برآورد اولیه وال‌پست'}
+          {busy ? 'در حال بررسی نقشه…' : 'بررسی نقشه با هوش مصنوعی'}
+        </button>
+        <button
+          className="secondary-button quick-submit no-print"
+          type="button"
+          onClick={() => {
+            setResult({
+              drawingType: 'ثبت دستی',
+              summary: 'فاکتور دستی؛ تحلیل هوش مصنوعی اجرا نشده است.',
+              wallpostRecommendations: [],
+              uncertainties: [],
+              entities: [],
+            })
+            setMessage('فاکتور دستی باز شد. تحلیل هوش مصنوعی اجرا نشده است؛ تعداد و قیمت‌ها را خودت وارد و کنترل کن.')
+          }}
+        >
+          ساخت فاکتور دستی بدون تحلیل هوشمند
         </button>
       </form>
 
@@ -392,14 +408,14 @@ export default function QuickWallpostCalculator({ onOpenAccount }) {
               <footer className="print-page-number">صفحه ۱ از ۲</footer>
             </section>
             <section className="print-page print-plan-page">
-              <header className="print-header"><div><strong>مهندس وال‌پست</strong><span>نقشه جانمایی پیشنهادی</span></div><div className="print-invoice-title"><strong>صفحه دوم</strong><span>نقاط پیشنهادی هوش مصنوعی</span></div></header>
+              <header className="print-header"><div><strong>مهندس وال‌پست</strong><span>{result.drawingType === 'ثبت دستی' ? 'نقشه اصلی پیوست فاکتور' : 'نقشه جانمایی پیشنهادی'}</span></div><div className="print-invoice-title"><strong>صفحه دوم</strong><span>{result.drawingType === 'ثبت دستی' ? 'بدون تحلیل هوشمند' : 'نقاط پیشنهادی هوش مصنوعی'}</span></div></header>
               {previewUrl ? (
                 <div className="print-plan-image">
                   <img src={previewUrl} alt="نقشه اصلی بارگذاری‌شده" />
                   {(Array.isArray(result.wallpostRecommendations) ? result.wallpostRecommendations : []).flatMap((item, recIndex) => (Array.isArray(item.placementPoints) ? item.placementPoints : []).filter((point) => Number.isFinite(point.x) && Number.isFinite(point.y)).map((point, pointIndex) => ({ ...point, id: recIndex + '-' + pointIndex, number: pointIndex + 1 }))).map((point) => <span key={point.id} style={{left: (point.x / 10) + '%', top: (point.y / 10) + '%'}}>{point.number}</span>)}
                 </div>
               ) : <p className="print-warning">تصویر قابل چاپ از خود نقشه در دسترس نیست. فایل PDF در این نسخه به تصویر جانمایی تبدیل نمی‌شود؛ لطفاً تصویر JPG یا PNG واضح بارگذاری شود.</p>}
-              <p className="print-footnote">نشان‌ها صرفاً محل‌های پیشنهادی اولیه هستند. پیش از اجرا باید با ابعاد، بازشوها، ستون‌ها و نقشه اصلی تطبیق داده شوند.</p>
+              <p className="print-footnote">{result.drawingType === 'ثبت دستی' ? 'این صفحه تصویر نقشه پیوست است و هیچ جانمایی هوشمندی روی آن انجام نشده است. جانمایی وال‌پست باید جداگانه توسط مهندس کنترل و مشخص شود.' : 'نشان‌ها صرفاً محل‌های پیشنهادی اولیه هستند. پیش از اجرا باید با ابعاد، بازشوها، ستون‌ها و نقشه اصلی تطبیق داده شوند.'}</p>
               <footer className="print-page-number">صفحه ۲ از ۲</footer>
             </section>
           </div>
