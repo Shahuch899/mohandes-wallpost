@@ -379,7 +379,7 @@ export default function QuickWallpostCalculator({ onOpenAccount }) {
             <section className="print-page">
               <header className="print-header">
                 <div><strong>مهندس وال‌پست</strong><span>به مدیریت مهندس شاهو چکاله</span></div>
-                <div className="print-invoice-title"><strong>پیش‌نویس برآورد</strong><span>غیرنهایی — نیازمند کنترل مهندس</span></div>
+                <div className="print-invoice-title"><strong>فاکتور فروش کالا و خدمات</strong><span>مهندس وال‌پست</span></div>
               </header>
               <div className="invoice-print-meta">
                 <div><strong>شماره فاکتور:</strong> {invoiceNo || '—'} <span><strong>تاریخ:</strong> {invoiceDate ? new Date(invoiceDate + 'T12:00:00').toLocaleDateString('fa-IR') : '—'}</span></div>
@@ -397,24 +397,8 @@ export default function QuickWallpostCalculator({ onOpenAccount }) {
                 <span>ضخامت دیوار خارجی: {exteriorWallThicknessCm} سانتی‌متر</span>
                 <span>ضخامت دیوار داخلی: {interiorWallThicknessCm} سانتی‌متر</span>
               </div>
-              <h3>فهرست اولیه موارد پیشنهادی</h3>
-              <table className="print-table">
-                <thead><tr><th>ردیف</th><th>دیوار / مورد</th><th>طول خوانده‌شده</th><th>پیشنهاد هوش مصنوعی</th></tr></thead>
-                <tbody>
-                  {(Array.isArray(result.wallpostRecommendations) ? result.wallpostRecommendations : []).slice(0, 4).map((item, index) => (
-                    <tr key={index}>
-                      <td>{index + 1}</td>
-                      <td>{item.wallLabel || ('دیوار ' + (index + 1))}</td>
-                      <td>{item.lengthMeters ? item.lengthMeters + ' متر' : 'تأیید نشده'}</td>
-                      <td>{item.action || item.reason || 'نیازمند بررسی'}</td>
-                    </tr>
-                  ))}
-                  {(!Array.isArray(result.wallpostRecommendations) || result.wallpostRecommendations.length === 0) && <tr><td colSpan="4">پیشنهاد قابل فهرست‌کردن برگردانده نشده است؛ بررسی دستی لازم است.</td></tr>}
-                </tbody>
-              </table>
-              {Array.isArray(result.wallpostRecommendations) && result.wallpostRecommendations.length > 4 && <p className="print-footnote">در این فاکتور، ۴ پیشنهاد نخست نمایش داده شده است؛ فهرست کامل پیشنهادها در گزارش روی سایت موجود است.</p>}
-              <h3>برآورد وزنی و مالی قطعات</h3>
-              <p className="print-footnote">ابعاد پیش‌فرض قطعات نمونه و قابل ویرایش‌اند. طول وادار افقی نمونهٔ یک‌متری است؛ آن را با اندازهٔ واقعی نقشه جایگزین کن.</p>
+              <h3>اقلام فاکتور</h3>
+              <p className="print-footnote">مقادیر و قیمت‌ها باید پیش از تأیید نهایی کنترل شوند.</p>
               <div className="no-print material-sync-row"><button className="secondary-button" type="button" onClick={syncVerticalLengthsToHeight}>تنظیم طول وادارهای قائم برابر ارتفاع طبقه ({wallHeight} متر)</button></div>
               <table className="print-table material-table invoice-items-print">
                 <thead><tr><th>ردیف</th><th>عنوان کالا / خدمات</th><th>مقدار</th><th>واحد</th><th>قیمت واحد (تومان)</th><th>تخفیف (تومان)</th><th>جمع (تومان)</th></tr></thead>
