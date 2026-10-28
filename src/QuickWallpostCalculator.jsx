@@ -3,6 +3,44 @@ import { useEffect, useState } from 'react'
 const MAX_FILE_BYTES = 15 * 1024 * 1024
 const allowedTypes = new Set(['application/pdf', 'image/jpeg', 'image/png', 'image/webp'])
 
+function invoiceNumber(value) {
+  const normalized = String(value ?? '')
+    .replace(/[۰-۹]/g, (digit) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(digit))
+    .replace(/[٠-٩]/g, (digit) => '٠١٢٣٤٥٦٧٨٩'.indexOf(digit))
+    .replace(/[٬،,]/g, '')
+    .replace(/٫/g, '.')
+    .trim()
+  const number = Number(normalized)
+  return normalized && Number.isFinite(number) && number >= 0 ? number : 0
+}
+
+function invoiceMoney(value) {
+  return Number(value || 0).toLocaleString('fa-IR', { maximumFractionDigits: 0 })
+}
+
+function invoiceDecimal(value, digits = 2) {
+  return Number(value || 0).toLocaleString('fa-IR', { maximumFractionDigits: digits })
+}
+
+const initialMaterialItems = [
+  { id: 'column-channel', name: 'ناودانی منقطع کنار ستون', kind: 'profile', lengthCm: '30', webCm: '15.5', flangeCm: '5', thicknessMm: '2', quantity: '', unitPrice: '' },
+  { id: 'ceiling-channel', name: 'ناودانی منقطع زیر سقف', kind: 'profile', lengthCm: '20', webCm: '15.5', flangeCm: '5', thicknessMm: '2', quantity: '', unitPrice: '' },
+  { id: 'middle-post', name: 'وادار میانی', kind: 'profile', lengthCm: '300', webCm: '15.5', flangeCm: '5', thicknessMm: '2', quantity: '', unitPrice: '' },
+  { id: 'end-post', name: 'وادار انتهایی', kind: 'profile', lengthCm: '300', webCm: '15.5', flangeCm: '5', thicknessMm: '2', quantity: '', unitPrice: '' },
+  { id: 'horizontal-post', name: 'وادار افقی (طول نمونه)', kind: 'profile', lengthCm: '100', webCm: '15.5', flangeCm: '5', thicknessMm: '2', quantity: '', unitPrice: '' },
+  { id: 'base-plate', name: 'صفحه اتصال ۱۰×۲۰ سانتی‌متر', kind: 'plate', lengthCm: '20', webCm: '10', flangeCm: '0', thicknessMm: '4', quantity: '', unitPrice: '' },
+]
+
+function itemWeightKg(item) {
+  const lengthM = invoiceNumber(item.lengthCm) / 100
+  const widthCm = item.kind === 'plate'
+    ? invoiceNumber(item.webCm)
+    : invoiceNumber(item.webCm) + 2 * invoiceNumber(item.flangeCm)
+  const widthM = widthCm / 100
+  const thicknessM = invoiceNumber(item.thicknessMm) / 1000
+  return lengthM * widthM * thicknessM * 7850
+}
+
 function fileToBase64(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader()
@@ -28,6 +66,32 @@ export default function QuickWallpostCalculator({ onOpenAccount }) {
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [result, setResult] = useState(null)
+  const [materialItems, setMaterialItems] = useState(initialMaterialItems)
+
+  const materialTotals = materialItems.reduce((sum, item) => {
+    const unitWeight = itemWeightKg(item)
+    const quantity = invoiceNumber(item.quantity)
+    const unitPrice = invoiceNumber(item.unitPrice)
+    return {
+      weight: sum.weight + unitWeight * quantity,
+      amount: sum.amount + unitPrice * quantity,
+    }
+  }, { weight: 0, amount: 0 })
+
+  function updateMaterialItem(id, field, value) {
+    setMaterialItems((current) => current.map((item) =>
+      item.id === id ? { ...item, [field]: value } : item
+    ))
+  }
+
+  function syncVerticalLengthsToHeight() {
+    const lengthCm = String(Math.round(invoiceNumber(wallHeight) * 100))
+    setMaterialItems((current) => current.map((item) =>
+      item.id === 'middle-post' || item.id === 'end-post'
+        ? { ...item, lengthCm }
+        : item
+    ))
+  }
 
   function chooseFile(event) {
     const selected = event.target.files?.[0] || null
@@ -65,6 +129,11 @@ export default function QuickWallpostCalculator({ onOpenAccount }) {
       setMessage('ضخامت دیوارهای داخلی و خارجی را بین ۵ تا ۵۰ سانتی‌متر وارد کن.')
       return
     }
+    setMaterialItems((current) => current.map((item) =>
+      item.id === 'middle-post' || item.id === 'end-post'
+        ? { ...item, lengthCm: String(Math.round(height * 100)) }
+        : item
+    ))
     setBusy(true)
     setMessage('نقشه در حال بررسی است؛ ممکن است کمی زمان ببرد…')
     setResult(null)
@@ -210,6 +279,50 @@ export default function QuickWallpostCalculator({ onOpenAccount }) {
               <ul>{result.uncertainties.map((item, index) => <li key={index}>{item}</li>)}</ul>
             </>
           )}
+          <section className="quick-material-estimator" aria-label="برآورد وزن و قیمت قطعات">
+            <div className="material-estimator-heading">
+              <div>
+                <h4>برآورد وزن و فاکتور مصالح</h4>
+                <p>ابعاد، تعداد و قیمت واحد را پس از کنترل نقشه وارد کن؛ وزن‌ها نظری‌اند.</p>
+              </div>
+              <button className="secondary-button" type="button" onClick={syncVerticalLengthsToHeight}>همسان‌سازی طول وادارهای قائم با ارتفاع {wallHeight} متر</button>
+            </div>
+            <div className="material-table-scroll">
+              <table className="material-screen-table">
+                <thead><tr><th>شرح قطعه</th><th>طول / جان / بال (cm) و ضخامت (mm)</th><th>تعداد</th><th>وزن واحد</th><th>وزن کل</th><th>قیمت واحد (تومان)</th><th>مبلغ کل (تومان)</th></tr></thead>
+                <tbody>
+                  {materialItems.map((item) => {
+                    const unitWeight = itemWeightKg(item)
+                    const quantity = invoiceNumber(item.quantity)
+                    const unitPrice = invoiceNumber(item.unitPrice)
+                    return (
+                      <tr key={item.id}>
+                        <td><strong>{item.name}</strong><small>{item.kind === 'plate' ? 'صفحه تخت؛ وزن بر اساس طول × عرض × ضخامت' : 'مقطع نمونه؛ ورق ۲ میلی‌متر پیش‌فرض'}</small></td>
+                        <td>
+                          <div className="material-dimensions">
+                            <label>طول<input aria-label={item.name + ' طول سانتی‌متر'} inputMode="decimal" value={item.lengthCm} onChange={(event) => updateMaterialItem(item.id, 'lengthCm', event.target.value)} /></label>
+                            <label>جان/عرض<input aria-label={item.name + ' جان یا عرض سانتی‌متر'} inputMode="decimal" value={item.webCm} onChange={(event) => updateMaterialItem(item.id, 'webCm', event.target.value)} /></label>
+                            <label>بال<input aria-label={item.name + ' بال سانتی‌متر'} inputMode="decimal" value={item.kind === 'plate' ? '—' : item.flangeCm} disabled={item.kind === 'plate'} onChange={(event) => updateMaterialItem(item.id, 'flangeCm', event.target.value)} /></label>
+                            <label>ضخامت<input aria-label={item.name + ' ضخامت میلی‌متر'} inputMode="decimal" value={item.thicknessMm} onChange={(event) => updateMaterialItem(item.id, 'thicknessMm', event.target.value)} /></label>
+                          </div>
+                        </td>
+                        <td><input className="material-number-input" aria-label={'تعداد ' + item.name} inputMode="decimal" value={item.quantity} onChange={(event) => updateMaterialItem(item.id, 'quantity', event.target.value)} placeholder="تعداد" /></td>
+                        <td>{invoiceDecimal(unitWeight, 3)} kg</td>
+                        <td>{invoiceDecimal(unitWeight * quantity, 2)} kg</td>
+                        <td><input className="material-price-input" aria-label={'قیمت واحد ' + item.name} inputMode="numeric" value={item.unitPrice} onChange={(event) => updateMaterialItem(item.id, 'unitPrice', event.target.value)} placeholder="وارد کن" /></td>
+                        <td>{invoiceMoney(unitPrice * quantity)}</td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <div className="material-estimator-totals">
+              <span>وزن کل نظری: <strong>{invoiceDecimal(materialTotals.weight, 2)} کیلوگرم</strong></span>
+              <span>جمع اقلام قیمت‌گذاری‌شده: <strong>{invoiceMoney(materialTotals.amount)} تومان</strong></span>
+            </div>
+            <p className="material-estimator-note">پیش‌فرض مقاطع برای جان ۱۵٫۵ سانتی‌متر و بال ۵ سانتی‌متر است و باید متناسب با هر دیوار اصلاح شود. طول وادار افقی نمونهٔ ۱ متری است. خم، پرت ورق، سوراخ‌کاری، پیچ، رول‌بولت، EPS و سایر متعلقات محاسبه نشده‌اند. مبلغ نهایی تا زمان تکمیل تعداد و قیمت‌های دستی قابل اتکا نیست.</p>
+          </section>
           <p className="quick-safety-note">این نتیجه بررسی اولیه هوش مصنوعی است، نه نقشه اجرایی تأییدشده. پیش از خرید مصالح یا اجرا، ابعاد و جانمایی باید کنترل شوند.</p>
           <button className="primary-button no-print" type="button" onClick={() => window.print()}>چاپ پیش‌نویس فاکتور و نقشه (۲ صفحه)</button>
           <div className="print-document" dir="rtl">
@@ -218,7 +331,7 @@ export default function QuickWallpostCalculator({ onOpenAccount }) {
                 <div><strong>مهندس وال‌پست</strong><span>به مدیریت مهندس شاهو چکاله</span></div>
                 <div className="print-invoice-title"><strong>پیش‌نویس برآورد</strong><span>غیرنهایی — نیازمند کنترل مهندس</span></div>
               </header>
-              <div className="print-warning">این برگه فاکتور فروش نهایی نیست. مقدار مصالح و قیمت‌ها هنوز از فهرست قیمت تأییدشده محاسبه نشده‌اند؛ مبلغ قابل پرداخت صادر نمی‌شود.</div>
+              <div className="print-warning">این برگه پیش‌نویس است، نه فاکتور نهایی. تعداد و قیمت واحد را فقط پس از کنترل مهندس و تأیید قیمت وارد کن؛ هوش مصنوعی این مقادیر را قطعی محاسبه نکرده است.</div>
               <h3>مشخصات بررسی</h3>
               <div className="print-meta">
                 <span>تاریخ چاپ: {new Date().toLocaleDateString('fa-IR')}</span>
@@ -229,16 +342,53 @@ export default function QuickWallpostCalculator({ onOpenAccount }) {
               </div>
               <h3>فهرست اولیه موارد پیشنهادی</h3>
               <table className="print-table">
-                <thead><tr><th>ردیف</th><th>دیوار / مورد</th><th>طول خوانده‌شده</th><th>پیشنهاد هوش مصنوعی</th><th>تعداد قطعی</th><th>قیمت</th></tr></thead>
+                <thead><tr><th>ردیف</th><th>دیوار / مورد</th><th>طول خوانده‌شده</th><th>پیشنهاد هوش مصنوعی</th></tr></thead>
                 <tbody>
-                  {(Array.isArray(result.wallpostRecommendations) ? result.wallpostRecommendations : []).map((item, index) => (
-                    <tr key={index}><td>{index + 1}</td><td>{item.wallLabel || ('دیوار ' + (index + 1))}</td><td>{item.lengthMeters ? item.lengthMeters + ' متر' : 'تأیید نشده'}</td><td>{item.action || item.reason || 'نیازمند بررسی'}</td><td>محاسبه نشده</td><td>ثبت نشده</td></tr>
+                  {(Array.isArray(result.wallpostRecommendations) ? result.wallpostRecommendations : []).slice(0, 4).map((item, index) => (
+                    <tr key={index}>
+                      <td>{index + 1}</td>
+                      <td>{item.wallLabel || ('دیوار ' + (index + 1))}</td>
+                      <td>{item.lengthMeters ? item.lengthMeters + ' متر' : 'تأیید نشده'}</td>
+                      <td>{item.action || item.reason || 'نیازمند بررسی'}</td>
+                    </tr>
                   ))}
-                  {(!Array.isArray(result.wallpostRecommendations) || result.wallpostRecommendations.length === 0) && <tr><td colSpan="6">پیشنهاد قابل فهرست‌کردن برگردانده نشده است؛ بررسی دستی لازم است.</td></tr>}
+                  {(!Array.isArray(result.wallpostRecommendations) || result.wallpostRecommendations.length === 0) && <tr><td colSpan="4">پیشنهاد قابل فهرست‌کردن برگردانده نشده است؛ بررسی دستی لازم است.</td></tr>}
                 </tbody>
               </table>
-              <div className="print-totals"><span>جمع مصالح: محاسبه نشده</span><span>جمع کل: صادر نشده</span></div>
-              <p className="print-footnote">این پیش‌نویس برای بررسی اولیه است و جایگزین نقشه اجرایی یا تأیید مهندس محاسب نیست.</p>
+              {Array.isArray(result.wallpostRecommendations) && result.wallpostRecommendations.length > 4 && <p className="print-footnote">در این فاکتور، ۴ پیشنهاد نخست نمایش داده شده است؛ فهرست کامل پیشنهادها در گزارش روی سایت موجود است.</p>}
+              <h3>برآورد وزنی و مالی قطعات</h3>
+              <p className="print-footnote">ابعاد پیش‌فرض قطعات نمونه و قابل ویرایش‌اند. طول وادار افقی نمونهٔ یک‌متری است؛ آن را با اندازهٔ واقعی نقشه جایگزین کن.</p>
+              <div className="no-print material-sync-row"><button className="secondary-button" type="button" onClick={syncVerticalLengthsToHeight}>تنظیم طول وادارهای قائم برابر ارتفاع طبقه ({wallHeight} متر)</button></div>
+              <table className="print-table material-table">
+                <thead><tr><th>شرح قطعه</th><th>ابعاد (سانتی‌متر) / ضخامت</th><th>تعداد</th><th>وزن واحد (کیلوگرم)</th><th>وزن کل (کیلوگرم)</th><th>قیمت واحد (تومان)</th><th>مبلغ کل (تومان)</th></tr></thead>
+                <tbody>
+                  {materialItems.map((item) => {
+                    const unitWeight = itemWeightKg(item)
+                    const quantity = invoiceNumber(item.quantity)
+                    const unitPrice = invoiceNumber(item.unitPrice)
+                    return (
+                      <tr key={item.id}>
+                        <td><strong>{item.name}</strong><small>{item.kind === 'plate' ? 'ضخامت پایه: ۴ میلی‌متر' : 'پروفیل خم‌شده؛ ورق ۲ میلی‌متر'}</small></td>
+                        <td>
+                          <div className="material-dimensions">
+                            <label>طول<input aria-label={item.name + ' طول سانتی‌متر'} inputMode="decimal" value={item.lengthCm} onChange={(event) => updateMaterialItem(item.id, 'lengthCm', event.target.value)} /></label>
+                            <label>جان/عرض<input aria-label={item.name + ' جان یا عرض سانتی‌متر'} inputMode="decimal" value={item.webCm} onChange={(event) => updateMaterialItem(item.id, 'webCm', event.target.value)} /></label>
+                            <label>بال<input aria-label={item.name + ' بال سانتی‌متر'} inputMode="decimal" value={item.kind === 'plate' ? '—' : item.flangeCm} disabled={item.kind === 'plate'} onChange={(event) => updateMaterialItem(item.id, 'flangeCm', event.target.value)} /></label>
+                            <label>ضخامت<input aria-label={item.name + ' ضخامت میلی‌متر'} inputMode="decimal" value={item.thicknessMm} onChange={(event) => updateMaterialItem(item.id, 'thicknessMm', event.target.value)} /></label>
+                          </div>
+                        </td>
+                        <td><input className="material-number-input" aria-label={'تعداد ' + item.name} inputMode="decimal" value={item.quantity} onChange={(event) => updateMaterialItem(item.id, 'quantity', event.target.value)} placeholder="تعداد" /></td>
+                        <td>{invoiceDecimal(unitWeight, 3)}</td>
+                        <td>{invoiceDecimal(unitWeight * quantity, 2)}</td>
+                        <td><input className="material-price-input" aria-label={'قیمت واحد ' + item.name} inputMode="numeric" value={item.unitPrice} onChange={(event) => updateMaterialItem(item.id, 'unitPrice', event.target.value)} placeholder="قیمت دستی" /></td>
+                        <td>{invoiceMoney(unitPrice * quantity)}</td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+              <div className="print-totals"><span>وزن کل نظری قطعات: {invoiceDecimal(materialTotals.weight, 2)} کیلوگرم</span><span>جمع مبالغ واردشده: {invoiceMoney(materialTotals.amount)} تومان</span></div>
+              <p className="print-footnote">وزن نظری بر پایهٔ چگالی فولاد ۷٬۸۵۰ کیلوگرم بر مترمکعب محاسبه می‌شود. خم، پرت ورق، سوراخ‌کاری، پیچ، رول‌بولت، EPS و سایر متعلقات در این جمع نیستند. تعداد و قیمت را فقط پس از کنترل نقشه و تأیید فروشنده وارد کن.</p>
               <footer className="print-page-number">صفحه ۱ از ۲</footer>
             </section>
             <section className="print-page print-plan-page">
