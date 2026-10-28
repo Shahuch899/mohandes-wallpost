@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { collectPlacementPoints } from './placementPoints.js'
 
 const MAX_FILE_BYTES = 15 * 1024 * 1024
 const allowedTypes = new Set(['application/pdf', 'image/jpeg', 'image/png', 'image/webp'])
@@ -55,6 +56,7 @@ function fileToBase64(file) {
 }
 
 export default function QuickWallpostCalculator({ onOpenAccount }) {
+  const validPlacementPoints = collectPlacementPoints(result?.wallpostRecommendations)
   const [file, setFile] = useState(null)
   const [previewUrl, setPreviewUrl] = useState('')
   useEffect(() => () => { if (previewUrl) URL.revokeObjectURL(previewUrl) }, [previewUrl])
@@ -396,7 +398,7 @@ export default function QuickWallpostCalculator({ onOpenAccount }) {
               {previewUrl ? (
                 <div className="print-plan-image">
                   <img src={previewUrl} alt="نقشه اصلی بارگذاری‌شده" />
-                  {(Array.isArray(result.wallpostRecommendations) ? result.wallpostRecommendations : []).flatMap((item, recIndex) => (Array.isArray(item.placementPoints) ? item.placementPoints : []).filter((point) => Number.isFinite(point.x) && Number.isFinite(point.y)).map((point, pointIndex) => ({ ...point, id: recIndex + '-' + pointIndex, number: pointIndex + 1 }))).map((point) => <span key={point.id} style={{left: (point.x / 10) + '%', top: (point.y / 10) + '%'}}>{point.number}</span>)}
+                  {validPlacementPoints.map((point) => <span key={point.id} title={point.label || point.kind || 'محل پیشنهادی'} style={{left: (point.x / 10) + '%', top: (point.y / 10) + '%'}}>{point.number}</span>)}
                 </div>
               ) : <p className="print-warning">تصویر قابل چاپ از خود نقشه در دسترس نیست. فایل PDF در این نسخه به تصویر جانمایی تبدیل نمی‌شود؛ لطفاً تصویر JPG یا PNG واضح بارگذاری شود.</p>}
               <p className="print-footnote">نشان‌ها صرفاً محل‌های پیشنهادی اولیه هستند. پیش از اجرا باید با ابعاد، بازشوها، ستون‌ها و نقشه اصلی تطبیق داده شوند.</p>
