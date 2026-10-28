@@ -933,11 +933,48 @@ async function openSavedFile(file) {
                   + ایجاد پروژه جدید
                 </button>
               </div>
-              <div className="blueprint" aria-hidden="true">
-                <div className="blueprint-frame">
-                  <div className="blueprint-building"><div /><div /><div /><div /></div>
-                  <span>W</span>
-                </div>
+              <div className="blueprint wallpost-hero-art" aria-label="نمای شماتیک دیوار وادار شده با پروفیل‌های وال‌پست">
+                <div className="wallpost-art-caption"><span>جزئیات اجرایی</span><b>WALLPOST SYSTEM</b></div>
+                <svg className="wallpost-technical-svg" viewBox="0 0 340 250" role="img" aria-labelledby="wallpost-svg-title">
+                  <title id="wallpost-svg-title">دیوار با وادارهای قائم و اتصال لغزشی بالا</title>
+                  <defs>
+                    <pattern id="wallpost-bricks" width="34" height="22" patternUnits="userSpaceOnUse">
+                      <path d="M0 0H34 M0 22H34 M17 0V11 M0 11H34 M0 11V22 M34 11V22" fill="none" stroke="#aab4c0" strokeOpacity=".38" strokeWidth="1"/>
+                    </pattern>
+                    <linearGradient id="wallpost-steel" x1="0" x2="1">
+                      <stop offset="0" stopColor="#f5bd32"/>
+                      <stop offset=".5" stopColor="#ffe08a"/>
+                      <stop offset="1" stopColor="#d49b13"/>
+                    </linearGradient>
+                  </defs>
+                  <g stroke="#8f9baa" strokeWidth="1" strokeDasharray="4 5" opacity=".8">
+                    <path d="M26 36H314 M26 206H314 M44 22V224 M296 22V224"/>
+                  </g>
+                  <rect x="58" y="48" width="224" height="151" rx="2" fill="#dfe4e9" fillOpacity=".09" stroke="#c4ccd6" strokeWidth="1.5"/>
+                  <rect x="66" y="55" width="208" height="136" fill="url(#wallpost-bricks)" stroke="#aeb8c5" strokeOpacity=".6"/>
+                  <rect x="61" y="43" width="218" height="8" rx="1" fill="url(#wallpost-steel)"/>
+                  <rect x="61" y="195" width="218" height="8" rx="1" fill="url(#wallpost-steel)"/>
+                  <rect x="59" y="49" width="10" height="146" fill="url(#wallpost-steel)"/>
+                  <rect x="271" y="49" width="10" height="146" fill="url(#wallpost-steel)"/>
+                  <rect x="164" y="52" width="12" height="141" fill="url(#wallpost-steel)" stroke="#f8d879" strokeWidth="1"/>
+                  <path d="M159 51V39H181V51 M159 195V208H181V195" fill="none" stroke="#f5bd32" strokeWidth="3" strokeLinejoin="round"/>
+                  <path d="M170 27V15 M170 15l-5 6 M170 15l5 6" fill="none" stroke="#f5bd32" strokeWidth="1.5"/>
+                  <g fill="#f5bd32" fontSize="10" fontWeight="700">
+                    <text x="184" y="20">اتصال لغزشی</text>
+                    <text x="183" y="231">وادار میانی</text>
+                  </g>
+                  <path d="M177 222L177 199" stroke="#f5bd32" strokeWidth="1.2" strokeDasharray="3 3"/>
+                  <g fill="#c8d0da" fontSize="9">
+                    <text x="32" y="117" transform="rotate(-90 32 117)">پروفیل کناری</text>
+                    <text x="304" y="117" transform="rotate(90 304 117)">پروفیل کناری</text>
+                    <text x="170" y="241" textAnchor="middle">دیوار + وادارهای قائم + اتصالات</text>
+                  </g>
+                  <g fill="#f5bd32">
+                    <circle cx="64" cy="48" r="3"/><circle cx="276" cy="48" r="3"/>
+                    <circle cx="170" cy="47" r="3"/><circle cx="170" cy="199" r="3"/>
+                  </g>
+                </svg>
+                <div className="wallpost-art-legend"><span><i /> وادار فولادی</span><span><i /> دیوار بلوکی</span><span>شماتیک فنی</span></div>
               </div>
             </section>
 
