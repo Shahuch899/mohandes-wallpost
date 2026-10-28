@@ -416,28 +416,20 @@ export default function QuickWallpostCalculator({ onOpenAccount }) {
               <h3>برآورد وزنی و مالی قطعات</h3>
               <p className="print-footnote">ابعاد پیش‌فرض قطعات نمونه و قابل ویرایش‌اند. طول وادار افقی نمونهٔ یک‌متری است؛ آن را با اندازهٔ واقعی نقشه جایگزین کن.</p>
               <div className="no-print material-sync-row"><button className="secondary-button" type="button" onClick={syncVerticalLengthsToHeight}>تنظیم طول وادارهای قائم برابر ارتفاع طبقه ({wallHeight} متر)</button></div>
-              <table className="print-table material-table">
-                <thead><tr><th>شرح قطعه</th><th>ابعاد (سانتی‌متر) / ضخامت</th><th>تعداد</th><th>وزن واحد (کیلوگرم)</th><th>وزن کل (کیلوگرم)</th><th>قیمت واحد (تومان)</th><th>مبلغ کل (تومان)</th></tr></thead>
+              <table className="print-table material-table invoice-items-print">
+                <thead><tr><th>ردیف</th><th>عنوان کالا / خدمات</th><th>مقدار</th><th>واحد</th><th>قیمت واحد (تومان)</th><th>تخفیف (تومان)</th><th>جمع (تومان)</th></tr></thead>
                 <tbody>
-                  {materialItems.map((item) => {
-                    const unitWeight = itemWeightKg(item)
+                  {materialItems.map((item, index) => {
                     const quantity = invoiceNumber(item.quantity)
                     const unitPrice = invoiceNumber(item.unitPrice)
                     return (
                       <tr key={item.id}>
-                        <td><strong>{item.name}</strong><small>{item.kind === 'plate' ? 'ضخامت پایه: ۴ میلی‌متر' : 'پروفیل خم‌شده؛ ورق ۲ میلی‌متر'}</small></td>
-                        <td>
-                          <div className="material-dimensions">
-                            <label>طول<input aria-label={item.name + ' طول سانتی‌متر'} inputMode="decimal" value={item.lengthCm} onChange={(event) => updateMaterialItem(item.id, 'lengthCm', event.target.value)} /></label>
-                            <label>جان/عرض<input aria-label={item.name + ' جان یا عرض سانتی‌متر'} inputMode="decimal" value={item.webCm} onChange={(event) => updateMaterialItem(item.id, 'webCm', event.target.value)} /></label>
-                            <label>بال<input aria-label={item.name + ' بال سانتی‌متر'} inputMode="decimal" value={item.kind === 'plate' ? '—' : item.flangeCm} disabled={item.kind === 'plate'} onChange={(event) => updateMaterialItem(item.id, 'flangeCm', event.target.value)} /></label>
-                            <label>ضخامت<input aria-label={item.name + ' ضخامت میلی‌متر'} inputMode="decimal" value={item.thicknessMm} onChange={(event) => updateMaterialItem(item.id, 'thicknessMm', event.target.value)} /></label>
-                          </div>
-                        </td>
-                        <td><input className="material-number-input" aria-label={'تعداد ' + item.name} inputMode="decimal" value={item.quantity} onChange={(event) => updateMaterialItem(item.id, 'quantity', event.target.value)} placeholder="تعداد" /></td>
-                        <td>{invoiceDecimal(unitWeight, 3)}</td>
-                        <td>{invoiceDecimal(unitWeight * quantity, 2)}</td>
-                        <td><input className="material-price-input" aria-label={'قیمت واحد ' + item.name} inputMode="numeric" value={item.unitPrice} onChange={(event) => updateMaterialItem(item.id, 'unitPrice', event.target.value)} placeholder="قیمت دستی" /></td>
+                        <td>{index + 1}</td>
+                        <td><strong>{item.name}</strong><small>{item.kind === 'plate' ? 'صفحه تخت' : 'پروفیل خم‌شده'}؛ ابعاد {item.lengthCm}×{item.webCm}{item.kind === 'plate' ? '' : '×' + item.flangeCm} سانتی‌متر؛ ضخامت {item.thicknessMm} میلی‌متر</small></td>
+                        <td>{invoiceDecimal(quantity, 2)}</td>
+                        <td>عدد</td>
+                        <td>{invoiceMoney(unitPrice)}</td>
+                        <td>۰</td>
                         <td>{invoiceMoney(unitPrice * quantity)}</td>
                       </tr>
                     )
