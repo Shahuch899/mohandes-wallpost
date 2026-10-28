@@ -44,12 +44,12 @@ export async function onRequestPost({ request, env }) {
       return jsonResponse({ ok: false, message: 'تعداد درخواست‌های رایگان از این اتصال زیاد شده است؛ کمی بعد دوباره تلاش کن.' }, 429)
     }
   }
-  // BeatAPI is the configured OpenAI-compatible provider for this project.
-  // Accept the preferred BEATAPI_API_KEY name and the older OPENAI_API_KEY
-  // name so existing Cloudflare secrets do not have to be replaced immediately.
-  const apiKey = env.BEATAPI_API_KEY || env.OPENAI_API_KEY
+  // Route each secret to its matching provider. An official OpenAI key must
+  // never be sent to BeatAPI, and a BeatAPI key must never be sent to OpenAI.
+  const provider = env.BEATAPI_API_KEY ? 'beatapi' : env.OPENAI_API_KEY ? 'openai' : ''
+  const apiKey = provider === 'beatapi' ? env.BEATAPI_API_KEY : env.OPENAI_API_KEY
   if (!apiKey) {
-    return jsonResponse({ ok: false, message: 'کلید BEATAPI_API_KEY در محیط Cloudflare تنظیم نشده است. برای سازگاری، نام قدیمی OPENAI_API_KEY نیز پذیرفته می‌شود.' }, 503)
+    return jsonResponse({ ok: false, message: 'کلید هوش مصنوعی تنظیم نشده است. در Cloudflare یک Secret با نام OPENAI_API_KEY یا BEATAPI_API_KEY تعریف کن.' }, 503)
   }
 
   let fileName = ''
@@ -135,6 +135,10 @@ export async function onRequestPost({ request, env }) {
     return jsonResponse({ ok: false, message: 'فایل ارسالی معتبر نیست؛ PDF، JPG، PNG یا WebP تا ۱۵ مگابایت پشتیبانی می‌شود.' }, 400)
   }
 
+  if (!Number.isFinite(Number(wallHeight)) || Number(wallHeight) < 1.5 || Number(wallHeight) > 10) {
+    return jsonResponse({ ok: false, message: 'ارتفاع طبقه باید بین ۱٫۵ تا ۱۰ متر باشد.' }, 400)
+  }
+
   if (!Number.isFinite(Number(exteriorWallThicknessCm)) || Number(exteriorWallThicknessCm) < 5 || Number(exteriorWallThicknessCm) > 50 || !Number.isFinite(Number(interiorWallThicknessCm)) || Number(interiorWallThicknessCm) < 5 || Number(interiorWallThicknessCm) > 50) {
     return jsonResponse({ ok: false, message: 'ضخامت دیوارهای داخلی و خارجی باید بین ۵ تا ۵۰ سانتی‌متر باشد.' }, 400)
   }
@@ -154,6 +158,12 @@ export async function onRequestPost({ request, env }) {
 6) برای هر قطعه دیوار یک وضعیت اطمینان تعیین کن و آن را صریحاً در notes بنویس: «خوانا مستقیم»، «محاسبه‌شده از زنجیره اندازه خوانا»، «تطبیق محتمل»، یا «نامشخص». طول قطعی را فقط وقتی در lengthMeters قرار بده که اندازه مستقیم خوانا باشد یا محاسبه از زنجیره‌ای از اندازه‌های خوانا و آشکارا مرتبط انجام شده باشد. در حالت محاسبه‌شده، مبنای محاسبه را در notes بنویس. در حالت تطبیق محتمل، مقدار را فقط به‌عنوان تخمینی و نیازمند تأیید در notes بیاور و فیلد طول قطعی را خالی بگذار؛ در حالت نامشخص طول را خالی بگذار.
 7) با توجه به قاعده اولیه کاربر، فقط وقتی طول آزادِ خوانا و تأییدپذیر یک بخش دیوار بیش از ۴٫۵ متر است پیشنهاد «بررسی وادار میانی» بده. اگر طول کلی یا ارتباط خط اندازه با دیوار مبهم است، فقط «نیازمند اندازه‌گذاری» بنویس. برای دیوارهای مجاور ستون، انتهای آزاد و اطراف بازشوها پیشنهاد بررسی اتصال/وادار را مطرح کن، نه حکم قطعی. عضو افقی را فقط با ارتفاع خالص واقعی دیوار بیش از ۳٫۵ متر پیشنهاد بررسی کن؛ ارتفاع طبقه به تنهایی کافی نیست.
 8) تناقض‌ها و داده‌های ناخوانا را صریحاً در uncertainties بیاور. اگر فایل PDF دارای متن/ابعاد قابل استخراج است از آن‌ها استفاده کن، اما متن استخراج‌شده را با موقعیت گرافیکی روی نقشه تطبیق بده. از حدس زدن، ساختن ابعاد، یا تأیید ایمنی/اجرایی خودداری کن.
+بازبینی اجباری پیش از تولید JSON:
+الف) برای هر قطعه دیوار، ابتدا در ذهن خود یک رکورد اندازه‌گذاری بساز: «شناسه قطعه؛ نقطه شروع؛ نقطه پایان؛ عدد اندازه؛ نوع اندازه (طول آزاد/محور تا محور/طول کلی/بازشو/نامشخص)؛ واحد؛ منبع بصری؛ نتیجه تطبیق». اگر یکی از دو انتها یا نوع اندازه نامشخص است، طول قطعی را خالی بگذار.
+ب) برای اندازه‌های زنجیره‌ای، فقط وقتی جمع/تفریق کن که همه اعداد از یک زنجیره مشخص باشند و با همان قطعه دیوار تطبیق داشته باشند. در notes دقیقاً بنویس کدام اندازه‌ها و چه عملیاتی استفاده شده‌اند. هرگز عدد را صرفاً به دلیل نزدیک بودن به دیوار به آن نسبت نده.
+ج) اگر نقشه فقط فاصله محور تا محور را نشان می‌دهد و ابعاد ستون‌ها/بازشوها/فاصله‌های خالی برای محاسبه طول آزاد کافی نیستند، خروجی باید «نیازمند اندازه‌گذاری» باشد؛ فاصله محورها را به متر طول دیوار تبدیل نکن.
+د) برای جلوگیری از فهرست ساختگی، قطعه‌های دیوار را تنها وقتی جداگانه ثبت کن که دو مرز آن‌ها روی تصویر قابل شناسایی باشند. اگر مرزها واضح نیستند، یک مورد با شناسه «نامشخص» و شرح علت در uncertainties بهتر از چند قطعه حدسی است.
+هـ) کنترل سازگاری نهایی: اگر طول یک قطعه در entities و wallpostRecommendations با هم فرق دارد، یا یک اندازه هم‌زمان به‌عنوان طول کلی و طول آزاد استفاده شده، آن طول را قطعی گزارش نکن و تناقض را در uncertainties ذکر کن.
 پاسخ فقط JSON معتبر با این ساختار باشد:
 {"drawingType":"نوع نقشه","summary":"خلاصه کوتاه فارسی","scaleOrUnits":"مقیاس و واحد فقط در صورت خوانایی؛ وگرنه نامشخص","wallThicknessAssessment":{"exteriorSelectedCm":${Number(exteriorWallThicknessCm)},"interiorSelectedCm":${Number(interiorWallThicknessCm)},"exteriorDetectedCm":"فقط اگر نقشه آن را مستقیم و قابل‌اتکا نشان می‌دهد، وگرنه خالی","interiorDetectedCm":"فقط اگر نقشه آن را مستقیم و قابل‌اتکا نشان می‌دهد، وگرنه خالی","notes":"توضیح درباره کیفیت تصویر و اینکه ضخامت‌ها خوانده شده‌اند یا فرض برآورد هستند"},"entities":[{"type":"دیوار|ستون|بازشو (در یا پنجره)|اندازه یا خط اندازه|محور|فضای داخلی|سایر","label":"شناسه یکتا یا توضیح کوتاه","dimensions":"اندازه مستقیماً خوانده‌شده یا خالی","notes":"موقعیت، مبنای اندازه، ارتباط با خط اندازه و سطح اطمینان"}],"wallpostRecommendations":[{"wallLabel":"شناسه یکتا و موقعیت دیوار","lengthMeters":"فقط طول آزاد مستقیم و قابل‌تأیید؛ وگرنه خالی","action":"پیشنهاد اولیه یا نیازمند اندازه‌گذاری","reason":"دلیل و محدودیت اطمینان","placementPoints":[{"label":"شناسه محل پیشنهادی","kind":"انتهای دیوار|کنار بازشو|وادار میانی|سایر","x":0,"y":0,"confidence":"بالا|متوسط|پایین","basis":"نشانه گرافیکی قابل مشاهده برای تعیین نقطه"}]}],"uncertainties":["موارد مبهم یا نیازمند بازبینی"]}
 مختصات جانمایی: فقط برای پیشنهادهایی placementPoints بده که محل فیزیکی‌شان در تصویر قابل مکان‌یابی است. x و y مختصات نرمال‌شده از 0 تا 1000 هستند؛ (0,0) گوشه بالا-چپ صفحه/تصویر کامل و (1000,1000) گوشه پایین-راست است. نقطه باید دقیقاً روی محل پیشنهادی روی نقشه قرار بگیرد، نه مختصات پیکسلی و نه مختصات برآوردشده از متن نامرتبط. هر نقطه label یکتا، kind، confidence و basis داشته باشد. اگر فایل چندصفحه‌ای است یا محل را نمی‌توان روی صفحه/تصویر ارائه‌شده به‌طور قابل اتکا مکان‌یابی کرد، placementPoints را خالی بگذار و دلیل را در uncertainties بنویس. مختصات تقریبی را با confidence پایین علامت بزن و هرگز آن را مختصات اجرایی قطعی جلوه نده. حداکثر 80 عنصر و 30 پیشنهاد برگردان. اولویت با قطعه‌های واقعی دیوار و محل دو انتهای آن‌هاست، نه فهرست‌کردن چند دیوار کلی و مبهم. اگر یک دیوار چند بخش دارد، برای هر بخش شناسه یکتا بساز و در label شناسه و موقعیت را درج کن. اگر از روی تصویر نمی‌توان قطعه‌ها را مطمئن جدا کرد، این محدودیت را در uncertainties بگو و طول نساز. هرگز برای پر کردن فهرست، تعداد دیوار یا طولی را حدس نزن. `
@@ -173,52 +183,42 @@ export async function onRequestPost({ request, env }) {
     })
   }
 
-  // Try the free model first, then only the explicitly supported fallback IDs.
-  // Paid fallback models can incur charges if the free model is unavailable.
-  const modelsToTry = [
-    'gpt-6.1-sol-free',
-    'gpt-5.6-sol',
-    'gpt-6.1-sol',
-    'gpt-6-luna',
-  ]
+  // Use one known model per provider. Never send an OpenAI secret to BeatAPI
+  // or automatically fall back to a potentially billable alternative model.
+  const endpoint = provider === 'beatapi'
+    ? 'https://direct.beatapi.io/v1/responses'
+    : 'https://api.openai.com/v1/responses'
+  const selectedModel = provider === 'beatapi' ? 'gpt-6.1-sol-free' : 'gpt-4.1-mini'
   let upstream
-  let selectedModel = ''
   let lastStatus = 0
-  for (const model of modelsToTry) {
-    try {
-      const response = await fetch('https://direct.beatapi.io/v1/responses', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${apiKey}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          model,
-          input: [{ role: 'user', content }],
-          max_output_tokens: 5000,
-        }),
-      })
-      upstream = response
-      selectedModel = model
-      lastStatus = response.status
-      // Only switch models for permission/not-found errors. Other errors should
-      // be surfaced instead of silently repeating potentially billable requests.
-      if (response.ok || (response.status !== 403 && response.status !== 404)) break
-    } catch (error) {
-      console.error('BeatAPI request failed:', error)
-      return jsonResponse({ ok: false, message: 'ارتباط با سرویس هوش مصنوعی برقرار نشد.' }, 502)
-    }
+  try {
+    upstream = await fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model: selectedModel,
+        input: [{ role: 'user', content }],
+        max_output_tokens: 5000,
+      }),
+    })
+    lastStatus = upstream.status
+  } catch (error) {
+    console.error('AI provider request failed:', provider, error)
+    return jsonResponse({ ok: false, message: 'ارتباط با سرویس هوش مصنوعی برقرار نشد.' }, 502)
   }
 
   if (!upstream) {
     return jsonResponse({ ok: false, message: 'پاسخی از سرویس هوش مصنوعی دریافت نشد.' }, 502)
   }
   if (!upstream.ok) {
-    console.error('BeatAPI analysis returned status:', lastStatus, 'model:', selectedModel)
-    if (lastStatus === 401) return jsonResponse({ ok: false, message: 'کلید BeatAPI معتبر نیست یا غیرفعال شده است؛ کلید را در پنل BeatAPI بررسی کن.' }, 502)
-    if (lastStatus === 402) return jsonResponse({ ok: false, message: 'اعتبار حساب یا سقف مصرف کلید BeatAPI برای این درخواست کافی نیست.' }, 402)
-    if (lastStatus === 403) return jsonResponse({ ok: false, message: 'کلید BeatAPI اجازه استفاده از هیچ‌یک از مدل‌های جایگزین تنظیم‌شده را ندارد؛ مجوز مدل‌ها را بررسی کن.' }, 502)
-    if (lastStatus === 404) return jsonResponse({ ok: false, message: 'هیچ‌یک از شناسه‌های مدل تنظیم‌شده در BeatAPI پیدا نشد؛ فهرست مدل‌های فعال کلید را بررسی کن.' }, 502)
+    console.error('AI analysis returned status:', lastStatus, 'provider:', provider, 'model:', selectedModel)
+    if (lastStatus === 401) return jsonResponse({ ok: false, message: provider === 'beatapi' ? 'کلید BeatAPI معتبر نیست یا غیرفعال شده است؛ تنظیم آن را در پنل BeatAPI بررسی کن.' : 'کلید OpenAI معتبر نیست یا دسترسی ندارد؛ نام Secret و وضعیت کلید را بررسی کن.' }, 502)
+    if (lastStatus === 402) return jsonResponse({ ok: false, message: 'اعتبار حساب یا سقف مصرف سرویس هوش مصنوعی برای این درخواست کافی نیست.' }, 402)
+    if (lastStatus === 403) return jsonResponse({ ok: false, message: 'کلید سرویس هوش مصنوعی اجازه استفاده از مدل انتخاب‌شده را ندارد؛ دسترسی مدل و حساب را بررسی کن.' }, 502)
+    if (lastStatus === 404) return jsonResponse({ ok: false, message: 'مدل انتخاب‌شده در سرویس هوش مصنوعی پیدا نشد یا فعال نیست؛ تنظیم مدل را بررسی کن.' }, 502)
     if (lastStatus === 429) return jsonResponse({ ok: false, message: 'اعتبار BeatAPI تمام شده یا محدودیت درخواست فعال است؛ موجودی و سقف مصرف را در پنل BeatAPI بررسی کن.' }, 429)
     return jsonResponse({ ok: false, message: 'سرویس هوش مصنوعی نتوانست نقشه را تحلیل کند. کمی بعد دوباره تلاش کن.' }, 502)
   }
