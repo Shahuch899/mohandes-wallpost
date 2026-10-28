@@ -1217,3 +1217,43 @@ footer span:first-child {
   .invoice-print-meta { font-size: 8pt; }
   .invoice-summary-box { width: 48%; }
 }
+
+
+/* Compact single-page sales invoice print */
+@media print {
+  @page { size: A4 portrait; margin: 7mm; }
+  .print-document { font-size: 8pt !important; }
+  .print-page {
+    min-height: 0 !important;
+    height: auto !important;
+    page-break-after: auto !important;
+    break-after: auto !important;
+    overflow: visible !important;
+  }
+  .print-plan-page { display: none !important; }
+  .print-header { padding-bottom: 4px !important; margin-bottom: 5px !important; gap: 6px !important; }
+  .print-header strong { font-size: 12pt !important; }
+  .print-header span { font-size: 7pt !important; }
+  .invoice-print-meta { margin: 4px 0 !important; padding: 3px 6px !important; font-size: 7pt !important; }
+  .invoice-print-meta > div { padding: 1px 0 !important; }
+  .print-warning { display: none !important; }
+  .print-meta { display: none !important; }
+  .print-page > h3 { margin: 4px 0 !important; font-size: 9pt !important; }
+  .print-page > .print-footnote { display: none !important; }
+  .invoice-items-print { font-size: 6.5pt !important; table-layout: fixed !important; }
+  .invoice-items-print th, .invoice-items-print td { padding: 2px 3px !important; line-height: 1.25 !important; overflow-wrap: anywhere !important; }
+  .invoice-items-print th:nth-child(1) { width: 5% !important; }
+  .invoice-items-print th:nth-child(2) { width: 31% !important; }
+  .invoice-items-print th:nth-child(3) { width: 8% !important; }
+  .invoice-items-print th:nth-child(4) { width: 7% !important; }
+  .invoice-items-print th:nth-child(5) { width: 17% !important; }
+  .invoice-items-print th:nth-child(6) { width: 12% !important; }
+  .invoice-items-print th:nth-child(7) { width: 20% !important; }
+  .invoice-items-print td small { font-size: 6pt !important; }
+  .invoice-summary-box { margin: 4px 0 4px auto !important; padding: 3px 5px !important; width: 47% !important; font-size: 7pt !important; }
+  .invoice-summary-box > div { padding: 2px 0 !important; }
+  .invoice-summary-box .invoice-payable { padding: 4px !important; }
+  .invoice-print-description { margin: 4px 0 !important; padding: 4px !important; font-size: 7pt !important; line-height: 1.35 !important; }
+  .invoice-signatures { margin-top: 7px !important; padding-top: 10px !important; font-size: 7pt !important; }
+  .print-totals, .print-page-number { display: none !important; }
+}
