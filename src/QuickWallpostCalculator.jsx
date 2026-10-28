@@ -67,6 +67,18 @@ export default function QuickWallpostCalculator({ onOpenAccount }) {
   const [message, setMessage] = useState('')
   const [result, setResult] = useState(null)
   const [materialItems, setMaterialItems] = useState(initialMaterialItems)
+  const [invoiceNo, setInvoiceNo] = useState('FACT-001')
+  const [invoiceDate, setInvoiceDate] = useState(new Date().toISOString().slice(0, 10))
+  const [customerName, setCustomerName] = useState('')
+  const [customerPhone, setCustomerPhone] = useState('')
+  const [customerAddress, setCustomerAddress] = useState('')
+  const [sellerAddress, setSellerAddress] = useState('خیابان قدس، ساختمان ریزیدنس')
+  const [sellerPhone, setSellerPhone] = useState('09149458870')
+  const [paymentStatus, setPaymentStatus] = useState('تسویه نشده')
+  const [invoiceDiscount, setInvoiceDiscount] = useState('0')
+  const [invoiceTaxPercent, setInvoiceTaxPercent] = useState('0')
+  const [invoiceDescription, setInvoiceDescription] = useState('فروش و اجرای تخصصی وال‌پست')
+  const [bankDetails, setBankDetails] = useState('')
 
   const materialTotals = materialItems.reduce((sum, item) => {
     const unitWeight = itemWeightKg(item)
@@ -77,6 +89,10 @@ export default function QuickWallpostCalculator({ onOpenAccount }) {
       amount: sum.amount + unitPrice * quantity,
     }
   }, { weight: 0, amount: 0 })
+
+  const invoiceDiscountAmount = Math.min(materialTotals.amount, invoiceNumber(invoiceDiscount))
+  const invoiceTaxAmount = Math.round(Math.max(0, materialTotals.amount - invoiceDiscountAmount) * Math.min(100, invoiceNumber(invoiceTaxPercent)) / 100)
+  const invoicePayable = Math.max(0, materialTotals.amount - invoiceDiscountAmount) + invoiceTaxAmount
 
   function updateMaterialItem(id, field, value) {
     setMaterialItems((current) => current.map((item) =>
@@ -295,6 +311,24 @@ export default function QuickWallpostCalculator({ onOpenAccount }) {
               <ul>{result.uncertainties.map((item, index) => <li key={index}>{item}</li>)}</ul>
             </>
           )}
+          <section className="invoice-details-form no-print" aria-label="مشخصات فاکتور فروش">
+            <h4>مشخصات فاکتور فروش</h4>
+            <div className="invoice-fields-grid">
+              <label>شماره فاکتور<input value={invoiceNo} onChange={(e) => setInvoiceNo(e.target.value)} /></label>
+              <label>تاریخ فاکتور<input type="date" value={invoiceDate} onChange={(e) => setInvoiceDate(e.target.value)} /></label>
+              <label>نام مشتری<input value={customerName} onChange={(e) => setCustomerName(e.target.value)} placeholder="نام خریدار" /></label>
+              <label>شماره تماس مشتری<input inputMode="tel" value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} placeholder="شماره تماس" /></label>
+              <label className="invoice-field-wide">آدرس مشتری<input value={customerAddress} onChange={(e) => setCustomerAddress(e.target.value)} placeholder="آدرس خریدار" /></label>
+              <label>شماره تماس فروشنده<input inputMode="tel" value={sellerPhone} onChange={(e) => setSellerPhone(e.target.value)} /></label>
+              <label>آدرس فروشنده<input value={sellerAddress} onChange={(e) => setSellerAddress(e.target.value)} /></label>
+              <label>وضعیت پرداخت<select value={paymentStatus} onChange={(e) => setPaymentStatus(e.target.value)}><option>تسویه نشده</option><option>تسویه بخشی</option><option>تسویه شده</option></select></label>
+              <label>تخفیف کل (تومان)<input inputMode="numeric" value={invoiceDiscount} onChange={(e) => setInvoiceDiscount(e.target.value)} /></label>
+              <label>مالیات (درصد)<input type="number" min="0" max="100" value={invoiceTaxPercent} onChange={(e) => setInvoiceTaxPercent(e.target.value)} /></label>
+              <label className="invoice-field-wide">توضیحات فاکتور<textarea rows="2" value={invoiceDescription} onChange={(e) => setInvoiceDescription(e.target.value)} /></label>
+              <label className="invoice-field-wide">اطلاعات حساب / کارت بانکی<textarea rows="2" value={bankDetails} onChange={(e) => setBankDetails(e.target.value)} placeholder="اطلاعات بانکی را فقط در صورت نیاز وارد کن" /></label>
+            </div>
+            <p className="invoice-live-total">مبلغ قابل پرداخت فعلی: <strong>{invoiceMoney(invoicePayable)} تومان</strong></p>
+          </section>
           <section className="quick-material-estimator" aria-label="برآورد وزن و قیمت قطعات">
             <div className="material-estimator-heading">
               <div>
@@ -347,7 +381,14 @@ export default function QuickWallpostCalculator({ onOpenAccount }) {
                 <div><strong>مهندس وال‌پست</strong><span>به مدیریت مهندس شاهو چکاله</span></div>
                 <div className="print-invoice-title"><strong>پیش‌نویس برآورد</strong><span>غیرنهایی — نیازمند کنترل مهندس</span></div>
               </header>
-              <div className="print-warning">این برگه پیش‌نویس است، نه فاکتور نهایی. تعداد و قیمت واحد را فقط پس از کنترل مهندس و تأیید قیمت وارد کن؛ هوش مصنوعی این مقادیر را قطعی محاسبه نکرده است.</div>
+              <div className="invoice-print-meta">
+                <div><strong>شماره فاکتور:</strong> {invoiceNo || '—'} <span><strong>تاریخ:</strong> {invoiceDate ? new Date(invoiceDate + 'T12:00:00').toLocaleDateString('fa-IR') : '—'}</span></div>
+                <div><strong>خریدار:</strong> {customerName || '—'} <span><strong>تماس:</strong> {customerPhone || '—'}</span></div>
+                <div><strong>آدرس مشتری:</strong> {customerAddress || '—'}</div>
+                <div><strong>فروشنده:</strong> مهندس وال‌پست — به مدیریت مهندس شاهو چکاله <span><strong>تماس:</strong> {sellerPhone || '—'}</span></div>
+                <div><strong>نشانی:</strong> {sellerAddress || '—'} <span><strong>وضعیت:</strong> {paymentStatus}</span></div>
+              </div>
+              <div className="print-warning">پیش‌نویس فاکتور فروش؛ تعداد و قیمت‌ها باید پیش از صدور نهایی کنترل و تأیید شوند.</div>
               <h3>مشخصات بررسی</h3>
               <div className="print-meta">
                 <span>تاریخ چاپ: {new Date().toLocaleDateString('fa-IR')}</span>
@@ -403,6 +444,15 @@ export default function QuickWallpostCalculator({ onOpenAccount }) {
                   })}
                 </tbody>
               </table>
+              <div className="invoice-summary-box">
+                <div><span>جمع کل اقلام</span><strong>{invoiceMoney(materialTotals.amount)} تومان</strong></div>
+                <div><span>تخفیف</span><strong>{invoiceMoney(invoiceDiscountAmount)} تومان</strong></div>
+                <div><span>مالیات ({invoiceNumber(invoiceTaxPercent)}٪)</span><strong>{invoiceMoney(invoiceTaxAmount)} تومان</strong></div>
+                <div className="invoice-payable"><span>مبلغ قابل پرداخت</span><strong>{invoiceMoney(invoicePayable)} تومان</strong></div>
+              </div>
+              {invoiceDescription && <div className="invoice-print-description"><strong>توضیحات:</strong> {invoiceDescription}</div>}
+              {bankDetails && <div className="invoice-print-description"><strong>اطلاعات پرداخت:</strong> {bankDetails}</div>}
+              <div className="invoice-signatures"><span>امضای خریدار</span><span>امضای فروشنده</span></div>
               <div className="print-totals"><span>وزن کل نظری قطعات: {invoiceDecimal(materialTotals.weight, 2)} کیلوگرم</span><span>جمع مبالغ واردشده: {invoiceMoney(materialTotals.amount)} تومان</span></div>
               <p className="print-footnote">وزن نظری بر پایهٔ چگالی فولاد ۷٬۸۵۰ کیلوگرم بر مترمکعب محاسبه می‌شود. خم، پرت ورق، سوراخ‌کاری، پیچ، رول‌بولت، EPS و سایر متعلقات در این جمع نیستند. تعداد و قیمت را فقط پس از کنترل نقشه و تأیید فروشنده وارد کن.</p>
               <footer className="print-page-number">صفحه ۱ از ۲</footer>
