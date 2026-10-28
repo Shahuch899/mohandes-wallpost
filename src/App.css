@@ -1257,3 +1257,65 @@ footer span:first-child {
   .invoice-signatures { margin-top: 7px !important; padding-top: 10px !important; font-size: 7pt !important; }
   .print-totals, .print-page-number { display: none !important; }
 }
+
+
+/* Final mobile-browser print correction: print invoice only, at full printable width */
+@media print {
+  @page { size: A4 portrait; margin: 6mm; }
+  html, body, #root {
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #fff !important;
+    overflow: visible !important;
+  }
+  .print-document {
+    display: block !important;
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    width: auto !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    font-size: 8pt !important;
+    color: #111 !important;
+    background: #fff !important;
+  }
+  .print-document > .print-page:first-child {
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    min-height: 0 !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    page-break-before: auto !important;
+    page-break-after: auto !important;
+    break-before: auto !important;
+    break-after: auto !important;
+  }
+  .print-document > .print-page:not(:first-child),
+  .print-plan-page {
+    display: none !important;
+  }
+  .invoice-items-print {
+    width: 100% !important;
+    max-width: 100% !important;
+    table-layout: fixed !important;
+    border-collapse: collapse !important;
+  }
+  .invoice-print-meta,
+  .invoice-summary-box,
+  .invoice-print-description {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+  .invoice-items-print tr {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+}
