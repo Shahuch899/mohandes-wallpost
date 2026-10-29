@@ -2860,3 +2860,52 @@ footer span:first-child {
     overflow: visible !important;
   }
 }
+
+
+/* Readability pass: use more of the A4 page while keeping all 19 catalogue items together. */
+@media print {
+  .customer-print-document { font-size: 8pt !important; }
+  .customer-print-header {
+    gap: 10px !important;
+    margin-bottom: 7px !important;
+    padding-bottom: 7px !important;
+  }
+  .customer-print-header strong { font-size: 13pt !important; }
+  .customer-print-header span { font-size: 8pt !important; }
+  .customer-print-title strong { font-size: 15pt !important; }
+  .customer-print-title span { font-size: 8pt !important; }
+  .customer-print-meta {
+    gap: 4px 8px !important;
+    margin: 6px 0 8px !important;
+    padding: 7px 8px !important;
+    font-size: 7.5pt !important;
+    line-height: 1.65 !important;
+  }
+  .customer-print-table { font-size: 8pt !important; }
+  .customer-print-table th { font-size: 7.5pt !important; }
+  .customer-print-table th,
+  .customer-print-table td {
+    padding: 3px 4px !important;
+    line-height: 1.5 !important;
+  }
+  .customer-print-table td small {
+    font-size: 7pt !important;
+    line-height: 1.4 !important;
+  }
+  .customer-print-grand-total {
+    margin: 8px 0 7px auto !important;
+    padding: 8px 10px !important;
+    font-size: 9.5pt !important;
+  }
+  .customer-print-grand-total strong { font-size: 10.5pt !important; }
+  .customer-print-signatures {
+    margin-top: 14px !important;
+    padding-top: 10px !important;
+    font-size: 8pt !important;
+  }
+  .customer-print-footer {
+    margin-top: 9px !important;
+    padding-top: 5px !important;
+    font-size: 7pt !important;
+  }
+}
