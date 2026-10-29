@@ -65,10 +65,6 @@ const sources = [
   { name: 'آهن پرایس', url: 'https://ahanprice.com/', note: 'قیمت ورق ۲ میلی‌متر' },
 ]
 
-function formatToman(value) {
-  return new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 0 }).format(value) + ' تومان'
-}
-
 export default function ProductPricing() {
   const [wastePercent, setWastePercent] = useState(String(DEFAULT_WASTE_PERCENT))
 
@@ -164,7 +160,7 @@ export default function ProductPricing() {
           </ol>
           <div className="pricing-formula-total">
             <span>ضریب نهایی نسبت به مبلغ خام ورق، با پرت انتخاب‌شده</span>
-            <strong>{formatToman((1 + Number(wastePercent) / 100) * 1.2 * 1.1 * 100000)} به ازای هر ۱۰۰٬۰۰۰ تومان هزینهٔ خام ورق</strong>
+            <strong>ضریب نهایی: {new Intl.NumberFormat('fa-IR', { minimumFractionDigits: 4, maximumFractionDigits: 4 }).format((1 + Number(wastePercent) / 100) * 1.2 * 1.1)}× مبلغ خام ورق</strong>
           </div>
         </div>
       </section>
