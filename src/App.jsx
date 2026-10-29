@@ -938,7 +938,7 @@ async function openSavedFile(file) {
               <div className="welcome-content">
                 <span className="eyebrow">دستیار تخصصی ساختمان</span>
                 <h2>به مهندس وال‌پست خوش آمدید</h2>
-                <p>پروژه‌ها و نقشه‌های ساختمانی را در یک محیط یکپارچه مدیریت کن.</p>
+                <p>محاسبات وال‌پست، کاتالوگ محصولات، برآورد قیمت و ضوابط فنی را در یک محیط یکپارچه ببین.</p>
                 <button className="primary-button" onClick={() => setSelected('مدیریت پروژه‌ها')}>
                   + ایجاد پروژه جدید
                 </button>
@@ -949,6 +949,15 @@ async function openSavedFile(file) {
                   <span>W</span>
                 </div>
               </div>
+            </section>
+
+            <section className="homepage-pricing-block" aria-label="کاتالوگ و قیمت محصولات وال‌پست">
+              <div className="homepage-pricing-intro">
+                <span className="pricing-eyebrow">کاتالوگ فروش</span>
+                <h2>محصولات وال‌پست و محاسبهٔ قیمت</h2>
+                <p>ابعاد و وزن نظری محصولات را ببین و پس از تکمیل اتصال نرخ بازار، قیمت به‌روز هر محصول را دریافت کن.</p>
+              </div>
+              <ProductPricing />
             </section>
 
             <div className="section-heading">
