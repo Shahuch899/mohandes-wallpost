@@ -1,0 +1,50 @@
+name: Verify live Cloudflare Pages site
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - 'src/App.jsx'
+      - 'src/App.css'
+      - 'src/ProductPricing.jsx'
+      - 'functions/api/products.js'
+      - 'functions/_shared/market-price-history.json'
+      - '.github/workflows/verify-live-site.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-live:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Wait for the live site and product-price API
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE_URL="https://mohandes-wallpost.pages.dev"
+          for attempt in $(seq 1 24); do
+            echo "Live deployment check $attempt/24"
+            HOME_CODE="$(curl -L -sS -o /tmp/mohandes-home.html -w '%{http_code}' --max-time 20 "$BASE_URL/?healthcheck=$GITHUB_SHA" || true)"
+            API_CODE="$(curl -L -sS -o /tmp/mohandes-products.json -w '%{http_code}' --max-time 20 "$BASE_URL/api/products?healthcheck=$GITHUB_SHA" || true)"
+            if [[ "$HOME_CODE" == "200" && "$API_CODE" == "200" ]]; then
+              if node --input-type=module -e "
+                import fs from 'node:fs';
+                const data = JSON.parse(fs.readFileSync('/tmp/mohandes-products.json', 'utf8'));
+                if (data.ok !== true || !Array.isArray(data.products)) throw new Error('Unexpected product API response');
+                const priced = data.products.filter(p => Number.isFinite(p.priceToman) && p.priceToman > 0);
+                if (priced.length < 15) throw new Error('Too few public priced products: ' + priced.length);
+                console.log('Live product API OK; products:', data.products.length, 'priced products:', priced.length);
+              "; then
+                echo "Live homepage and product-price API are responding successfully."
+                exit 0
+              fi
+            fi
+            echo "Homepage HTTP=$HOME_CODE; product API HTTP=$API_CODE. Waiting for Cloudflare deployment..."
+            sleep 15
+          done
+          echo "Cloudflare Pages did not return the expected homepage and product API within the check window."
+          echo "If the site is still serving an older deployment, check the Cloudflare Pages deployment log."
+          exit 1
