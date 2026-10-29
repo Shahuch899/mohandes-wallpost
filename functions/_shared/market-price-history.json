@@ -3,11 +3,11 @@
     "date": "2026-10-29",
     "jalaliDate": "۱۴۰۵/۰۸/۰۷",
     "prices": {
-      "ahanonline": 162730,
+      "ahanonline": null,
       "ahanprice": 162727,
       "markazeahan": null
     },
-    "average": 162728.5,
-    "sourcesUsed": 2
+    "average": 162727,
+    "sourcesUsed": 1
   }
 ]
