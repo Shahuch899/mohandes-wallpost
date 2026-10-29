@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { createPortal } from 'react-dom'
 
 function formatToman(value) {
   if (!Number.isFinite(Number(value))) return '—'
@@ -247,7 +248,8 @@ export default function ProductPricing() {
         )}
       </section>
 
-      <div className="print-document customer-print-document" dir="rtl">
+      {createPortal(
+        <div className="print-document customer-print-document" dir="rtl">
         <section className="print-page customer-print-page">
           <header className="customer-print-header">
             <div>
@@ -295,7 +297,9 @@ export default function ProductPricing() {
           </div>
           <footer className="customer-print-footer">مهندس وال‌پست · پیش‌فاکتور غیرقطعی تا زمان تأیید سفارش</footer>
         </section>
-      </div>
+        </div>,
+        document.body
+      )}
     </section>
   )
 }
