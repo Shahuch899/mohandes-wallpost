@@ -32,7 +32,7 @@ jobs:
             HOME_CODE="$(curl -L -sS -o /tmp/mohandes-home.html -w '%{http_code}' --max-time 20 "$BASE_URL/?healthcheck=$GITHUB_SHA" || true)"
             API_CODE="$(curl -L -sS -o /tmp/mohandes-products.json -w '%{http_code}' --max-time 20 "$BASE_URL/api/products?healthcheck=$GITHUB_SHA" || true)"
             if [[ "$HOME_CODE" == "200" && "$API_CODE" == "200" ]]; then
-              ASSET_PATH="$(grep -oE '/assets/[^" ]+\\.js' /tmp/mohandes-home.html | head -n 1 || true)"
+              ASSET_PATH="$(grep -oE '/assets/[^" ]+[.]js' /tmp/mohandes-home.html | head -n 1 || true)"
               if [[ -n "$ASSET_PATH" ]]; then
                 curl -L -sS -f --max-time 20 "$BASE_URL$ASSET_PATH?healthcheck=$GITHUB_SHA" -o /tmp/mohandes-app.js || true
               fi
