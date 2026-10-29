@@ -4,17 +4,28 @@ const VAT_RATE = 0.10
 const OPERATING_RATE = 0.20
 const DEFAULT_WASTE_RATE = 0.015
 
-// Price snapshots are stored once per Tehran calendar day by the scheduled
-// collector. The backend uses the latest five distinct daily averages once
-// available; before then, it uses the most recent validated source average.
+// Each run records a daily snapshot of every quote the collector can read.
+// Average all available source quotes in the latest five-calendar-day window;
+// unchanged quotes repeated on different days count each day, missing quotes do not.
 const validDailyPrices = marketHistory
   .filter(record => Number.isFinite(record.average) && record.average > 0)
   .sort((a, b) => a.date.localeCompare(b.date))
-const hasFiveDailyPrices = validDailyPrices.length >= 5
-const recentDailyPrices = validDailyPrices.slice(-5)
+const latestKnownDate = validDailyPrices.at(-1)?.date
 const latestPublishedAverage = validDailyPrices.at(-1)?.average ?? 162728.5
-const STEEL_PRICE_PER_KG = hasFiveDailyPrices
-  ? recentDailyPrices.reduce((sum, record) => sum + record.average, 0) / recentDailyPrices.length
+const fiveDayWindowStart = latestKnownDate
+  ? new Date(new Date(latestKnownDate + 'T00:00:00Z').getTime() - 4 * 86400000)
+      .toISOString().slice(0, 10)
+  : null
+const fiveDayWindowRecords = marketHistory.filter(record =>
+  latestKnownDate && record.date >= fiveDayWindowStart && record.date <= latestKnownDate
+)
+const fiveDaySourcePrices = fiveDayWindowRecords.flatMap(record =>
+  Object.values(record.prices || {}).filter(price =>
+    Number.isFinite(price) && price > 0
+  )
+)
+const STEEL_PRICE_PER_KG = fiveDaySourcePrices.length
+  ? fiveDaySourcePrices.reduce((sum, price) => sum + price, 0) / fiveDaySourcePrices.length
   : latestPublishedAverage
 const STEEL_DENSITY_KG_M3 = 7850
 const PRICE_UPDATED_LABEL = validDailyPrices.at(-1)?.jalaliDate || '۱۴۰۵/۰۸/۰۶'
