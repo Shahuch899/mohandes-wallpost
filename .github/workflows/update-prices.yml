@@ -4,6 +4,12 @@ on:
   schedule:
     - cron: '15 8 * * *'
   workflow_dispatch:
+  push:
+    branches:
+      - master
+    paths:
+      - 'scripts/update-market-prices.mjs'
+      - '.github/workflows/update-prices.yml'
 
 permissions:
   contents: write
