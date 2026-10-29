@@ -3,6 +3,7 @@ import { readFile, writeFile } from 'node:fs/promises'
 const HISTORY_PATH = new URL('../functions/_shared/market-price-history.json', import.meta.url)
 const PRODUCT_URLS = {
   ahanonline: 'https://ahanonline.com/product/%D9%88%D8%B1%D9%82-%D8%B3%DB%8C%D8%A7%D9%87-2-%D9%81%D9%88%D9%84%D8%A7%D8%AF-%D9%85%D8%A8%D8%A7%D8%B1%DA%A9%D9%87-12502500-%D8%A8%D8%B1%D8%B4-%D8%AE%D9%88%D8%B1%D8%AF%D9%87-st37-%D8%A8/',
+  ahanonlineCategory: 'https://ahanonline.com/product-category/%D8%A7%D9%86%D9%88%D8%A7%D8%B9-%D9%88%D8%B1%D9%82/%D9%88%D8%B1%D9%82-%D8%B3%DB%8C%D8%A7%D9%87/%D9%88%D8%B1%D9%82-%D8%A2%D9%87%D9%86-2-%D9%85%DB%8C%D9%84/',
   ahanprice: 'https://ahanprice.com/Price/%D9%88%D8%B1%D9%82-%D8%B3%DB%8C%D8%A7%D9%87',
 }
 const MARKAZE_AHAN_URLS = [
@@ -48,10 +49,50 @@ async function fetchText(url) {
   return response.text()
 }
 
+function findAhanOnlinePriceFromPage(html) {
+  const directText = stripHtml(html)
+  const directMatch = directText.match(/قیمت\s*هر\s*کیلوگرم[^0-9]{0,70}([0-9][0-9٬,]{5,})\s*تومان/i)
+  if (directMatch) {
+    const parsed = parsePrice(directMatch[1])
+    if (parsed) return parsed
+  }
+
+  const rows = html.match(/<tr\b[^>]*>[\s\S]*?<\/tr>/gi) || []
+  for (const row of rows) {
+    const text = stripHtml(row)
+    if (!/ورق سیاه/.test(text) || !/مبارکه/.test(text)) continue
+    if (!/(?:1250\s*[×*]\s*2500|2500\s*[×*]\s*1250|۱۲۵۰\s*[×*]\s*۲۵۰۰|۲۵۰۰\s*[×*]\s*۱۲۵۰)/.test(text)) continue
+    if (!/برش خورده|برش‌خورده|بنگاه تهران/.test(text)) continue
+    const cells = [...row.matchAll(/<t[dh]\b[^>]*>([\s\S]*?)<\/t[dh]>/gi)].map(match => stripHtml(match[1]))
+    const candidates = cells.map(cell => {
+      const match = cell.match(/[0-9][0-9٬,]{5,}/)
+      return match ? parsePrice(match[0]) : null
+    }).filter(Boolean)
+    if (candidates.length) return candidates[candidates.length - 1]
+  }
+
+  const marker = directText.indexOf('ورق سیاه 2 فولاد مبارکه 1250*2500')
+  if (marker >= 0) {
+    const fragment = directText.slice(marker, marker + 380)
+    const priceMatch = fragment.match(/([0-9][0-9٬,]{5,})\s*تومان/)
+    if (priceMatch) return parsePrice(priceMatch[1])
+  }
+  return null
+}
+
 async function fetchAhanOnline() {
-  const html = await fetchText(PRODUCT_URLS.ahanonline)
-  const match = html.match(/قیمت هر کیلوگرم\s*:?\s*([0-9۰-۹٠-٩٬,]+)\s*تومان/i)
-  return match ? parsePrice(match[1]) : null
+  const productHtml = await fetchText(PRODUCT_URLS.ahanonline)
+  const directPrice = findAhanOnlinePriceFromPage(productHtml)
+  if (directPrice) return directPrice
+
+  // Category table fallback: accept only matching Mobarakeh 2 mm cut sheet 1250x2500.
+  try {
+    const categoryHtml = await fetchText(PRODUCT_URLS.ahanonlineCategory)
+    return findAhanOnlinePriceFromPage(categoryHtml)
+  } catch (error) {
+    console.warn('AhanOnline category fallback failed:', error.message)
+    return null
+  }
 }
 
 async function fetchAhanPrice() {
