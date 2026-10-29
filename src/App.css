@@ -2912,3 +2912,222 @@ footer span:first-child {
     font-size: 7pt !important;
   }
 }
+
+
+/* Engineer's manually prepared itemized estimate */
+.engineer-estimate-panel {
+  display: grid;
+  gap: 15px;
+  margin-top: 24px;
+  padding: 18px;
+  border: 1px solid #e5e8ee;
+  border-radius: 15px;
+  background: #fff;
+  box-shadow: 0 6px 20px rgba(28, 37, 49, .035);
+}
+.engineer-estimate-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+.engineer-estimate-heading > div { min-width: 0; }
+.engineer-estimate-heading h3 {
+  margin: 6px 0 4px;
+  color: #242a32;
+  font-size: 17px;
+  line-height: 1.8;
+}
+.engineer-estimate-heading p { margin: 0; color: #727b88; font-size: 11px; line-height: 1.9; }
+.engineer-add-row-button {
+  flex: 0 0 auto;
+  padding: 10px 12px;
+  border: 1px solid #e3c95f;
+  border-radius: 9px;
+  background: #fff6c9;
+  color: #493a00;
+  font-size: 11px;
+  font-weight: 800;
+}
+.engineer-estimate-table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.engineer-estimate-table { width: 100%; min-width: 840px; border-collapse: collapse; background: #fff; font-size: 11px; }
+.engineer-estimate-table th,
+.engineer-estimate-table td { padding: 7px 6px; border: 1px solid #e2e6ec; text-align: right; vertical-align: middle; }
+.engineer-estimate-table th { background: #fff0a1; color: #4a3b00; font-size: 10px; white-space: nowrap; }
+.engineer-estimate-table tbody tr:nth-child(even) { background: #fffdf5; }
+.engineer-estimate-table td input {
+  width: 100% !important;
+  min-width: 62px !important;
+  box-sizing: border-box;
+  padding: 7px !important;
+  border: 1px solid #dce1e8 !important;
+  border-radius: 6px !important;
+  background: #fff !important;
+  color: #252a32 !important;
+  font: inherit !important;
+  font-size: 10px !important;
+}
+.engineer-estimate-table td:nth-child(1) input { min-width: 135px !important; }
+.engineer-estimate-table td:nth-child(2) input { min-width: 140px !important; }
+.engineer-estimate-table td:nth-child(3) input { min-width: 65px !important; }
+.engineer-estimate-table td:nth-child(4) input { min-width: 58px !important; }
+.engineer-estimate-table td:nth-child(5) input { min-width: 100px !important; }
+.engineer-estimate-amount { min-width: 120px; color: #242a32; font-size: 10px; font-weight: 800; white-space: nowrap; }
+.engineer-remove-row-button {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 7px;
+  background: #fcebea;
+  color: #a3312e;
+  font-size: 18px;
+}
+.engineer-estimate-table-hint { margin: -4px 0 0 !important; color: #747d89 !important; font-size: 10px !important; line-height: 1.9 !important; }
+.engineer-estimate-notes {
+  display: grid;
+  gap: 7px;
+  color: #4d5561;
+  font-size: 11px;
+  font-weight: 800;
+}
+.engineer-estimate-notes textarea {
+  width: 100%;
+  min-height: 70px;
+  padding: 10px 12px;
+  box-sizing: border-box;
+  border: 1px solid #dfe3e9;
+  border-radius: 8px;
+  background: #fff;
+  color: #20242b;
+  font: inherit;
+  font-weight: 400;
+  font-size: 11px;
+  line-height: 1.9;
+  resize: vertical;
+}
+.engineer-estimate-total {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 5px 12px;
+  padding: 13px 15px;
+  border: 1px solid #e4c849;
+  border-radius: 10px;
+  background: #fff2a8;
+  color: #292400;
+}
+.engineer-estimate-total > span { font-size: 12px; font-weight: 800; }
+.engineer-estimate-total > strong { font-size: 18px; font-weight: 900; text-align: left; }
+.engineer-estimate-total > small { grid-column: 1 / -1; color: #7b4c10; font-size: 10px; line-height: 1.8; }
+.engineer-estimate-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
+.engineer-estimate-primary,
+.engineer-estimate-secondary {
+  min-height: 43px;
+  padding: 9px 11px;
+  border-radius: 9px;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.8;
+  cursor: pointer;
+}
+.engineer-estimate-primary { border: 0; background: #252a32; color: #ffe46b; }
+.engineer-estimate-primary:hover { background: #343b45; }
+.engineer-estimate-secondary { border: 1px solid #dce1e8; background: #fff; color: #384150; }
+.engineer-estimate-secondary:hover { border-color: #d4b62e; background: #fffdf3; }
+.engineer-estimate-secondary:disabled { opacity: .6; cursor: wait; }
+.engineer-estimate-messenger-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+.engineer-estimate-messenger-links .engineer-whatsapp-button,
+.engineer-estimate-messenger-links .engineer-telegram-button { min-height: 44px; font-size: 11px; }
+.engineer-telegram-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 47px;
+  padding: 12px 14px;
+  border: 1px solid #b4d8eb;
+  border-radius: 10px;
+  background: #eff8fd;
+  color: #185a80;
+  text-decoration: none;
+  text-align: center;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.8;
+}
+.engineer-telegram-button:hover { background: #e1f2fb; }
+.engineer-estimate-print-document { display: none; }
+
+/* Print only the separate estimate sheet, not the request form or product catalogue. */
+@media print {
+  @page { size: A4 portrait; margin: 7mm; }
+  body * { visibility: hidden !important; }
+  body > .engineer-estimate-print-document,
+  body > .engineer-estimate-print-document * { visibility: visible !important; }
+  #root {
+    position: absolute !important;
+    top: 0 !important;
+    left: 0 !important;
+    width: 0 !important;
+    height: 0 !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    border: 0 !important;
+  }
+  body > .engineer-estimate-print-document {
+    display: block !important;
+    position: fixed !important;
+    inset: 0 !important;
+    width: auto !important;
+    max-width: none !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 1mm !important;
+    box-sizing: border-box !important;
+    color: #111 !important;
+    background: #fff !important;
+    font-family: Tahoma, Arial, sans-serif !important;
+    font-size: 7pt !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  .engineer-estimate-print-page { width: 100% !important; margin: 0 !important; padding: 0 !important; }
+  .engineer-estimate-print-header { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 7px !important; margin-bottom: 6px !important; padding-bottom: 6px !important; border-bottom: 2px solid #d5b735 !important; }
+  .engineer-estimate-print-header > div:first-child { display: grid !important; gap: 3px !important; padding: 5px 7px !important; border-right: 4px solid #d5b735 !important; background: #fffdf3 !important; }
+  .engineer-estimate-print-header strong { font-size: 12pt !important; }
+  .engineer-estimate-print-header span { color: #454545 !important; font-size: 7pt !important; }
+  .engineer-estimate-print-title { display: grid !important; align-content: center !important; justify-items: center !important; gap: 3px !important; padding: 7px !important; border: 1px solid #d4b72e !important; background: #ffe878 !important; text-align: center !important; }
+  .engineer-estimate-print-title strong { font-size: 12pt !important; }
+  .engineer-estimate-print-meta { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 3px 9px !important; margin: 5px 0 7px !important; padding: 6px !important; border: 1px solid #aaa !important; background: #fffdf3 !important; font-size: 7pt !important; line-height: 1.6 !important; overflow-wrap: anywhere !important; }
+  .engineer-estimate-print-table { width: 100% !important; table-layout: fixed !important; border-collapse: collapse !important; font-size: 6.8pt !important; }
+  .engineer-estimate-print-table thead { display: table-header-group !important; }
+  .engineer-estimate-print-table tr { break-inside: avoid !important; page-break-inside: avoid !important; }
+  .engineer-estimate-print-table th,
+  .engineer-estimate-print-table td { padding: 3px 2px !important; border: 1px solid #777 !important; text-align: right !important; vertical-align: middle !important; line-height: 1.35 !important; overflow-wrap: anywhere !important; }
+  .engineer-estimate-print-table th { background: #ffe878 !important; text-align: center !important; font-size: 6.5pt !important; }
+  .engineer-estimate-print-table th:nth-child(1) { width: 6% !important; }
+  .engineer-estimate-print-table th:nth-child(2) { width: 18% !important; }
+  .engineer-estimate-print-table th:nth-child(3) { width: 19% !important; }
+  .engineer-estimate-print-table th:nth-child(4) { width: 8% !important; }
+  .engineer-estimate-print-table th:nth-child(5) { width: 7% !important; }
+  .engineer-estimate-print-table th:nth-child(6) { width: 21% !important; }
+  .engineer-estimate-print-table th:nth-child(7) { width: 21% !important; }
+  .engineer-estimate-print-total { display: flex !important; justify-content: space-between !important; gap: 9px !important; width: 56% !important; margin: 7px 0 6px auto !important; padding: 7px 9px !important; border: 1px solid #d4b72e !important; background: #ffe878 !important; font-size: 8pt !important; font-weight: 900 !important; break-inside: avoid !important; page-break-inside: avoid !important; }
+  .engineer-estimate-print-warning { margin: 5px 0 !important; padding: 5px !important; border: 1px solid #cc9e5c !important; background: #fff5e8 !important; font-size: 7pt !important; }
+  .engineer-estimate-print-notes { margin: 5px 0 !important; padding: 6px !important; border: 1px solid #bbb !important; font-size: 7pt !important; line-height: 1.7 !important; }
+  .engineer-estimate-print-signatures { display: flex !important; justify-content: space-around !important; gap: 12px !important; margin-top: 14px !important; padding-top: 10px !important; border-top: 1px solid #aaa !important; font-size: 7pt !important; }
+  .engineer-estimate-print-footer { display: block !important; margin-top: 8px !important; padding-top: 4px !important; border-top: 1px solid #ccc !important; color: #666 !important; text-align: center !important; font-size: 6.5pt !important; }
+}
+@media (max-width: 760px) {
+  .engineer-estimate-panel { padding: 13px; gap: 12px; }
+  .engineer-estimate-heading { align-items: flex-start; flex-direction: column; }
+  .engineer-add-row-button { width: 100%; }
+  .engineer-estimate-actions { grid-template-columns: 1fr; }
+  .engineer-estimate-messenger-links { grid-template-columns: 1fr; }
+}
