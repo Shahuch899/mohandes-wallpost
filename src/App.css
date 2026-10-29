@@ -1319,3 +1319,101 @@ footer span:first-child {
     page-break-inside: avoid !important;
   }
 }
+
+
+/* Brand-style invoice polish inspired by the user's sample */
+@media print {
+  @page { size: A4 portrait; margin: 8mm; }
+  .print-document {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    padding: 0 2mm !important;
+    margin: 0 !important;
+    direction: rtl !important;
+  }
+  .print-document > .print-page:first-child {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+  .print-header {
+    display: grid !important;
+    grid-template-columns: 1fr 1.15fr !important;
+    align-items: stretch !important;
+    gap: 8px !important;
+    border-bottom: 0 !important;
+    padding-bottom: 6px !important;
+    margin-bottom: 8px !important;
+  }
+  .print-header > div:first-child {
+    align-content: center !important;
+    padding: 5px 8px !important;
+    border-right: 4px solid #d9b900 !important;
+    background: #fffdf2 !important;
+  }
+  .print-header .print-invoice-title {
+    text-align: center !important;
+    align-content: center !important;
+    padding: 8px 10px !important;
+    border: 1px solid #d9b900 !important;
+    border-radius: 3px !important;
+    background: #ffe76b !important;
+    color: #222 !important;
+  }
+  .print-header .print-invoice-title strong {
+    font-size: 13pt !important;
+    line-height: 1.5 !important;
+  }
+  .print-header .print-invoice-title span {
+    font-size: 8pt !important;
+  }
+  .invoice-print-meta {
+    border: 1px solid #8c7b28 !important;
+    background: #fffef8 !important;
+    padding: 5px 8px !important;
+    margin: 5px 0 9px !important;
+    font-size: 8pt !important;
+  }
+  .invoice-print-meta > div {
+    border-bottom: 1px dotted #d8ce91 !important;
+    padding: 3px 0 !important;
+  }
+  .print-page > h3 {
+    background: #fff0a8 !important;
+    border-right: 4px solid #d9b900 !important;
+    padding: 4px 7px !important;
+    margin: 7px 0 5px !important;
+    font-size: 9pt !important;
+  }
+  .invoice-items-print th {
+    background: #ffed91 !important;
+    color: #222 !important;
+    border-color: #8c7b28 !important;
+    text-align: center !important;
+  }
+  .invoice-items-print td {
+    border-color: #b9b9b9 !important;
+  }
+  .invoice-items-print tbody tr:nth-child(even) {
+    background: #fffdf2 !important;
+  }
+  .invoice-summary-box {
+    border: 1px solid #8c7b28 !important;
+    background: #fffef8 !important;
+  }
+  .invoice-summary-box .invoice-payable {
+    background: #ffe76b !important;
+    border: 1px solid #d9b900 !important;
+    color: #171717 !important;
+  }
+  .invoice-print-description {
+    border-color: #b9a33a !important;
+    background: #fffdf2 !important;
+  }
+  .invoice-signatures {
+    border-top: 1px solid #d8ce91 !important;
+  }
+}
