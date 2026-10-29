@@ -135,7 +135,7 @@ try {
 
   const quoteWhatsAppUrl = new URL(await page.locator('.engineer-estimate-messenger-links .engineer-whatsapp-button').getAttribute('href'))
   if (quoteWhatsAppUrl.hostname !== 'wa.me' || quoteWhatsAppUrl.pathname !== '/989123456789') {
-    throw new Error('Customer estimate WhatsApp link did not target the customer's phone: ' + quoteWhatsAppUrl.href)
+    throw new Error("Customer estimate WhatsApp link did not target the customer's phone: " + quoteWhatsAppUrl.href)
   }
   const quoteWhatsAppText = quoteWhatsAppUrl.searchParams.get('text') || ''
   for (const expected of ['ناودانی منقطع', 'وادار میانی H', '۹۰۰٬۰۰۰ تومان', '09123456789']) {
