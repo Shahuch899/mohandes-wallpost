@@ -19,6 +19,9 @@ export default function ProductPricing() {
   const [loadError, setLoadError] = useState(false)
   const [activeWall, setActiveWall] = useState('all')
   const [quantities, setQuantities] = useState({})
+  const [customerName, setCustomerName] = useState('')
+  const [customerPhone, setCustomerPhone] = useState('')
+  const [projectAddress, setProjectAddress] = useState('')
   const [invoiceNo] = useState(() => `WP-${String(Date.now()).slice(-6)}`)
   const invoiceDate = useMemo(() => toPersianDate(), [])
 
@@ -151,6 +154,21 @@ export default function ProductPricing() {
           </button>
         </div>
 
+        <div className="customer-details-grid">
+          <label>
+            نام خریدار
+            <input value={customerName} onChange={(event) => setCustomerName(event.target.value)} maxLength={120} placeholder="نام شخص یا شرکت (اختیاری)" />
+          </label>
+          <label>
+            شماره تماس
+            <input value={customerPhone} onChange={(event) => setCustomerPhone(event.target.value)} inputMode="tel" maxLength={30} placeholder="شماره همراه (اختیاری)" />
+          </label>
+          <label className="customer-address-field">
+            نشانی پروژه / تحویل
+            <input value={projectAddress} onChange={(event) => setProjectAddress(event.target.value)} maxLength={240} placeholder="نشانی پروژه (اختیاری)" />
+          </label>
+        </div>
+
         {invoiceItems.length === 0 ? (
           <div className="customer-invoice-empty">
             <span className="customer-invoice-empty-icon" aria-hidden="true">▤</span>
@@ -227,6 +245,9 @@ export default function ProductPricing() {
           <div className="customer-print-meta">
             <span>شماره: {invoiceNo}</span>
             <span>تاریخ: {invoiceDate}</span>
+            <span>خریدار: {customerName.trim() || '—'}</span>
+            <span>تماس: {customerPhone.trim() || '—'}</span>
+            <span>نشانی پروژه: {projectAddress.trim() || '—'}</span>
           </div>
           <table className="print-table invoice-items-print customer-print-table">
             <thead>
