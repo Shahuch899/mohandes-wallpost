@@ -100,7 +100,7 @@ try {
   await page.locator('.engineer-request-field input[type="tel"]').fill('09123456789')
   await page.locator('.engineer-request-field input[type="text"]').fill('آزمایش مشتری')
   await page.locator('.engineer-request-notes textarea').fill('ارتفاع طبقه ۳ متر')
-  const whatsappHref = await page.locator('.engineer-whatsapp-button').getAttribute('href')
+  const whatsappHref = await page.locator('.engineer-request-form .engineer-whatsapp-button').getAttribute('href')
   if (!whatsappHref) throw new Error('WhatsApp request link is missing.')
   const whatsappUrl = new URL(whatsappHref)
   const requestMessage = whatsappUrl.searchParams.get('text') || ''
