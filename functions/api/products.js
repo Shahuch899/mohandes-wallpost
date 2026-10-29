@@ -10,7 +10,7 @@ const DEFAULT_WASTE_RATE = 0.015
 const validDailyPrices = marketHistory
   .filter(record => Number.isFinite(record.average) && record.average > 0)
   .sort((a, b) => a.date.localeCompare(b.date))
-const latestKnownDate = validDailyPrices.at(-1)?.date
+const latestKnownDate = marketHistory[marketHistory.length - 1]?.date
 const latestPublishedAverage = validDailyPrices.at(-1)?.average ?? 162728.5
 const fiveDayWindowStart = latestKnownDate
   ? new Date(new Date(latestKnownDate + 'T00:00:00Z').getTime() - 4 * 86400000)
