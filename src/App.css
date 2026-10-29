@@ -2864,7 +2864,10 @@ footer span:first-child {
 
 /* Readability pass: use more of the A4 page while keeping all 19 catalogue items together. */
 @media print {
-  .customer-print-document { font-size: 8pt !important; }
+  .customer-print-document {
+    --customer-invoice-print-readable: ready !important;
+    font-size: 8pt !important;
+  }
   .customer-print-header {
     gap: 10px !important;
     margin-bottom: 7px !important;
