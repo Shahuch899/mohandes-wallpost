@@ -156,7 +156,7 @@ try {
   if (estimatePageCount !== 1) {
     throw new Error(`Two-line engineer estimate printed to ${estimatePageCount} pages instead of one A4 page.`)
   }
-  console.log('PASS: estimate row calculations, 900,000 toman total, customer WhatsApp and Telegram content, and one-page A4 quote.
+  console.log('PASS: estimate row calculations, 900,000 toman total, customer WhatsApp and Telegram content, and one-page A4 quote.')
 } finally {
   await browser.close()
 }
