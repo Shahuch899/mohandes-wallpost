@@ -1,0 +1,118 @@
+const VAT_RATE = 0.10
+const OPERATING_RATE = 0.20
+const DEFAULT_WASTE_RATE = 0.015
+
+// Initial market baseline from the five most recent historical price records
+// published for 2 mm Mobarakeh black sheet, 1250 x 2500, cut sheet.
+// Records: 162730, 162730, 164550, 163640, 163640 Toman/kg.
+// Automatic daily source collection is a separate follow-up; do not describe
+// this baseline as a confirmed five-distinct-day, three-source average.
+const MARKET_PRICE_RECORDS = [162730, 162730, 164550, 163640, 163640]
+const STEEL_PRICE_PER_KG = MARKET_PRICE_RECORDS.reduce((sum, price) => sum + price, 0) / MARKET_PRICE_RECORDS.length
+const STEEL_DENSITY_KG_M3 = 7850
+const PRICE_UPDATED_LABEL = '۱۴۰۵/۰۸/۰۶'
+
+function weightKg(lengthCm, developedWidthCm, thicknessMm) {
+  return lengthCm * developedWidthCm * thicknessMm * STEEL_DENSITY_KG_M3 / 10000000
+}
+
+function salePriceFromWeight(theoreticalWeightKg) {
+  const rawMaterial = STEEL_PRICE_PER_KG * theoreticalWeightKg
+  const withWaste = rawMaterial * (1 + DEFAULT_WASTE_RATE)
+  const beforeTax = withWaste * (1 + OPERATING_RATE)
+  const withTax = beforeTax * (1 + VAT_RATE)
+  return Math.round(withTax / 1000) * 1000
+}
+
+function sheetProduct({ id, name, dimensions, wallCm, lengthCm, developedWidthCm, thicknessMm = 2, unit = 'عدد', group }) {
+  const theoreticalWeightKg = weightKg(lengthCm, developedWidthCm, thicknessMm)
+  return {
+    id, name, dimensions, wallCm, unit, group,
+    priceToman: salePriceFromWeight(theoreticalWeightKg),
+  }
+}
+
+function makeCatalog() {
+  const items = []
+  for (const wallCm of [10, 15, 20]) {
+    const webCm = wallCm + 0.5
+    for (const lengthCm of [20, 30, 40]) {
+      items.push(sheetProduct({
+        id: `interrupted-${wallCm}-${lengthCm}`,
+        name: `ناودانی منقطع ${lengthCm} سانتی‌متر`,
+        dimensions: `${lengthCm} × ${webCm} × 7 سانتی‌متر`,
+        wallCm, lengthCm, developedWidthCm: webCm + 14,
+        group: 'ناودانی منقطع',
+      }))
+    }
+    items.push(sheetProduct({
+      id: `u-post-${wallCm}`,
+      name: 'وادار انتهایی U',
+      dimensions: `300 × ${webCm} × 5 سانتی‌متر`,
+      wallCm, lengthCm: 300, developedWidthCm: webCm + 10,
+      group: 'وادار انتهایی',
+    }))
+    items.push(sheetProduct({
+      id: `h-post-${wallCm}`,
+      name: 'وادار میانی H',
+      dimensions: `300 × ${webCm} × 5 سانتی‌متر`,
+      wallCm, lengthCm: 300, developedWidthCm: 2 * (webCm + 10),
+      group: 'وادار میانی',
+    }))
+    const slidingWebCm = wallCm + 1
+    items.push(sheetProduct({
+      id: `sliding-${wallCm}`,
+      name: 'ناودانی کشویی سقفی',
+      dimensions: `20 × ${slidingWebCm} × 5 سانتی‌متر`,
+      wallCm, lengthCm: 20, developedWidthCm: slidingWebCm + 10,
+      group: 'ناودانی کشویی',
+    }))
+  }
+
+  const plateWeight = weightKg(20, 10, 4)
+  items.push({
+    id: 'base-plate-10x20x4',
+    name: 'صفحه زیر وادار',
+    dimensions: '10 × 20 سانتی‌متر، ضخامت 4 میلی‌متر',
+    wallCm: null,
+    unit: 'عدد',
+    group: 'صفحه زیر وادار',
+    priceToman: salePriceFromWeight(plateWeight),
+  })
+
+  // Do not invent retail prices for hardware where a verified purchase price
+  // has not been supplied or validated. These can be activated later.
+  items.push({
+    id: 'anchor-hsa-m10x90',
+    name: 'رول‌بولت HSA سایز 10×90',
+    dimensions: 'سایز 10×90',
+    wallCm: null,
+    unit: 'عدد',
+    group: 'رول‌بولت',
+    priceToman: null,
+  })
+  items.push({
+    id: 'screw-rawlplug-8',
+    name: 'پیچ و رول‌پلاک سایز 8',
+    dimensions: 'سایز 8',
+    wallCm: null,
+    unit: 'ست',
+    group: 'پیچ و رول‌پلاک',
+    priceToman: null,
+  })
+  return items
+}
+
+const catalog = makeCatalog()
+
+export async function onRequestGet() {
+  return Response.json({
+    ok: true,
+    updatedAt: PRICE_UPDATED_LABEL,
+    products: catalog,
+  }, {
+    headers: {
+      'Cache-Control': 'public, max-age=300, s-maxage=300',
+    },
+  })
+}
