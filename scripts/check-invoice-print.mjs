@@ -152,7 +152,7 @@ try {
   await page.evaluate(() => document.fonts.ready)
   const estimatePdf = await page.pdf({ format: 'A4', printBackground: true, preferCSSPageSize: true })
   const estimatePdfText = estimatePdf.toString('latin1')
-  const estimatePageCount = (estimatePdfText.match(/\\/Type\\s*\\/Page\\b/g) || []).length
+  const estimatePageCount = (estimatePdfText.match(/\/Type\s*\/Page\b/g) || []).length
   if (estimatePageCount !== 1) {
     throw new Error(`Two-line engineer estimate printed to ${estimatePageCount} pages instead of one A4 page.`)
   }
