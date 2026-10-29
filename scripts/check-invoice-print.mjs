@@ -18,15 +18,17 @@ try {
     try {
       await requestCard.waitFor({ state: 'visible', timeout: 5000 })
       await page.emulateMedia({ media: 'print' })
-      const marker = await page.locator('#root').evaluate((element) =>
-        getComputedStyle(element).getPropertyValue('--customer-invoice-print-isolated').trim()
-      )
+      const markers = await page.locator('#root').evaluate((element) => ({
+        isolated: getComputedStyle(element).getPropertyValue('--customer-invoice-print-isolated').trim(),
+        readable: getComputedStyle(document.querySelector('.customer-print-document'))
+          .getPropertyValue('--customer-invoice-print-readable').trim(),
+      }))
       await page.emulateMedia({ media: 'screen' })
-      if (marker === 'ready') {
+      if (markers.isolated === 'ready' && markers.readable === 'ready') {
         ready = true
         break
       }
-      console.log(`Latest print CSS not deployed yet (${attempt}/24; marker: ${marker || 'missing'})`)
+      console.log(`Latest print CSS not deployed yet (${attempt}/24; isolated: ${markers.isolated || 'missing'}, readable: ${markers.readable || 'missing'})`)
     } catch {
       console.log(`Waiting for the latest Cloudflare deployment (${attempt}/24)`)
     }
@@ -61,6 +63,7 @@ try {
     const table = document.querySelector('.customer-print-table')
     return {
       printMarker: getComputedStyle(root).getPropertyValue('--customer-invoice-print-isolated').trim(),
+      readableMarker: getComputedStyle(invoice).getPropertyValue('--customer-invoice-print-readable').trim(),
       rootRect: root?.getBoundingClientRect().toJSON(),
       bodyScrollHeight: document.body.scrollHeight,
       invoiceRect: invoice?.getBoundingClientRect().toJSON(),
@@ -85,6 +88,32 @@ try {
   }
 
   console.log(`PASS: ${productCount} products, ${invoiceRows} invoice rows, one A4 PDF page (${pdf.length} bytes).`)
+
+  await page.emulateMedia({ media: 'screen' })
+  await page.locator('.module-card').filter({ hasText: 'محاسبه توسط مهندس' }).first().click()
+  await page.locator('.engineer-request').waitFor({ state: 'visible' })
+  await page.locator('.engineer-upload-box input[type="file"]').setInputFiles({
+    name: 'test-plan.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from('%PDF-1.4\\n% engineer request smoke test\\n%%EOF'),
+  })
+  await page.locator('.engineer-request-field input[type="tel"]').fill('09123456789')
+  await page.locator('.engineer-request-field input[type="text"]').fill('آزمایش مشتری')
+  await page.locator('.engineer-request-notes textarea').fill('ارتفاع طبقه ۳ متر')
+  const whatsappHref = await page.locator('.engineer-whatsapp-button').getAttribute('href')
+  if (!whatsappHref) throw new Error('WhatsApp request link is missing.')
+  const whatsappUrl = new URL(whatsappHref)
+  const requestMessage = whatsappUrl.searchParams.get('text') || ''
+  if (whatsappUrl.hostname !== 'wa.me' || whatsappUrl.pathname !== '/989149458870') {
+    throw new Error('WhatsApp link does not point to the configured engineer contact.')
+  }
+  for (const expected of ['آزمایش مشتری', '09123456789', 'test-plan.pdf', 'ارتفاع طبقه ۳ متر']) {
+    if (!requestMessage.includes(expected)) throw new Error(`Engineer request WhatsApp text is missing: ${expected}`)
+  }
+  if (!(await page.locator('.engineer-share-button').isVisible())) {
+    throw new Error('Cross-messenger file-share button is not visible.')
+  }
+  console.log('PASS: engineer request accepts a plan file and builds a WhatsApp message with name, phone, file name, and notes.')
 } finally {
   await browser.close()
 }
