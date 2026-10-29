@@ -1,0 +1,38 @@
+name: A4 invoice print regression
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'src/App.jsx'
+      - 'src/App.css'
+      - 'src/ProductPricing.jsx'
+      - 'src/EngineerRequest.jsx'
+      - 'scripts/check-invoice-print.mjs'
+      - '.github/workflows/check-invoice-print.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  invoice-print:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install project dependencies
+        run: npm ci
+      - name: Install browser test tools
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Check that all priced products print on one A4 page
+        env:
+          BASE_URL: https://mohandes-wallpost.pages.dev
+        run: node scripts/check-invoice-print.mjs
