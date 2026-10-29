@@ -74,10 +74,7 @@ export default function ProductPricing() {
           <h2>محصولات وال‌پست</h2>
           <p>فهرست محصولات و قیمت فروش</p>
         </div>
-        <div className="pricing-status pricing-customer-status">
-          <span className="pricing-status-dot" />
-          <span>{updatedAt ? `آخرین به‌روزرسانی: ${updatedAt}` : 'قیمت فروش محصولات'}</span>
-        </div>
+
       </div>
 
       <div className="customer-product-toolbar" role="group" aria-label="انتخاب ضخامت دیوار">
