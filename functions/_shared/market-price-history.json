@@ -1,5 +1,38 @@
 [
   {
+    "date": "2026-10-26",
+    "jalaliDate": "۱۴۰۵/۰۸/۰۴",
+    "prices": {
+      "ahanonline": 163640,
+      "ahanprice": null,
+      "markazeahan": null
+    },
+    "average": 163640,
+    "sourcesUsed": 1
+  },
+  {
+    "date": "2026-10-27",
+    "jalaliDate": "۱۴۰۵/۰۸/۰۵",
+    "prices": {
+      "ahanonline": 163640,
+      "ahanprice": null,
+      "markazeahan": null
+    },
+    "average": 163640,
+    "sourcesUsed": 1
+  },
+  {
+    "date": "2026-10-28",
+    "jalaliDate": "۱۴۰۵/۰۸/۰۶",
+    "prices": {
+      "ahanonline": 162730,
+      "ahanprice": 162727,
+      "markazeahan": null
+    },
+    "average": 162729,
+    "sourcesUsed": 2
+  },
+  {
     "date": "2026-10-29",
     "jalaliDate": "۱۴۰۵/۰۸/۰۷",
     "prices": {
