@@ -7,9 +7,10 @@ const PRODUCT_URLS = {
   ahanprice: 'https://ahanprice.com/Price/%D9%88%D8%B1%D9%82-%D8%B3%DB%8C%D8%A7%D9%87',
 }
 const MARKAZE_AHAN_URLS = [
-  'https://www.markazeahan.com/product-category/black-sheet/',
-  'https://www.markazeahan.com/product-category/steel-sheet-price/',
-  'https://www.markazeahan.com/product-category/steel-plate-price/',
+  // Official product category linked from the CentreAhan homepage. This page
+  // currently responds with 404; do not substitute the stainless-sheet page
+  // or guess a price for black 2 mm sheet.
+  'https://www.markazeahan.com/product-category/%D9%88%D8%B1%D9%82/',
 ]
 const REQUEST_HEADERS = {
   'user-agent': 'Mozilla/5.0 (compatible; MohandesWallpostPriceBot/1.0; +https://mohandes-wallpost.pages.dev)',
