@@ -190,13 +190,28 @@ function formatToman(value) {
   return new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 0 }).format(value) + ' تومان'
 }
 
+function parseNumericInput(value) {
+  const digitMap = {
+    '۰': '0', '۱': '1', '۲': '2', '۳': '3', '۴': '4',
+    '۵': '5', '۶': '6', '۷': '7', '۸': '8', '۹': '9',
+    '٠': '0', '١': '1', '٢': '2', '٣': '3', '٤': '4',
+    '٥': '5', '٦': '6', '٧': '7', '٨': '8', '٩': '9',
+  }
+  const normalized = String(value ?? '')
+    .replace(/[۰-۹٠-٩]/g, digit => digitMap[digit])
+    .replace(/[،٬,]/g, '')
+    .replace(/٫/g, '.')
+    .trim()
+  return normalized === '' ? NaN : Number(normalized)
+}
+
 export default function ProductPricing() {
   const [wastePercent, setWastePercent] = useState(String(DEFAULT_WASTE_PERCENT))
   const [activeWall, setActiveWall] = useState('all')
   const [steelPricePerKg, setSteelPricePerKg] = useState('')
   const [hardwarePrices, setHardwarePrices] = useState({})
 
-  const normalizedSteelPrice = Number(String(steelPricePerKg).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[،٬,]/g, ''))
+  const normalizedSteelPrice = parseNumericInput(steelPricePerKg)
   const hasSteelPrice = steelPricePerKg.trim() !== '' && Number.isFinite(normalizedSteelPrice) && normalizedSteelPrice > 0
   const visibleCatalog = WALLPOST_PRODUCT_CATALOG.filter((item) => activeWall === 'all' || item.wallCm === Number(activeWall) || item.wallCm === null)
   const theoreticalSteelWeight = (product) => product.theoreticalWeightKg == null
@@ -338,6 +353,10 @@ export default function ProductPricing() {
                 const weight = theoreticalSteelWeight(item)
                 const isHardware = item.pricingType === 'hardware'
                 const hardwarePrice = hardwarePrices[item.id] || ''
+                const parsedHardwarePrice = parseNumericInput(hardwarePrice)
+                const hardwareFinalPrice = Number.isFinite(parsedHardwarePrice) && parsedHardwarePrice > 0
+                  ? parsedHardwarePrice * (1 + OPERATING_PERCENT / 100) * (1 + VAT_PERCENT / 100)
+                  : null
                 const calculation = !isHardware && hasSteelPrice && weight != null
                   ? calculateWallpostProductPrice({ steelPricePerKg: normalizedSteelPrice, weightKg: weight, wastePercent })
                   : null
@@ -357,7 +376,7 @@ export default function ProductPricing() {
                     </td>
                     <td>
                       {isHardware
-                        ? (hardwarePrice && Number(hardwarePrice) > 0 ? 'متعلقات؛ قیمت‌گذاری جداگانه لازم است' : 'در انتظار قیمت خرید')
+                        ? (hardwareFinalPrice != null ? formatToman(hardwareFinalPrice) : 'در انتظار قیمت خرید')
                         : calculation ? formatToman(calculation.finalPrice) : 'پس از اتصال میانگین پنج‌روزه'}
                     </td>
                   </tr>
