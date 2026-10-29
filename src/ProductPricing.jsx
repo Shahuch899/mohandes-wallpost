@@ -44,7 +44,8 @@ export default function ProductPricing() {
   }, [])
 
   const visibleProducts = products.filter((product) =>
-    activeWall === 'all' || product.wallCm === null || product.wallCm === Number(activeWall)
+    Number.isFinite(product.priceToman) &&
+    (activeWall === 'all' || product.wallCm === null || product.wallCm === Number(activeWall))
   )
   const invoiceItems = products
     .filter((product) => Number(quantities[product.id] || 0) > 0 && Number.isFinite(product.priceToman))
