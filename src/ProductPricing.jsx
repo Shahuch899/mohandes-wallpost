@@ -15,7 +15,6 @@ function toPersianDate(date = new Date()) {
 
 export default function ProductPricing() {
   const [products, setProducts] = useState([])
-  const [updatedAt, setUpdatedAt] = useState('')
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState(false)
   const [activeWall, setActiveWall] = useState('all')
@@ -33,7 +32,6 @@ export default function ProductPricing() {
         }
         if (!active) return
         setProducts(data.products)
-        setUpdatedAt(data.updatedAt || '')
         setLoadError(false)
       })
       .catch(() => {
