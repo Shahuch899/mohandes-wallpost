@@ -1,16 +1,25 @@
+import marketHistory from '../_shared/market-price-history.json'
+
 const VAT_RATE = 0.10
 const OPERATING_RATE = 0.20
 const DEFAULT_WASTE_RATE = 0.015
 
-// Initial market baseline from the five most recent historical price records
-// published for 2 mm Mobarakeh black sheet, 1250 x 2500, cut sheet.
-// Records: 162730, 162730, 164550, 163640, 163640 Toman/kg.
-// Automatic daily source collection is a separate follow-up; do not describe
-// this baseline as a confirmed five-distinct-day, three-source average.
-const MARKET_PRICE_RECORDS = [162730, 162730, 164550, 163640, 163640]
-const STEEL_PRICE_PER_KG = MARKET_PRICE_RECORDS.reduce((sum, price) => sum + price, 0) / MARKET_PRICE_RECORDS.length
+// Temporary price baseline from five recent published product-price records.
+// The daily collector below stores one source-comparable snapshot per Tehran day.
+// Once five distinct daily snapshots exist, the backend automatically switches
+// to the rolling five-day average. No markup breakdown is returned to customers.
+const FALLBACK_OBSERVATIONS = [162730, 162730, 164550, 163640, 163640]
+const FALLBACK_STEEL_PRICE = FALLBACK_OBSERVATIONS.reduce((sum, price) => sum + price, 0) / FALLBACK_OBSERVATIONS.length
+const validDailyPrices = marketHistory
+  .filter(record => Number.isFinite(record.average) && record.average > 0)
+  .sort((a, b) => a.date.localeCompare(b.date))
+const hasFiveDailyPrices = validDailyPrices.length >= 5
+const recentDailyPrices = validDailyPrices.slice(-5)
+const STEEL_PRICE_PER_KG = hasFiveDailyPrices
+  ? recentDailyPrices.reduce((sum, record) => sum + record.average, 0) / recentDailyPrices.length
+  : FALLBACK_STEEL_PRICE
 const STEEL_DENSITY_KG_M3 = 7850
-const PRICE_UPDATED_LABEL = '۱۴۰۵/۰۸/۰۶'
+const PRICE_UPDATED_LABEL = validDailyPrices.at(-1)?.jalaliDate || '۱۴۰۵/۰۸/۰۶'
 
 function weightKg(lengthCm, developedWidthCm, thicknessMm) {
   return lengthCm * developedWidthCm * thicknessMm * STEEL_DENSITY_KG_M3 / 10000000
