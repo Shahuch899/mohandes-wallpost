@@ -41,12 +41,15 @@ jobs:
                 const data = JSON.parse(fs.readFileSync('/tmp/mohandes-products.json', 'utf8'));
                 if (data.ok !== true || !Array.isArray(data.products)) throw new Error('Unexpected product API response');
                 const priced = data.products.filter(p => Number.isFinite(p.priceToman) && p.priceToman > 0);
+                const pricedWithAntiRust = data.products.filter(p => Number.isFinite(p.priceTomanWithAntiRust) && p.priceTomanWithAntiRust > p.priceToman);
                 if (priced.length < 15) throw new Error('Too few public priced products: ' + priced.length);
+                if (pricedWithAntiRust.length < 15) throw new Error('Anti-rust price is missing or not higher for enough products: ' + pricedWithAntiRust.length);
                 const rawBundle = fs.existsSync('/tmp/mohandes-app.js') ? fs.readFileSync('/tmp/mohandes-app.js', 'utf8') : '';
                 const bundle = rawBundle.replace(/\\\\u([0-9a-fA-F]{4})/g, (_, code) => String.fromCharCode(parseInt(code, 16)));
                 if (!bundle.includes('نام خریدار') || !bundle.includes('پیش‌فاکتور شما')) throw new Error('Live frontend bundle does not contain the latest customer invoice fields');
-                console.log('Live product API OK; products:', data.products.length, 'priced products:', priced.length);
-                console.log('Live frontend bundle includes customer invoice and buyer fields.');
+                if (!bundle.includes('ضدزنگ') || !bundle.includes('۱۵٬۰۰۰')) throw new Error('Live frontend bundle does not contain the anti-rust option and rate');
+                console.log('Live product API OK; products:', data.products.length, 'priced products:', priced.length, 'anti-rust priced products:', pricedWithAntiRust.length);
+                console.log('Live frontend bundle includes the invoice, buyer fields, and anti-rust option.');
               "; then
                 echo "Live homepage, latest customer invoice UI, and product-price API are responding successfully."
                 exit 0
