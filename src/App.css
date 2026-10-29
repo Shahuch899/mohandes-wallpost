@@ -2396,3 +2396,69 @@ footer span:first-child {
     break-after: auto !important;
   }
 }
+
+
+/* Buyer fields for the printable customer proforma */
+.customer-details-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 11px;
+  margin: 0 0 15px;
+  padding: 13px;
+  border: 1px solid #e7e9ee;
+  border-radius: 11px;
+  background: #fbfcfe;
+}
+.customer-details-grid label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  color: #5c6572;
+  font-size: 11px;
+  font-weight: 700;
+}
+.customer-details-grid input {
+  width: 100%;
+  min-width: 0;
+  padding: 10px 11px;
+  border: 1px solid #dce1e8;
+  border-radius: 8px;
+  background: #fff;
+  color: #252a32;
+  font: inherit;
+  font-size: 12px;
+}
+.customer-details-grid input::placeholder {
+  color: #9aa1ab;
+  font-weight: 400;
+}
+.customer-address-field {
+  grid-column: 1 / -1;
+}
+.customer-print-meta {
+  flex-wrap: wrap;
+  line-height: 1.9;
+}
+.customer-print-meta span {
+  flex: 1 1 28%;
+}
+@media (max-width: 650px) {
+  .customer-details-grid {
+    grid-template-columns: 1fr;
+    padding: 11px;
+  }
+  .customer-address-field {
+    grid-column: auto;
+  }
+}
+@media print {
+  .customer-details-grid {
+    display: none !important;
+  }
+  .customer-print-meta {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 5px 10px !important;
+    font-size: 7.5pt !important;
+  }
+}
