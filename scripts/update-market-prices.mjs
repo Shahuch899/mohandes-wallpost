@@ -8,13 +8,12 @@ const PRODUCT_URLS = {
 }
 const MARKAZE_AHAN_URLS = [
   // Official product category linked from the CentreAhan homepage. This page
-  // currently responds with 404; do not substitute the stainless-sheet page
-  // or guess a price for black 2 mm sheet.
+  // currently responds with 404; do not substitute its stainless-sheet list.
   'https://www.markazeahan.com/product-category/%D9%88%D8%B1%D9%82/',
 ]
 const REQUEST_HEADERS = {
   'user-agent': 'Mozilla/5.0 (compatible; MohandesWallpostPriceBot/1.0; +https://mohandes-wallpost.pages.dev)',
-  'accept': 'text/html,application/xhtml+xml',
+  accept: 'text/html,application/xhtml+xml',
   'accept-language': 'fa-IR,fa;q=0.9,en;q=0.7',
 }
 
@@ -26,6 +25,19 @@ function normalizeDigits(value) {
     '٥': '5', '٦': '6', '٧': '7', '٨': '8', '٩': '9',
   }
   return String(value ?? '').replace(/[۰-۹٠-٩]/g, digit => map[digit])
+}
+
+function normalizeJalaliDate(value) {
+  const normalized = normalizeDigits(value)
+  const match = normalized.match(/(14\d{2})[\/.-](\d{1,2})[\/.-](\d{1,2})/)
+  if (!match) return null
+  return `${match[1]}/${match[2].padStart(2, '0')}/${match[3].padStart(2, '0')}`
+}
+
+function firstJalaliDate(value) {
+  const normalized = normalizeDigits(value)
+  const match = normalized.match(/14\d{2}[\/.-]\d{1,2}[\/.-]\d{1,2}/)
+  return match ? normalizeJalaliDate(match[0]) : null
 }
 
 function parsePrice(value) {
@@ -45,17 +57,26 @@ function stripHtml(value) {
 }
 
 async function fetchText(url) {
-  const response = await fetch(url, { headers: REQUEST_HEADERS, redirect: 'follow', signal: AbortSignal.timeout(18000) })
+  const response = await fetch(url, {
+    headers: REQUEST_HEADERS,
+    redirect: 'follow',
+    signal: AbortSignal.timeout(18000),
+  })
   if (!response.ok) throw new Error(`HTTP ${response.status} for ${url}`)
   return response.text()
 }
 
-function findAhanOnlinePriceFromPage(html) {
+function findAhanOnlinePriceFromPage(html, fallbackJalaliDate) {
   const directText = stripHtml(html)
-  const directMatch = directText.match(/قیمت\s*هر\s*کیلوگرم[^0-9]{0,70}([0-9][0-9٬,]{5,})\s*تومان/i)
+  const directMatch = directText.match(/قیمت\s*هر\s*کیلوگرم\s*:?\s*([0-9][0-9٬,]{5,})\s*تومان/i)
   if (directMatch) {
-    const parsed = parsePrice(directMatch[1])
-    if (parsed) return parsed
+    const price = parsePrice(directMatch[1])
+    if (price) {
+      return {
+        price,
+        jalaliDate: firstJalaliDate(directText) || fallbackJalaliDate,
+      }
+    }
   }
 
   const rows = html.match(/<tr\b[^>]*>[\s\S]*?<\/tr>/gi) || []
@@ -64,32 +85,26 @@ function findAhanOnlinePriceFromPage(html) {
     if (!/ورق سیاه/.test(text) || !/مبارکه/.test(text)) continue
     if (!/(?:1250\s*[×*]\s*2500|2500\s*[×*]\s*1250|۱۲۵۰\s*[×*]\s*۲۵۰۰|۲۵۰۰\s*[×*]\s*۱۲۵۰)/.test(text)) continue
     if (!/برش خورده|برش‌خورده|بنگاه تهران/.test(text)) continue
+
     const cells = [...row.matchAll(/<t[dh]\b[^>]*>([\s\S]*?)<\/t[dh]>/gi)].map(match => stripHtml(match[1]))
+    const date = cells.map(firstJalaliDate).find(Boolean) || firstJalaliDate(text) || fallbackJalaliDate
     const candidates = cells.map(cell => {
       const match = cell.match(/[0-9][0-9٬,]{5,}/)
       return match ? parsePrice(match[0]) : null
     }).filter(Boolean)
-    if (candidates.length) return candidates[candidates.length - 1]
-  }
-
-  const marker = directText.indexOf('ورق سیاه 2 فولاد مبارکه 1250*2500')
-  if (marker >= 0) {
-    const fragment = directText.slice(marker, marker + 380)
-    const priceMatch = fragment.match(/([0-9][0-9٬,]{5,})\s*تومان/)
-    if (priceMatch) return parsePrice(priceMatch[1])
+    if (candidates.length) return { price: candidates[candidates.length - 1], jalaliDate: date }
   }
   return null
 }
 
-async function fetchAhanOnline() {
+async function fetchAhanOnline(todayJalali) {
   const productHtml = await fetchText(PRODUCT_URLS.ahanonline)
-  const directPrice = findAhanOnlinePriceFromPage(productHtml)
+  const directPrice = findAhanOnlinePriceFromPage(productHtml, todayJalali)
   if (directPrice) return directPrice
 
-  // Category table fallback: accept only matching Mobarakeh 2 mm cut sheet 1250x2500.
   try {
     const categoryHtml = await fetchText(PRODUCT_URLS.ahanonlineCategory)
-    return findAhanOnlinePriceFromPage(categoryHtml)
+    return findAhanOnlinePriceFromPage(categoryHtml, todayJalali)
   } catch (error) {
     console.warn('AhanOnline category fallback failed:', error.message)
     return null
@@ -104,22 +119,21 @@ async function fetchAhanPrice() {
     if (!/ورق سیاه/.test(text) || !/2\s*میل/.test(text) || !/مبارکه/.test(text)) continue
     if (!/(?:2500\s*\*\s*1250|1250\s*\*\s*2500)/.test(text)) continue
     const cells = [...row.matchAll(/<t[dh]\b[^>]*>([\s\S]*?)<\/t[dh]>/gi)].map(match => stripHtml(match[1]))
-    const likelyPrice = cells[3] || ''
-    const cellMatch = likelyPrice.match(/[0-9][0-9٬,]{5,}/)
-    if (cellMatch) {
-      const parsed = parsePrice(cellMatch[0])
-      if (parsed) return parsed
-    }
-    const candidates = [...text.matchAll(/[0-9][0-9٬,]{5,}/g)].map(match => parsePrice(match[0])).filter(Boolean)
-    if (candidates.length) return candidates[0]
+    const price = parsePrice(cells[3] || '')
+    const sourceDate = cells.map(firstJalaliDate).find(Boolean) || firstJalaliDate(text)
+    if (price) return { price, jalaliDate: sourceDate }
   }
 
   const text = stripHtml(html)
   const marker = text.indexOf('قیمت ورق سیاه 2 میل 2500*1250 مبارکه')
   if (marker >= 0) {
-    const nearby = text.slice(marker, marker + 320)
-    const candidates = [...nearby.matchAll(/[0-9][0-9٬,]{5,}/g)].map(match => parsePrice(match[0])).filter(Boolean)
-    if (candidates.length) return candidates[0]
+    const nearby = text.slice(marker, marker + 400)
+    const priceMatch = nearby.match(/([0-9][0-9٬,]{5,})/)
+    const date = firstJalaliDate(nearby)
+    if (priceMatch) {
+      const price = parsePrice(priceMatch[1])
+      if (price) return { price, jalaliDate: date }
+    }
   }
   return null
 }
@@ -135,11 +149,12 @@ async function fetchMarkazeAhan() {
         if (!/(?:\b2\b|۲)\s*(?:میل|میلی.?متر)/.test(text)) continue
         if (!/(?:1250\s*\*\s*2500|2500\s*\*\s*1250|۱۲۵۰\s*[×*]\s*۲۵۰۰|۲۵۰۰\s*[×*]\s*۱۲۵۰)/.test(text)) continue
         const cells = [...row.matchAll(/<t[dh]\b[^>]*>([\s\S]*?)<\/t[dh]>/gi)].map(match => stripHtml(match[1]))
+        const sourceDate = cells.map(firstJalaliDate).find(Boolean) || firstJalaliDate(text)
         const candidates = cells.map(cell => {
           const match = cell.match(/[0-9][0-9٬,]{5,}/)
           return match ? parsePrice(match[0]) : null
         }).filter(Boolean)
-        if (candidates.length) return candidates[0]
+        if (candidates.length) return { price: candidates[candidates.length - 1], jalaliDate: sourceDate }
       }
     } catch (error) {
       console.warn('Centre Ahan source not available at', url, error.message)
@@ -157,46 +172,94 @@ function tehranDate() {
 }
 
 function tehranJalaliDate() {
-  return new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
+  return normalizeJalaliDate(new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
     timeZone: 'Asia/Tehran', year: 'numeric', month: '2-digit', day: '2-digit',
-  }).format(new Date())
+  }).format(new Date()))
+}
+
+function findRecordByJalaliDate(records, jalaliDate) {
+  return records.find(record => normalizeJalaliDate(record.jalaliDate) === jalaliDate)
+}
+
+function recalculateRecord(record) {
+  record.sourceDates ||= {}
+  record.prices ||= { ahanonline: null, ahanprice: null, markazeahan: null }
+  const available = Object.values(record.prices).filter(price => Number.isFinite(price) && price > 0)
+  record.sourcesUsed = available.length
+  record.average = available.length
+    ? Math.round(available.reduce((sum, price) => sum + price, 0) / available.length)
+    : null
 }
 
 async function main() {
-  const previous = JSON.parse(await readFile(HISTORY_PATH, 'utf8').catch(() => '[]'))
+  const history = JSON.parse(await readFile(HISTORY_PATH, 'utf8').catch(() => '[]'))
+  const todayDate = tehranDate()
+  const todayJalali = tehranJalaliDate()
+
   const [ahanonline, ahanprice, markazeahan] = await Promise.all([
-    fetchAhanOnline().catch(error => { console.warn('AhanOnline source failed:', error.message); return null }),
+    fetchAhanOnline(todayJalali).catch(error => { console.warn('AhanOnline source failed:', error.message); return null }),
     fetchAhanPrice().catch(error => { console.warn('AhanPrice source failed:', error.message); return null }),
-    fetchMarkazeAhan().catch(error => { console.warn('MarkazeAhan source failed:', error.message); return null }),
+    fetchMarkazeAhan().catch(error => { console.warn('CentreAhan source failed:', error.message); return null }),
   ])
-  const sourcePrices = [ahanonline, ahanprice, markazeahan].filter(value => Number.isFinite(value) && value > 0)
-  const average = sourcePrices.length ? Math.round(sourcePrices.reduce((sum, value) => sum + value, 0) / sourcePrices.length) : null
-  const date = tehranDate()
-  const record = {
-    date,
-    jalaliDate: tehranJalaliDate(),
-    prices: { ahanonline, ahanprice, markazeahan },
-    average,
-    sourcesUsed: sourcePrices.length,
+  const observations = [
+    { name: 'ahanonline', observation: ahanonline },
+    { name: 'ahanprice', observation: ahanprice },
+    { name: 'markazeahan', observation: markazeahan },
+  ]
+
+  let todayRecord = findRecordByJalaliDate(history, todayJalali)
+  if (!todayRecord && observations.some(item => item.observation?.price > 0 && (normalizeJalaliDate(item.observation.jalaliDate) || todayJalali) === todayJalali)) {
+    todayRecord = {
+      date: todayDate,
+      jalaliDate: todayJalali,
+      prices: { ahanonline: null, ahanprice: null, markazeahan: null },
+      sourceDates: {},
+      average: null,
+      sourcesUsed: 0,
+    }
+    history.push(todayRecord)
   }
 
-  const index = previous.findIndex(item => item.date === date)
-  if (index >= 0) previous[index] = record
-  else previous.push(record)
-  previous.sort((a, b) => a.date.localeCompare(b.date))
-  const retained = previous.slice(-90)
+  for (const { name, observation } of observations) {
+    if (!observation || !Number.isFinite(observation.price) || observation.price <= 0) continue
+    const sourceDate = normalizeJalaliDate(observation.jalaliDate) || todayJalali
+    let target = findRecordByJalaliDate(history, sourceDate)
+
+    // If a source has an older published quote, attach it to that historic day
+    // rather than counting yesterday's quote as if it were updated today.
+    if (!target && sourceDate === todayJalali) target = todayRecord
+    if (!target) {
+      console.warn(`Ignoring ${name} price dated ${sourceDate}; no matching stored date exists.`)
+      continue
+    }
+    target.prices ||= { ahanonline: null, ahanprice: null, markazeahan: null }
+    target.sourceDates ||= {}
+    target.prices[name] = observation.price
+    target.sourceDates[name] = sourceDate
+  }
+
+  for (const record of history) recalculateRecord(record)
+  history.sort((a, b) => a.date.localeCompare(b.date))
+  const retained = history.slice(-90)
   await writeFile(HISTORY_PATH, JSON.stringify(retained, null, 2) + '\n')
 
+  const currentRecord = findRecordByJalaliDate(retained, todayJalali)
+  const validDays = retained.filter(item => Number.isFinite(item.average) && item.average > 0)
   console.log(JSON.stringify({
-    date: record.date,
-    jalaliDate: record.jalaliDate,
-    sourcePrices: record.prices,
-    average: record.average,
-    sourcesUsed: record.sourcesUsed,
-    retainedDays: retained.filter(item => Number.isFinite(item.average)).length,
+    date: todayDate,
+    jalaliDate: todayJalali,
+    observations: {
+      ahanonline: ahanonline ? { price: ahanonline.price, jalaliDate: ahanonline.jalaliDate } : null,
+      ahanprice: ahanprice ? { price: ahanprice.price, jalaliDate: ahanprice.jalaliDate } : null,
+      markazeahan: markazeahan ? { price: markazeahan.price, jalaliDate: markazeahan.jalaliDate } : null,
+    },
+    currentDayAverage: currentRecord?.average ?? null,
+    currentDaySources: currentRecord?.sourcesUsed ?? 0,
+    retainedDays: validDays.length,
   }, null, 2))
-  if (!sourcePrices.length) {
-    throw new Error('No valid price was collected from any source; historical data was preserved as a no-price daily record.')
+
+  if (!currentRecord || !Number.isFinite(currentRecord.average) || currentRecord.average <= 0) {
+    throw new Error('No valid price observation dated today was collected. Historical records are preserved.')
   }
 }
 
