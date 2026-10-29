@@ -32,15 +32,22 @@ jobs:
             HOME_CODE="$(curl -L -sS -o /tmp/mohandes-home.html -w '%{http_code}' --max-time 20 "$BASE_URL/?healthcheck=$GITHUB_SHA" || true)"
             API_CODE="$(curl -L -sS -o /tmp/mohandes-products.json -w '%{http_code}' --max-time 20 "$BASE_URL/api/products?healthcheck=$GITHUB_SHA" || true)"
             if [[ "$HOME_CODE" == "200" && "$API_CODE" == "200" ]]; then
+              ASSET_PATH="$(grep -oE '/assets/[^" ]+\\.js' /tmp/mohandes-home.html | head -n 1 || true)"
+              if [[ -n "$ASSET_PATH" ]]; then
+                curl -L -sS -f --max-time 20 "$BASE_URL$ASSET_PATH?healthcheck=$GITHUB_SHA" -o /tmp/mohandes-app.js || true
+              fi
               if node --input-type=module -e "
                 import fs from 'node:fs';
                 const data = JSON.parse(fs.readFileSync('/tmp/mohandes-products.json', 'utf8'));
                 if (data.ok !== true || !Array.isArray(data.products)) throw new Error('Unexpected product API response');
                 const priced = data.products.filter(p => Number.isFinite(p.priceToman) && p.priceToman > 0);
                 if (priced.length < 15) throw new Error('Too few public priced products: ' + priced.length);
+                const bundle = fs.existsSync('/tmp/mohandes-app.js') ? fs.readFileSync('/tmp/mohandes-app.js', 'utf8') : '';
+                if (!bundle.includes('نام خریدار') || !bundle.includes('پیش‌فاکتور شما')) throw new Error('Live frontend bundle does not contain the latest customer invoice fields');
                 console.log('Live product API OK; products:', data.products.length, 'priced products:', priced.length);
+                console.log('Live frontend bundle includes customer invoice and buyer fields.');
               "; then
-                echo "Live homepage and product-price API are responding successfully."
+                echo "Live homepage, latest customer invoice UI, and product-price API are responding successfully."
                 exit 0
               fi
             fi
