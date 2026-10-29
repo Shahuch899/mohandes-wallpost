@@ -207,8 +207,11 @@ async function main() {
     { name: 'markazeahan', observation: markazeahan },
   ]
 
+  // Snapshot every quote currently visible on each source page.
+  // Prices may stay unchanged while the source publication date stays old;
+  // record the observation today anyway. Missing source prices are simply skipped.
   let todayRecord = findRecordByJalaliDate(history, todayJalali)
-  if (!todayRecord && observations.some(item => item.observation?.price > 0 && (normalizeJalaliDate(item.observation.jalaliDate) || todayJalali) === todayJalali)) {
+  if (!todayRecord && observations.some(item => item.observation?.price > 0)) {
     todayRecord = {
       date: todayDate,
       jalaliDate: todayJalali,
@@ -221,21 +224,11 @@ async function main() {
   }
 
   for (const { name, observation } of observations) {
-    if (!observation || !Number.isFinite(observation.price) || observation.price <= 0) continue
-    const sourceDate = normalizeJalaliDate(observation.jalaliDate) || todayJalali
-    let target = findRecordByJalaliDate(history, sourceDate)
-
-    // If a source has an older published quote, attach it to that historic day
-    // rather than counting yesterday's quote as if it were updated today.
-    if (!target && sourceDate === todayJalali) target = todayRecord
-    if (!target) {
-      console.warn(`Ignoring ${name} price dated ${sourceDate}; no matching stored date exists.`)
-      continue
-    }
-    target.prices ||= { ahanonline: null, ahanprice: null, markazeahan: null }
-    target.sourceDates ||= {}
-    target.prices[name] = observation.price
-    target.sourceDates[name] = sourceDate
+    if (!observation || !Number.isFinite(observation.price) || observation.price <= 0 || !todayRecord) continue
+    todayRecord.prices ||= { ahanonline: null, ahanprice: null, markazeahan: null }
+    todayRecord.sourceDates ||= {}
+    todayRecord.prices[name] = observation.price
+    todayRecord.sourceDates[name] = normalizeJalaliDate(observation.jalaliDate) || todayJalali
   }
 
   for (const record of history) recalculateRecord(record)
@@ -259,7 +252,7 @@ async function main() {
   }, null, 2))
 
   if (!currentRecord || !Number.isFinite(currentRecord.average) || currentRecord.average <= 0) {
-    throw new Error('No valid price observation dated today was collected. Historical records are preserved.')
+    console.warn('No valid quote was found today. Available historical snapshots are retained; missing prices are not fabricated.')
   }
 }
 
