@@ -48,8 +48,9 @@ jobs:
                 const bundle = rawBundle.replace(/\\\\u([0-9a-fA-F]{4})/g, (_, code) => String.fromCharCode(parseInt(code, 16)));
                 if (!bundle.includes('نام خریدار') || !bundle.includes('پیش‌فاکتور شما')) throw new Error('Live frontend bundle does not contain the latest customer invoice fields');
                 if (!bundle.includes('ضدزنگ') || !bundle.includes('۱۵٬۰۰۰')) throw new Error('Live frontend bundle does not contain the anti-rust option and rate');
+                if (!bundle.includes('محاسبه توسط مهندس') || !bundle.includes('بارگذاری نقشه') || !bundle.includes('روبیکا') || !bundle.includes('wa.me')) throw new Error('Live frontend bundle does not include the manual engineer request and messaging options');
                 console.log('Live product API OK; products:', data.products.length, 'priced products:', priced.length, 'anti-rust priced products:', pricedWithAntiRust.length);
-                console.log('Live frontend bundle includes the invoice, buyer fields, and anti-rust option.');
+                console.log('Live frontend bundle includes the invoice, anti-rust option, and manual engineer request form.');
               "; then
                 echo "Live homepage, latest customer invoice UI, and product-price API are responding successfully."
                 exit 0
