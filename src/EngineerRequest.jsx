@@ -10,6 +10,10 @@ const ACCEPTED_TYPES = new Set([
 ])
 const ENGINEER_WHATSAPP = '989149458870'
 
+function currentPersianDate() {
+  return new Intl.DateTimeFormat('fa-IR-u-ca-persian', { year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())
+}
+
 const initialEstimateRows = [
   { id: 1, name: 'ناودانی منقطع', dimensions: '', quantity: '', unit: 'عدد', unitPrice: '' },
   { id: 2, name: 'وادار میانی H', dimensions: '', quantity: '', unit: 'عدد', unitPrice: '' },
@@ -58,7 +62,7 @@ export default function EngineerRequest() {
   const [estimateMessage, setEstimateMessage] = useState('')
   const [estimateMessageType, setEstimateMessageType] = useState('info')
   const [estimateSharing, setEstimateSharing] = useState(false)
-  const estimateDate = useMemo(() => new Intl.DateTimeFormat('fa-IR-u-ca-persian', { year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()), [])
+  const estimateDate = useMemo(() => currentPersianDate(), [])
 
   const requestText = useMemo(() => {
     const lines = [
