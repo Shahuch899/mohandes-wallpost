@@ -2462,3 +2462,176 @@ footer span:first-child {
     font-size: 7.5pt !important;
   }
 }
+
+
+/* Anti-rust pricing selector */
+.customer-coating-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 16px;
+  border: 1px solid #e4cf6b;
+  border-radius: 12px;
+  background: #fffdf2;
+  color: #292d34;
+  cursor: pointer;
+}
+.customer-coating-option input {
+  width: 21px;
+  height: 21px;
+  flex: 0 0 auto;
+  margin: 0;
+  accent-color: #c19b11;
+  cursor: pointer;
+}
+.customer-coating-option > span {
+  display: grid;
+  gap: 3px;
+}
+.customer-coating-option strong {
+  font-size: 13px;
+  font-weight: 800;
+}
+.customer-coating-option small {
+  color: #6d7480;
+  font-size: 11px;
+  line-height: 1.8;
+}
+
+/* Customer invoice: compact and predictable A4 print layout */
+@media print {
+  @page { size: A4 portrait; margin: 7mm; }
+  html, body, #root {
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    background: #fff !important;
+  }
+  body * { visibility: hidden !important; }
+  .print-document:not(.customer-print-document),
+  .print-document:not(.customer-print-document) * {
+    visibility: hidden !important;
+  }
+  .customer-print-document,
+  .customer-print-document * {
+    visibility: visible !important;
+  }
+  .customer-print-document {
+    display: block !important;
+    position: fixed !important;
+    inset: 0 !important;
+    width: auto !important;
+    max-width: none !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 1mm !important;
+    box-sizing: border-box !important;
+    color: #111 !important;
+    background: #fff !important;
+    font-family: Tahoma, Arial, sans-serif !important;
+    font-size: 7pt !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  .customer-print-page {
+    width: 100% !important;
+    min-height: 0 !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    page-break-before: auto !important;
+    page-break-after: auto !important;
+    break-before: auto !important;
+    break-after: auto !important;
+    overflow: visible !important;
+  }
+  .customer-print-header {
+    gap: 7px !important;
+    margin-bottom: 5px !important;
+    padding-bottom: 5px !important;
+    border-bottom-width: 1px !important;
+  }
+  .customer-print-header > div:first-child {
+    gap: 2px !important;
+    padding: 5px 7px !important;
+  }
+  .customer-print-header strong { font-size: 11pt !important; }
+  .customer-print-header span { font-size: 7pt !important; }
+  .customer-print-title {
+    gap: 2px !important;
+    padding: 6px !important;
+  }
+  .customer-print-title strong { font-size: 12pt !important; }
+  .customer-print-title span { font-size: 7pt !important; }
+  .customer-print-meta {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 2px 7px !important;
+    margin: 4px 0 6px !important;
+    padding: 5px 7px !important;
+    font-size: 6.5pt !important;
+    line-height: 1.5 !important;
+    overflow-wrap: anywhere !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+  .customer-print-meta span { min-width: 0 !important; }
+  .customer-print-table {
+    width: 100% !important;
+    min-width: 0 !important;
+    table-layout: fixed !important;
+    border-collapse: collapse !important;
+    font-size: 6.8pt !important;
+    break-inside: auto !important;
+  }
+  .customer-print-table thead { display: table-header-group !important; }
+  .customer-print-table tr {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+  .customer-print-table th,
+  .customer-print-table td {
+    padding: 2px 3px !important;
+    line-height: 1.35 !important;
+    vertical-align: middle !important;
+    overflow-wrap: anywhere !important;
+    border: 1px solid #777 !important;
+  }
+  .customer-print-table th { font-size: 6.5pt !important; }
+  .customer-print-table th:nth-child(1) { width: 7% !important; }
+  .customer-print-table th:nth-child(2) { width: 35% !important; }
+  .customer-print-table th:nth-child(3) { width: 9% !important; }
+  .customer-print-table th:nth-child(4) { width: 24% !important; }
+  .customer-print-table th:nth-child(5) { width: 25% !important; }
+  .customer-print-table td small {
+    margin-top: 1px !important;
+    font-size: 6pt !important;
+    line-height: 1.25 !important;
+  }
+  .customer-print-grand-total {
+    width: 54% !important;
+    margin: 6px 0 5px auto !important;
+    padding: 6px 9px !important;
+    font-size: 8pt !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+  .customer-print-grand-total strong { font-size: 9pt !important; }
+  .customer-print-signatures {
+    margin-top: 10px !important;
+    padding-top: 7px !important;
+    font-size: 7pt !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+  .customer-print-footer {
+    margin-top: 6px !important;
+    padding-top: 4px !important;
+    font-size: 6pt !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+}
