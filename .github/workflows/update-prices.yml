@@ -1,0 +1,38 @@
+name: Update daily steel price references
+
+on:
+  schedule:
+    - cron: '15 8 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  collect-prices:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out master
+        uses: actions/checkout@v4
+        with:
+          ref: master
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Collect current source prices and save history
+        run: node scripts/update-market-prices.mjs
+
+      - name: Commit updated market history
+        run: |
+          if git diff --quiet -- functions/_shared/market-price-history.json; then
+            echo "No price history change to commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add functions/_shared/market-price-history.json
+          git commit -m "Update daily market price history"
+          git push
