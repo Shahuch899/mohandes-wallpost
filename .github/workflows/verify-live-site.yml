@@ -10,6 +10,8 @@ on:
       - 'src/ProductPricing.jsx'
       - 'functions/api/products.js'
       - 'functions/_shared/market-price-history.json'
+      - 'scripts/update-market-prices.mjs'
+      - '.github/workflows/update-prices.yml'
       - '.github/workflows/verify-live-site.yml'
   workflow_dispatch:
 
