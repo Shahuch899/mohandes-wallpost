@@ -3,6 +3,7 @@ import marketHistory from '../_shared/market-price-history.json'
 const VAT_RATE = 0.10
 const OPERATING_RATE = 0.20
 const DEFAULT_WASTE_RATE = 0.015
+const ANTI_RUST_RATE_PER_KG = 15000
 
 // Each run records a daily snapshot of every quote the collector can read.
 // Average all available source quotes in the latest five-calendar-day window;
@@ -34,8 +35,8 @@ function weightKg(lengthCm, developedWidthCm, thicknessMm) {
   return lengthCm * developedWidthCm * thicknessMm * STEEL_DENSITY_KG_M3 / 10000000
 }
 
-function salePriceFromWeight(theoreticalWeightKg) {
-  const rawMaterial = STEEL_PRICE_PER_KG * theoreticalWeightKg
+function salePriceFromWeight(theoreticalWeightKg, pricePerKg = STEEL_PRICE_PER_KG) {
+  const rawMaterial = pricePerKg * theoreticalWeightKg
   const withWaste = rawMaterial * (1 + DEFAULT_WASTE_RATE)
   const beforeTax = withWaste * (1 + OPERATING_RATE)
   const withTax = beforeTax * (1 + VAT_RATE)
@@ -47,6 +48,7 @@ function sheetProduct({ id, name, dimensions, wallCm, lengthCm, developedWidthCm
   return {
     id, name, dimensions, wallCm, unit, group,
     priceToman: salePriceFromWeight(theoreticalWeightKg),
+    priceTomanWithAntiRust: salePriceFromWeight(theoreticalWeightKg, STEEL_PRICE_PER_KG + ANTI_RUST_RATE_PER_KG),
   }
 }
 
@@ -96,6 +98,7 @@ function makeCatalog() {
     unit: 'عدد',
     group: 'صفحه زیر وادار',
     priceToman: salePriceFromWeight(plateWeight),
+    priceTomanWithAntiRust: salePriceFromWeight(plateWeight, STEEL_PRICE_PER_KG + ANTI_RUST_RATE_PER_KG),
   })
 
   // Do not invent retail prices for hardware where a verified purchase price
@@ -108,6 +111,7 @@ function makeCatalog() {
     unit: 'عدد',
     group: 'رول‌بولت',
     priceToman: null,
+    priceTomanWithAntiRust: null,
   })
   items.push({
     id: 'screw-rawlplug-8',
@@ -117,6 +121,7 @@ function makeCatalog() {
     unit: 'ست',
     group: 'پیچ و رول‌پلاک',
     priceToman: null,
+    priceTomanWithAntiRust: null,
   })
   return items
 }
