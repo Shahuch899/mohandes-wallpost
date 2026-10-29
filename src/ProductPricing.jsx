@@ -18,6 +18,7 @@ export default function ProductPricing() {
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState(false)
   const [activeWall, setActiveWall] = useState('all')
+  const [antiRust, setAntiRust] = useState(false)
   const [quantities, setQuantities] = useState({})
   const [customerName, setCustomerName] = useState('')
   const [customerPhone, setCustomerPhone] = useState('')
@@ -46,13 +47,18 @@ export default function ProductPricing() {
     return () => { active = false }
   }, [])
 
+  function currentPrice(product) {
+    const price = antiRust ? product.priceTomanWithAntiRust : product.priceToman
+    return Number.isFinite(price) ? price : null
+  }
+
   const visibleProducts = products.filter((product) =>
-    Number.isFinite(product.priceToman) &&
+    Number.isFinite(currentPrice(product)) &&
     (activeWall === 'all' || product.wallCm === null || product.wallCm === Number(activeWall))
   )
   const invoiceItems = products
-    .filter((product) => Number(quantities[product.id] || 0) > 0 && Number.isFinite(product.priceToman))
-    .map((product) => ({ ...product, quantity: Number(quantities[product.id]) }))
+    .filter((product) => Number(quantities[product.id] || 0) > 0 && Number.isFinite(currentPrice(product)))
+    .map((product) => ({ ...product, priceToman: currentPrice(product), quantity: Number(quantities[product.id]) }))
   const invoiceTotal = invoiceItems.reduce((total, item) => total + item.priceToman * item.quantity, 0)
 
   function addProduct(product) {
@@ -78,6 +84,19 @@ export default function ProductPricing() {
         </div>
 
       </div>
+
+      <label className="customer-coating-option">
+        <input
+          type="checkbox"
+          checked={antiRust}
+          onChange={(event) => setAntiRust(event.target.checked)}
+          aria-label="محاسبه قیمت با ضدزنگ"
+        />
+        <span>
+          <strong>محاسبه با ضدزنگ</strong>
+          <small>در صورت انتخاب، ۱۵٬۰۰۰ تومان به قیمت هر کیلوگرم فولاد در محاسبه قیمت اقلام اضافه می‌شود.</small>
+        </span>
+      </label>
 
       <div className="customer-product-toolbar" role="group" aria-label="انتخاب ضخامت دیوار">
         {[
@@ -121,9 +140,9 @@ export default function ProductPricing() {
                 <div>
                   <span className="customer-price-label">قیمت فروش</span>
                   <strong className={product.priceToman == null ? 'customer-product-price is-pending' : 'customer-product-price'}>
-                    {product.priceToman == null ? 'به‌زودی' : formatToman(product.priceToman)}
+                    {currentPrice(product) == null ? 'به‌زودی' : formatToman(currentPrice(product))}
                   </strong>
-                  {product.priceToman != null && <small>برای هر {product.unit}</small>}
+                  {currentPrice(product) != null && <small>برای هر {product.unit}</small>}
                 </div>
                 {product.priceToman != null ? (
                   <button type="button" className="customer-add-button" onClick={() => addProduct(product)}>
@@ -248,6 +267,7 @@ export default function ProductPricing() {
             <span>خریدار: {customerName.trim() || '—'}</span>
             <span>تماس: {customerPhone.trim() || '—'}</span>
             <span>نشانی پروژه: {projectAddress.trim() || '—'}</span>
+            <span>وضعیت ضدزنگ: {antiRust ? 'با ضدزنگ' : 'بدون ضدزنگ'}</span>
           </div>
           <table className="print-table invoice-items-print customer-print-table">
             <thead>
