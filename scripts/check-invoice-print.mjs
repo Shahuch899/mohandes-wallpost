@@ -114,6 +114,49 @@ try {
     throw new Error('Cross-messenger file-share button is not visible.')
   }
   console.log('PASS: engineer request accepts a plan file and builds a WhatsApp message with name, phone, file name, and notes.')
+
+  const estimateNames = page.getByLabel('شرح کالا')
+  const estimateQuantities = page.getByLabel('تعداد')
+  const estimatePrices = page.getByLabel('قیمت واحد')
+  await estimateNames.nth(0).fill('ناودانی منقطع')
+  await page.getByLabel('ابعاد و مشخصات').nth(0).fill('۳۰ × ۱۵٫۵ × ۷')
+  await estimateQuantities.nth(0).fill('3')
+  await estimatePrices.nth(0).fill('200000')
+  await estimateNames.nth(1).fill('وادار میانی H')
+  await estimateQuantities.nth(1).fill('2')
+  await estimatePrices.nth(1).fill('150000')
+
+  const totalText = await page.locator('.engineer-estimate-total strong').innerText()
+  if (!totalText.includes('۹۰۰') || !totalText.includes('تومان')) {
+    throw new Error('Estimate total did not calculate to 900,000 toman: ' + totalText)
+  }
+  const firstAmount = await page.locator('.engineer-estimate-table tbody tr').nth(0).locator('.engineer-estimate-amount').innerText()
+  if (!firstAmount.includes('۶۰۰')) throw new Error('First line amount was not calculated as 600,000 toman: ' + firstAmount)
+
+  const quoteWhatsAppUrl = new URL(await page.locator('.engineer-estimate-messenger-links .engineer-whatsapp-button').getAttribute('href'))
+  if (quoteWhatsAppUrl.hostname !== 'wa.me' || quoteWhatsAppUrl.pathname !== '/989123456789') {
+    throw new Error('Customer estimate WhatsApp link did not target the customer's phone: ' + quoteWhatsAppUrl.href)
+  }
+  const quoteWhatsAppText = quoteWhatsAppUrl.searchParams.get('text') || ''
+  for (const expected of ['ناودانی منقطع', 'وادار میانی H', '۹۰۰٬۰۰۰ تومان', '09123456789']) {
+    if (!quoteWhatsAppText.includes(expected)) throw new Error(`Estimate WhatsApp text is missing: ${expected}`)
+  }
+
+  const telegramUrl = new URL(await page.locator('.engineer-telegram-button').getAttribute('href'))
+  const telegramText = telegramUrl.searchParams.get('text') || ''
+  if (telegramUrl.hostname !== 't.me' || !telegramText.includes('ناودانی منقطع') || !telegramText.includes('۹۰۰٬۰۰۰ تومان')) {
+    throw new Error('Telegram share link does not include the calculated estimate.')
+  }
+
+  await page.emulateMedia({ media: 'print' })
+  await page.evaluate(() => document.fonts.ready)
+  const estimatePdf = await page.pdf({ format: 'A4', printBackground: true, preferCSSPageSize: true })
+  const estimatePdfText = estimatePdf.toString('latin1')
+  const estimatePageCount = (estimatePdfText.match(/\\/Type\\s*\\/Page\\b/g) || []).length
+  if (estimatePageCount !== 1) {
+    throw new Error(`Two-line engineer estimate printed to ${estimatePageCount} pages instead of one A4 page.`)
+  }
+  console.log('PASS: estimate row calculations, 900,000 toman total, customer WhatsApp and Telegram content, and one-page A4 quote.
 } finally {
   await browser.close()
 }
