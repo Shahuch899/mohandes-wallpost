@@ -58,6 +58,7 @@ export default function EngineerRequest() {
   const [estimateMessage, setEstimateMessage] = useState('')
   const [estimateMessageType, setEstimateMessageType] = useState('info')
   const [estimateSharing, setEstimateSharing] = useState(false)
+  const estimateDate = useMemo(() => new Intl.DateTimeFormat('fa-IR-u-ca-persian', { year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()), [])
 
   const requestText = useMemo(() => {
     const lines = [
@@ -430,7 +431,7 @@ export default function EngineerRequest() {
               <span>مشتری: {customerName.trim() || '—'}</span>
               <span>شماره تماس: {phone.trim() || '—'}</span>
               <span>فایل نقشه: {planFile?.name || '—'}</span>
-              <span>تاریخ: {new Intl.DateTimeFormat('fa-IR-u-ca-persian', { year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())}</span>
+              <span>تاریخ: {estimateDate}</span>
             </div>
             <table className="engineer-estimate-print-table">
               <thead><tr><th>ردیف</th><th>شرح کالا</th><th>ابعاد / مشخصات</th><th>تعداد</th><th>واحد</th><th>قیمت واحد (تومان)</th><th>مبلغ (تومان)</th></tr></thead>
