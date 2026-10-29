@@ -4,6 +4,7 @@ import './App.css'
 import QuickWallpostCalculator from './QuickWallpostCalculator.jsx'
 import WallpostRegulations from './WallpostRegulations.jsx'
 import ProductPricing from './ProductPricing.jsx'
+import EngineerRequest from './EngineerRequest.jsx'
 
 const STORAGE_KEY = 'mohandes-wallpost-projects'
 const DB_NAME = 'mohandes-wallpost-files'
@@ -145,6 +146,7 @@ const modules = [
   { number: '03', icon: '✓', title: 'کنترل ضوابط', description: 'بررسی موارد فنی پیش از تأیید نهایی' },
   { number: '04', icon: '§', title: 'قوانین و ضوابط وال‌پست', description: 'کتابخانه استاندارد ۲۸۰۰، منابع PDF و نکات اجرایی' },
   { number: '05', icon: '٪', title: 'قیمت روز محصولات', description: 'میانگین پنج‌روزه ورق، فرمول هزینه‌ها و قیمت فروش محصولات' },
+  { number: '06', icon: '✉', title: 'محاسبه توسط مهندس', description: 'ارسال نقشه و دریافت فهرست اقلام و برآورد دستی، بدون هوش مصنوعی پولی' },
 ]
 
 function AuthScreen({ mode, setMode, form, setForm, message, busy, onSubmit, onCancel }) {
@@ -906,6 +908,9 @@ async function openSavedFile(file) {
           <button type="button" className={`menu-item ${selected === 'قیمت روز محصولات' ? 'active' : ''}`} aria-current={selected === 'قیمت روز محصولات' ? 'page' : undefined} onClick={() => navigateTo('قیمت روز محصولات')}>
             <span aria-hidden="true">٪</span> قیمت روز محصولات
           </button>
+          <button type="button" className={`menu-item ${selected === 'محاسبه توسط مهندس' ? 'active' : ''}`} aria-current={selected === 'محاسبه توسط مهندس' ? 'page' : undefined} onClick={() => navigateTo('محاسبه توسط مهندس')}>
+            <span aria-hidden="true">✉</span> محاسبه توسط مهندس
+          </button>
         </nav>
 
         <div className="sidebar-bottom">
@@ -1477,6 +1482,13 @@ async function openSavedFile(file) {
           <>
             <button className="close-button" onClick={() => setSelected(null)}>بازگشت به داشبورد ×</button>
             <ProductPricing />
+          </>
+        )}
+
+        {selected === 'محاسبه توسط مهندس' && (
+          <>
+            <button className="close-button" onClick={() => setSelected(null)}>بازگشت به داشبورد ×</button>
+            <EngineerRequest />
           </>
         )}
 
