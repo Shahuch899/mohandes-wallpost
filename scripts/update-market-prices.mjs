@@ -211,7 +211,9 @@ async function main() {
   // Prices may stay unchanged while the source publication date stays old;
   // record the observation today anyway. Missing source prices are simply skipped.
   let todayRecord = findRecordByJalaliDate(history, todayJalali)
-  if (!todayRecord && observations.some(item => item.observation?.price > 0)) {
+  // Keep a calendar-day row even if every source is unavailable. The rolling
+  // window remains five calendar days; missing prices stay excluded.
+  if (!todayRecord) {
     todayRecord = {
       date: todayDate,
       jalaliDate: todayJalali,
