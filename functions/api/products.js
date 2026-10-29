@@ -4,20 +4,18 @@ const VAT_RATE = 0.10
 const OPERATING_RATE = 0.20
 const DEFAULT_WASTE_RATE = 0.015
 
-// Temporary price baseline from five recent published product-price records.
-// The daily collector below stores one source-comparable snapshot per Tehran day.
-// Once five distinct daily snapshots exist, the backend automatically switches
-// to the rolling five-day average. No markup breakdown is returned to customers.
-const FALLBACK_OBSERVATIONS = [162730, 162730, 164550, 163640, 163640]
-const FALLBACK_STEEL_PRICE = FALLBACK_OBSERVATIONS.reduce((sum, price) => sum + price, 0) / FALLBACK_OBSERVATIONS.length
+// Price snapshots are stored once per Tehran calendar day by the scheduled
+// collector. The backend uses the latest five distinct daily averages once
+// available; before then, it uses the most recent validated source average.
 const validDailyPrices = marketHistory
   .filter(record => Number.isFinite(record.average) && record.average > 0)
   .sort((a, b) => a.date.localeCompare(b.date))
 const hasFiveDailyPrices = validDailyPrices.length >= 5
 const recentDailyPrices = validDailyPrices.slice(-5)
+const latestPublishedAverage = validDailyPrices.at(-1)?.average ?? 162728.5
 const STEEL_PRICE_PER_KG = hasFiveDailyPrices
   ? recentDailyPrices.reduce((sum, record) => sum + record.average, 0) / recentDailyPrices.length
-  : FALLBACK_STEEL_PRICE
+  : latestPublishedAverage
 const STEEL_DENSITY_KG_M3 = 7850
 const PRICE_UPDATED_LABEL = validDailyPrices.at(-1)?.jalaliDate || '۱۴۰۵/۰۸/۰۶'
 
