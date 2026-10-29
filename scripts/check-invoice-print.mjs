@@ -11,7 +11,7 @@ try {
   let ready = false
   for (let attempt = 1; attempt <= 24; attempt++) {
     await page.goto(baseUrl, { waitUntil: 'domcontentloaded', timeout: 90000 }).catch(() => {})
-    const requestCard = page.getByRole('button', { name: /محاسبه توسط مهندس/ })
+    const requestCard = page.locator('.module-card').filter({ hasText: 'محاسبه توسط مهندس' }).first()
     try {
       await requestCard.waitFor({ state: 'visible', timeout: 5000 })
       ready = true
