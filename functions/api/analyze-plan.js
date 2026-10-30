@@ -44,12 +44,12 @@ export async function onRequestPost({ request, env }) {
       return jsonResponse({ ok: false, message: 'تعداد درخواست‌های رایگان از این اتصال زیاد شده است؛ کمی بعد دوباره تلاش کن.' }, 429)
     }
   }
-  // BeatAPI is the configured OpenAI-compatible provider for this project.
-  // Accept the preferred BEATAPI_API_KEY name and the older OPENAI_API_KEY
-  // name so existing Cloudflare secrets do not have to be replaced immediately.
-  const apiKey = env.BEATAPI_API_KEY || env.OPENAI_API_KEY
+  // Route each secret to its matching provider. An official OpenAI key must
+  // never be sent to BeatAPI, and a BeatAPI key must never be sent to OpenAI.
+  const provider = env.BEATAPI_API_KEY ? 'beatapi' : env.OPENAI_API_KEY ? 'openai' : ''
+  const apiKey = provider === 'beatapi' ? env.BEATAPI_API_KEY : env.OPENAI_API_KEY
   if (!apiKey) {
-    return jsonResponse({ ok: false, message: 'کلید BEATAPI_API_KEY در محیط Cloudflare تنظیم نشده است. برای سازگاری، نام قدیمی OPENAI_API_KEY نیز پذیرفته می‌شود.' }, 503)
+    return jsonResponse({ ok: false, message: 'کلید هوش مصنوعی تنظیم نشده است. در Cloudflare یک Secret با نام OPENAI_API_KEY یا BEATAPI_API_KEY تعریف کن.' }, 503)
   }
 
   let fileName = ''
@@ -173,52 +173,42 @@ export async function onRequestPost({ request, env }) {
     })
   }
 
-  // Try the free model first, then only the explicitly supported fallback IDs.
-  // Paid fallback models can incur charges if the free model is unavailable.
-  const modelsToTry = [
-    'gpt-6.1-sol-free',
-    'gpt-5.6-sol',
-    'gpt-6.1-sol',
-    'gpt-6-luna',
-  ]
+  // Use one known model per provider. Never send an OpenAI secret to BeatAPI
+  // or automatically fall back to a potentially billable alternative model.
+  const endpoint = provider === 'beatapi'
+    ? 'https://direct.beatapi.io/v1/responses'
+    : 'https://api.openai.com/v1/responses'
+  const selectedModel = provider === 'beatapi' ? 'gpt-6.1-sol-free' : 'gpt-4.1-mini'
   let upstream
-  let selectedModel = ''
   let lastStatus = 0
-  for (const model of modelsToTry) {
-    try {
-      const response = await fetch('https://direct.beatapi.io/v1/responses', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${apiKey}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          model,
-          input: [{ role: 'user', content }],
-          max_output_tokens: 5000,
-        }),
-      })
-      upstream = response
-      selectedModel = model
-      lastStatus = response.status
-      // Only switch models for permission/not-found errors. Other errors should
-      // be surfaced instead of silently repeating potentially billable requests.
-      if (response.ok || (response.status !== 403 && response.status !== 404)) break
-    } catch (error) {
-      console.error('BeatAPI request failed:', error)
-      return jsonResponse({ ok: false, message: 'ارتباط با سرویس هوش مصنوعی برقرار نشد.' }, 502)
-    }
+  try {
+    upstream = await fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model: selectedModel,
+        input: [{ role: 'user', content }],
+        max_output_tokens: 5000,
+      }),
+    })
+    lastStatus = upstream.status
+  } catch (error) {
+    console.error('AI provider request failed:', provider, error)
+    return jsonResponse({ ok: false, message: 'ارتباط با سرویس هوش مصنوعی برقرار نشد.' }, 502)
   }
 
   if (!upstream) {
     return jsonResponse({ ok: false, message: 'پاسخی از سرویس هوش مصنوعی دریافت نشد.' }, 502)
   }
   if (!upstream.ok) {
-    console.error('BeatAPI analysis returned status:', lastStatus, 'model:', selectedModel)
-    if (lastStatus === 401) return jsonResponse({ ok: false, message: 'کلید BeatAPI معتبر نیست یا غیرفعال شده است؛ کلید را در پنل BeatAPI بررسی کن.' }, 502)
-    if (lastStatus === 402) return jsonResponse({ ok: false, message: 'اعتبار حساب یا سقف مصرف کلید BeatAPI برای این درخواست کافی نیست.' }, 402)
-    if (lastStatus === 403) return jsonResponse({ ok: false, message: 'کلید BeatAPI اجازه استفاده از هیچ‌یک از مدل‌های جایگزین تنظیم‌شده را ندارد؛ مجوز مدل‌ها را بررسی کن.' }, 502)
-    if (lastStatus === 404) return jsonResponse({ ok: false, message: 'هیچ‌یک از شناسه‌های مدل تنظیم‌شده در BeatAPI پیدا نشد؛ فهرست مدل‌های فعال کلید را بررسی کن.' }, 502)
+    console.error('AI analysis returned status:', lastStatus, 'provider:', provider, 'model:', selectedModel)
+    if (lastStatus === 401) return jsonResponse({ ok: false, message: provider === 'beatapi' ? 'کلید BeatAPI معتبر نیست یا غیرفعال شده است؛ تنظیم آن را در پنل BeatAPI بررسی کن.' : 'کلید OpenAI معتبر نیست یا دسترسی ندارد؛ نام Secret و وضعیت کلید را بررسی کن.' }, 502)
+    if (lastStatus === 402) return jsonResponse({ ok: false, message: 'اعتبار حساب یا سقف مصرف سرویس هوش مصنوعی برای این درخواست کافی نیست.' }, 402)
+    if (lastStatus === 403) return jsonResponse({ ok: false, message: 'کلید سرویس هوش مصنوعی اجازه استفاده از مدل انتخاب‌شده را ندارد؛ دسترسی مدل و حساب را بررسی کن.' }, 502)
+    if (lastStatus === 404) return jsonResponse({ ok: false, message: 'مدل انتخاب‌شده در سرویس هوش مصنوعی پیدا نشد یا فعال نیست؛ تنظیم مدل را بررسی کن.' }, 502)
     if (lastStatus === 429) return jsonResponse({ ok: false, message: 'اعتبار BeatAPI تمام شده یا محدودیت درخواست فعال است؛ موجودی و سقف مصرف را در پنل BeatAPI بررسی کن.' }, 429)
     return jsonResponse({ ok: false, message: 'سرویس هوش مصنوعی نتوانست نقشه را تحلیل کند. کمی بعد دوباره تلاش کن.' }, 502)
   }
