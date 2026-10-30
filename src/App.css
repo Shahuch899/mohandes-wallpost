@@ -1061,6 +1061,312 @@ footer span:first-child {
 }
 
 
+/* Mohandes Wallpost — industrial identity and masonry texture refresh */
+:root {
+  --yellow: #f4b928;
+  --black: #20242b;
+  --muted: #707987;
+  --border: #e3e5e8;
+}
+
+.app {
+  background-color: #f3f2ee;
+  background-image:
+    linear-gradient(90deg, #ffffffa8, #f4f2edeb),
+    repeating-linear-gradient(0deg, #d8d3c8 0 1px, transparent 1px 27px),
+    repeating-linear-gradient(90deg, #d8d3c8 0 1px, transparent 1px 54px);
+}
+
+.main {
+  background-image:
+    linear-gradient(90deg, rgba(247,246,242,.94), rgba(247,246,242,.84)),
+    repeating-linear-gradient(0deg, transparent 0 27px, rgba(151,143,127,.12) 27px 28px),
+    repeating-linear-gradient(90deg, transparent 0 53px, rgba(151,143,127,.12) 53px 54px);
+}
+
+.sidebar {
+  background:
+    linear-gradient(145deg, rgba(32,36,43,.96), rgba(24,28,34,.99)),
+    repeating-linear-gradient(0deg, #ffffff08 0 1px, transparent 1px 24px);
+  border-left: 4px solid var(--yellow);
+}
+
+.brand-logo {
+  position: relative;
+  border-radius: 9px;
+  box-shadow: inset 0 0 0 2px #20242b, 0 0 0 2px var(--yellow);
+  background: linear-gradient(135deg, #ffd765, #e7a90c);
+}
+
+.welcome {
+  isolation: isolate;
+  border: 1px solid #424852;
+  background:
+    linear-gradient(105deg, rgba(30,35,42,.97) 0%, rgba(36,42,50,.95) 60%, rgba(42,48,56,.91) 100%),
+    repeating-linear-gradient(0deg, #ffffff0b 0 1px, transparent 1px 25px),
+    repeating-linear-gradient(90deg, #ffffff0b 0 1px, transparent 1px 50px);
+  box-shadow: 0 18px 42px rgba(28,32,39,.14);
+}
+
+.welcome::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: .5;
+  background:
+    linear-gradient(90deg, transparent 49.7%, #d7dce00d 50%, transparent 50.3%),
+    repeating-linear-gradient(0deg, transparent 0 39px, #ffffff08 39px 40px);
+  pointer-events: none;
+}
+
+.welcome::after {
+  border-color: #f4b92855;
+  box-shadow: 0 0 0 35px #f4b9280b, 0 0 0 70px #ffffff05;
+}
+
+.blueprint-frame {
+  border: 1px solid #f4b9288a;
+  background:
+    linear-gradient(90deg, transparent 49%, #f4b92822 50%, transparent 51%),
+    linear-gradient(0deg, transparent 49%, #f4b92822 50%, transparent 51%),
+    #ffffff08;
+  box-shadow: 0 0 0 8px #ffffff05, 0 12px 28px #0003;
+}
+
+.blueprint-building {
+  width: 105px;
+  height: 118px;
+  border: 3px solid var(--yellow);
+  background:
+    repeating-linear-gradient(0deg, transparent 0 15px, #aeb7c22b 15px 16px),
+    #242a32;
+  box-shadow: 7px 7px 0 #f4b92825;
+}
+
+.blueprint-building div {
+  border: 2px solid #f4b928;
+  background: repeating-linear-gradient(0deg, #f4b92812 0 5px, transparent 5px 10px);
+}
+
+.blueprint-frame > span {
+  color: var(--yellow);
+  text-shadow: 0 2px 0 #0005;
+}
+
+.section-heading h2 {
+  position: relative;
+}
+
+.section-heading h2::before {
+  content: '';
+  display: inline-block;
+  width: 5px;
+  height: 20px;
+  margin-left: 10px;
+  vertical-align: -4px;
+  border-radius: 2px;
+  background: var(--yellow);
+}
+
+.module-card {
+  position: relative;
+  overflow: hidden;
+  border-color: #e1e0db;
+  box-shadow: 0 4px 14px rgba(32,36,43,.035);
+}
+
+.module-card::after {
+  content: '';
+  position: absolute;
+  left: -22px;
+  bottom: -25px;
+  width: 78px;
+  height: 78px;
+  border: 1px solid #d7a51c33;
+  border-radius: 50%;
+  box-shadow: 0 0 0 10px #d7a51c0a, 0 0 0 20px #d7a51c08;
+  pointer-events: none;
+}
+
+.module-icon {
+  border: 1px solid #eedba6;
+  border-radius: 10px;
+  background:
+    linear-gradient(135deg, #fff7df, #ffedb3);
+  color: #60470c;
+  box-shadow: inset 0 -3px 0 #e6c45d55;
+}
+
+.work-panel,
+.user-badge,
+.saved-project,
+.module-card {
+  backdrop-filter: blur(3px);
+}
+
+.work-panel {
+  border-color: #dfded8;
+  box-shadow: 0 8px 25px rgba(32,36,43,.045);
+}
+
+.quick-upload,
+.upload-area {
+  background:
+    linear-gradient(rgba(255,255,255,.9), rgba(255,255,255,.9)),
+    repeating-linear-gradient(0deg, #d9d3c7 0 1px, transparent 1px 18px),
+    repeating-linear-gradient(90deg, #d9d3c7 0 1px, transparent 1px 36px);
+}
+
+.quick-upload-icon,
+.upload-symbol {
+  color: #5d460d;
+}
+
+.primary-button {
+  background: linear-gradient(135deg, #ffd45b, #efb51c);
+  box-shadow: 0 3px 0 #bd8a0c;
+}
+
+.primary-button:active {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 #bd8a0c;
+}
+
+.estimate-wall {
+  background:
+    repeating-linear-gradient(0deg, #f7f3e8 0 12px, #e2dac8 12px 13px),
+    repeating-linear-gradient(90deg, transparent 0 39px, #cfc5b0 39px 40px);
+  background-blend-mode: multiply;
+}
+
+.wallpost-sketch,
+.drawing-markup,
+.drawing-pdf-preview {
+  background-color: #f5f3ec;
+  background-image:
+    repeating-linear-gradient(0deg, transparent 0 23px, rgba(170,160,140,.12) 23px 24px),
+    repeating-linear-gradient(90deg, transparent 0 47px, rgba(170,160,140,.12) 47px 48px);
+}
+
+@media (max-width: 650px) {
+  .main {
+    background-image:
+      linear-gradient(rgba(247,246,242,.9), rgba(247,246,242,.9)),
+      repeating-linear-gradient(0deg, transparent 0 24px, rgba(151,143,127,.12) 24px 25px),
+      repeating-linear-gradient(90deg, transparent 0 47px, rgba(151,143,127,.12) 47px 48px);
+  }
+
+  .welcome {
+    min-height: 250px;
+    background:
+      linear-gradient(110deg, rgba(30,35,42,.97), rgba(36,42,50,.93)),
+      repeating-linear-gradient(0deg, #ffffff0b 0 1px, transparent 1px 25px),
+      repeating-linear-gradient(90deg, #ffffff0b 0 1px, transparent 1px 50px);
+  }
+
+  .blueprint {
+    display: grid;
+    position: absolute;
+    left: -26px;
+    bottom: -15px;
+    width: 120px;
+    height: 125px;
+    opacity: .42;
+    transform: scale(.76) rotate(-5deg);
+    transform-origin: bottom left;
+    pointer-events: none;
+  }
+
+  .blueprint-frame {
+    width: 115px;
+    height: 115px;
+  }
+
+  .blueprint-frame::before { width: 135px; }
+  .blueprint-frame::after { height: 135px; }
+  .blueprint-building { width: 76px; height: 84px; gap: 4px; }
+  .blueprint-frame > span { font-size: 30px; bottom: -12px; }
+
+  .module-card {
+    background: rgba(255,255,255,.96);
+  }
+}
+
+
+/* Purpose-built Wallpost engineering illustration */
+.wallpost-hero-art {
+  width: min(360px, 42%);
+  min-width: 275px;
+  height: 255px;
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  padding: 8px 10px 5px;
+  border: 1px solid #525b67;
+  border-radius: 12px;
+  background:
+    linear-gradient(rgba(245,189,50,.055) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(245,189,50,.055) 1px, transparent 1px),
+    #20262e;
+  background-size: 18px 18px;
+  box-shadow: inset 0 0 0 5px rgba(255,255,255,.018), 0 14px 35px #0002;
+}
+.wallpost-art-caption {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 8px 0;
+  color: #f5bd32;
+  font-size: 10px;
+}
+.wallpost-art-caption b {
+  color: #9da8b6;
+  font-size: 8px;
+  letter-spacing: 1.4px;
+}
+.wallpost-technical-svg {
+  display: block;
+  width: 100%;
+  max-height: 202px;
+  overflow: visible;
+}
+.wallpost-art-legend {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 8px 4px;
+  color: #c4ccd6;
+  font-size: 9px;
+}
+.wallpost-art-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.wallpost-art-legend i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: #f5bd32;
+}
+.wallpost-art-legend span:nth-child(2) i { background: #aeb8c5; }
+@media (max-width: 760px) {
+  .wallpost-hero-art {
+    width: 100%;
+    min-width: 0;
+    max-width: 340px;
+    height: 235px;
+    margin: 12px auto 0;
+  }
+  .wallpost-technical-svg { max-height: 184px; }
+  .wallpost-art-legend { font-size: 8px; }
+}
+
 /* Wallpost regulations and standards library */
 .regulations-panel { margin-top: 18px; }
 .regulations-intro { padding: 4px 0 18px; border-bottom: 1px solid #eceef2; }
