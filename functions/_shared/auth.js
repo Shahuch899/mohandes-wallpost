@@ -11,7 +11,7 @@ export function jsonResponse(data, status = 200, extraHeaders = {}) {
   if (data && typeof data === 'object' && !Array.isArray(data)) {
     if (data.ok === false && !data.code) payload = { ...data, code: `HTTP_${status}` }
     if (data.ok === true && !Object.hasOwn(data, 'data')) {
-      const { ok: _ok, ...result } = data
+      const result = Object.fromEntries(Object.entries(data).filter(([key]) => key !== 'ok'))
       payload = { ...data, data: result }
     }
   }
