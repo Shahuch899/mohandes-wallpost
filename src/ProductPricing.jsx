@@ -99,6 +99,12 @@ export default function ProductPricing() {
 
       </div>
 
+      <div className="customer-price-terms">
+        {hasSiteValue(SITE_CONFIG.pricing.vatStatus) && <span>مالیات بر ارزش افزوده: {SITE_CONFIG.pricing.vatStatus}</span>}
+        {hasSiteValue(SITE_CONFIG.pricing.shippingStatus) && <span>هزینه حمل: {SITE_CONFIG.pricing.shippingStatus}</span>}
+        {hasSiteValue(SITE_CONFIG.pricing.installationStatus) && <span>هزینه اجرا: {SITE_CONFIG.pricing.installationStatus}</span>}
+      </div>
+
       <label className="customer-coating-option">
         <input
           type="checkbox"
