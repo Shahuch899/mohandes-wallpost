@@ -396,3 +396,11 @@
   color: inherit;
   appearance: none;
 }
+
+.mw-feature-icon svg{display:block;width:24px;height:24px}
+
+.mw-floating-contact{display:none}
+@media(max-width:760px){
+  .mw-floating-contact{position:fixed;z-index:60;left:14px;bottom:14px;display:flex;gap:8px}
+  .mw-floating-contact a{display:flex;min-width:52px;min-height:48px;align-items:center;justify-content:center;padding:0 14px;border:1px solid rgba(245,198,105,.55);border-radius:14px;background:rgba(11,17,25,.96);color:#f4c76d;text-decoration:none;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+}

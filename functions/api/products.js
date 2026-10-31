@@ -1,4 +1,5 @@
 import marketHistory from '../_shared/market-price-history.json'
+import { jsonResponse } from '../_shared/auth.js'
 
 const VAT_RATE = 0.10
 const OPERATING_RATE = 0.20
@@ -129,13 +130,11 @@ function makeCatalog() {
 const catalog = makeCatalog()
 
 export async function onRequestGet() {
-  return Response.json({
+  return jsonResponse({
     ok: true,
     updatedAt: PRICE_UPDATED_LABEL,
     products: catalog,
-  }, {
-    headers: {
-      'Cache-Control': 'public, max-age=300, s-maxage=300',
-    },
+  }, 200, {
+    'Cache-Control': 'public, max-age=60, stale-while-revalidate=600',
   })
 }

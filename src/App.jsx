@@ -1,14 +1,18 @@
 
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import './App.css'
 import './EliteDesignSystem.css'
-import QuickWallpostCalculator from './QuickWallpostCalculator.jsx'
-import WallpostRegulations from './WallpostRegulations.jsx'
-import ProductPricing from './ProductPricing.jsx'
-import EngineerRequest from './EngineerRequest.jsx'
-import PublicWebsite from './PublicWebsite.jsx'
-import AdminDashboard from './AdminDashboard.jsx'
+import { trackSiteEvent } from './config/analytics.js'
+const QuickWallpostCalculator = lazy(() => import('./QuickWallpostCalculator.jsx'))
+const WallpostRegulations = lazy(() => import('./WallpostRegulations.jsx'))
+const ProductPricing = lazy(() => import('./ProductPricing.jsx'))
+const EngineerRequest = lazy(() => import('./EngineerRequest.jsx'))
+const PublicWebsite = lazy(() => import('./PublicWebsite.jsx'))
+const AdminDashboard = lazy(() => import('./AdminDashboard.jsx'))
 
+const LazyFallback = () => <div className="work-panel" role="status" aria-live="polite">در حال بارگذاری بخش درخواستی…</div>
+
+const TURNSTILE_SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY || ''
 const STORAGE_KEY = 'mohandes-wallpost-projects'
 const DB_NAME = 'mohandes-wallpost-files'
 const STORE_NAME = 'attachments'
@@ -238,6 +242,7 @@ function AuthScreen({ mode, setMode, form, setForm, message, busy, onSubmit, onC
 export default function App() {
   const authEnabled = import.meta.env.PROD
   const [authUser, setAuthUser] = useState(null)
+  const [analysisTurnstileToken, setAnalysisTurnstileToken] = useState('')
   const [authLoading, setAuthLoading] = useState(authEnabled)
   const [authMode, setAuthMode] = useState('register')
   const [authPanelOpen, setAuthPanelOpen] = useState(false)
@@ -246,6 +251,41 @@ export default function App() {
   const [authBusy, setAuthBusy] = useState(false)
   const [userStorageReady, setUserStorageReady] = useState(!authEnabled)
   const [selected, setSelected] = useState(null)
+  useEffect(() => {
+    if (selected !== 'تحلیل هوشمند نقشه' || !authUser || !TURNSTILE_SITE_KEY) return undefined
+    let disposed = false
+    let widgetId = null
+    let script = document.querySelector('script[data-mw-turnstile]')
+    const renderWidget = () => {
+      if (disposed || !window.turnstile || !document.getElementById('mw-account-turnstile') || widgetId !== null) return
+      widgetId = window.turnstile.render('#mw-account-turnstile', {
+        sitekey: TURNSTILE_SITE_KEY,
+        theme: 'light',
+        callback: (token) => setAnalysisTurnstileToken(token),
+        'expired-callback': () => setAnalysisTurnstileToken(''),
+        'error-callback': () => setAnalysisTurnstileToken(''),
+      })
+    }
+    if (!script) {
+      script = document.createElement('script')
+      script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
+      script.async = true
+      script.defer = true
+      script.dataset.mwTurnstile = 'true'
+      script.addEventListener('load', renderWidget, { once: true })
+      document.head.appendChild(script)
+    } else if (window.turnstile) {
+      renderWidget()
+    } else {
+      script.addEventListener('load', renderWidget, { once: true })
+    }
+    return () => {
+      disposed = true
+      if (widgetId !== null && window.turnstile) window.turnstile.remove(widgetId)
+      setAnalysisTurnstileToken('')
+    }
+  }, [selected, authUser])
+
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [projects, setProjects] = useState(() => authEnabled ? [] : loadProjects())
   const [form, setForm] = useState(emptyForm)
@@ -347,7 +387,6 @@ export default function App() {
             try {
               attachments = await getProjectAttachmentMetadata(project.id)
             } catch (error) {
-              console.warn('Could not read local project attachments:', error)
               attachments = Array.isArray(localProject?.attachments) ? localProject.attachments : []
             }
             return {
@@ -381,18 +420,15 @@ export default function App() {
               if (!saveResponse.ok || !saveData.ok) throw new Error(saveData.message || 'همگام‌سازی پروژه انجام نشد.')
               cloudProjects.push(project)
             } catch (error) {
-              console.warn('Could not migrate a local project to D1:', error)
               notMigrated.push(project)
             }
           }
 
           if (!cancelled) setProjects([...cloudProjects, ...notMigrated])
         } catch (error) {
-          console.warn('Cloud project sync is unavailable; local records are retained:', error)
           if (!cancelled) setMessage('مشخصات پروژه‌ها از حافظه همین مرورگر بارگذاری شد؛ اتصال همگام‌سازی D1 در دسترس نیست.')
         }
       } catch (error) {
-        console.error('Could not load per-user local data:', error)
         if (!cancelled) {
           setProjects([])
           setAnalysisRecords({})
@@ -453,9 +489,8 @@ export default function App() {
       setAuthForm({ email, password: '' })
       setAuthMessage('')
       setAuthPanelOpen(false)
-    } catch (error) {
-      console.error('Authentication request failed:', error)
-      setAuthMessage('ارتباط با سرور برقرار نشد. اتصال اینترنت و انتشار Cloudflare را بررسی کن.')
+    } catch {
+      setAuthMessage('در حال حاضر امکان ارتباط با حساب کاربری وجود ندارد. لطفاً کمی بعد دوباره تلاش کنید.')
     } finally {
       setAuthBusy(false)
     }
@@ -469,8 +504,8 @@ export default function App() {
         headers: { 'Content-Type': 'application/json' },
         body: '{}',
       })
-    } catch (error) {
-      console.error('Logout request failed:', error)
+    } catch {
+      // Local logout continues even if the remote request is unavailable.
     }
     setAuthUser(null)
     setAuthForm({ email: '', password: '' })
@@ -596,11 +631,10 @@ export default function App() {
             }),
           })
           const data = await response.json().catch(() => ({}))
-          if (!response.ok || !data.ok) throw new Error(data.message || 'ذخیره مشخصات پروژه در D1 ناموفق بود.')
-          projectSyncMessage = 'مشخصات پروژه در پایگاه داده ابری ذخیره شد؛ فایل‌های نقشه فعلاً فقط در حافظه همین مرورگر نگهداری می‌شوند.'
+          if (!response.ok || !data.ok) throw new Error(data.message || 'ذخیره مشخصات پروژه ناموفق بود.')
+          projectSyncMessage = 'مشخصات پروژه در فضای ابری حساب ذخیره شد؛ فایل‌های نقشه فعلاً فقط در حافظه همین مرورگر نگهداری می‌شوند.'
         } catch (error) {
-          console.error('Cloud project metadata save failed:', error)
-          projectSyncMessage = 'پروژه و فایل‌ها در همین مرورگر ذخیره شدند؛ همگام‌سازی مشخصات با D1 انجام نشد. اتصال حساب و پایگاه داده را بررسی کن.'
+          projectSyncMessage = 'نسخه محلی پروژه حفظ شد، اما همگام‌سازی فضای ابری در حال حاضر انجام نشد. لطفاً کمی بعد دوباره تلاش کنید.'
         }
       }
 
@@ -609,7 +643,6 @@ export default function App() {
       setFiles([])
       setMessage(projectSyncMessage)
     } catch (error) {
-      console.error(error)
       setMessage('ذخیره فایل ناموفق بود. فضای مرورگر را بررسی کن و دوباره تلاش کن.')
     } finally {
       setSaving(false)
@@ -636,7 +669,6 @@ export default function App() {
       setProjects((current) => current.filter((item) => item.id !== project.id))
       setMessage('پروژه و مشخصات ذخیره‌شده آن حذف شدند.')
     } catch (error) {
-      console.error(error)
       setMessage('حذف پروژه ناموفق بود.')
     }
   }
@@ -661,7 +693,6 @@ async function openSavedFile(file) {
 
     setTimeout(() => URL.revokeObjectURL(url), 60000)
   } catch (error) {
-    console.error(error)
     setMessage('بازکردن فایل ناموفق بود.')
   }
 }
@@ -790,7 +821,12 @@ async function openSavedFile(file) {
 
   async function analyzeSelectedPlan() {
     if (!currentAnalysisProject || !currentAnalysisFile || analyzingPlan) return
+    if (!TURNSTILE_SITE_KEY || !analysisTurnstileToken) {
+      setMessage('برای تحلیل خودکار، تأیید امنیتی لازم است. لطفاً تأیید را انجام دهید یا درخواست بررسی توسط مهندس را ثبت کنید.')
+      return
+    }
 
+    trackSiteEvent('plan_submit')
     setAnalyzingPlan(true)
     setMessage('در حال ارسال نقشه برای تحلیل هوشمند؛ ممکن است کمی زمان ببرد...')
     try {
@@ -812,7 +848,9 @@ async function openSavedFile(file) {
         method: 'POST',
         credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
+        signal: AbortSignal.timeout(60000),
         body: JSON.stringify({
+          turnstileToken: analysisTurnstileToken,
           fileName: currentAnalysisFile.name,
           fileType: currentAnalysisFile.type,
           base64,
@@ -828,7 +866,7 @@ async function openSavedFile(file) {
       })
       const data = await response.json().catch(() => ({}))
       if (!response.ok || !data.ok || !data.analysis) {
-        setMessage(data.message || 'تحلیل نقشه انجام نشد. تنظیم کلید هوش مصنوعی و انتشار نسخه را بررسی کن.')
+        setMessage(data.message || 'در حال حاضر تحلیل نقشه انجام نشد. لطفاً کمی بعد تلاش کنید.')
         return
       }
 
@@ -856,7 +894,7 @@ async function openSavedFile(file) {
             uncertainties: Array.isArray(analysis.uncertainties) ? analysis.uncertainties.map((item) => String(item).slice(0, 500)).slice(0, 30) : [],
             scaleOrUnits: String(analysis.scaleOrUnits || 'از روی فایل قطعی نیست').slice(0, 200),
             analyzedAt: new Date().toLocaleString('fa-IR'),
-            model: data.model || 'gpt-4o-mini',
+            model: data.model || 'مدل ارائه‌دهنده',
             wallpostRecommendations: Array.isArray(analysis.wallpostRecommendations)
               ? analysis.wallpostRecommendations.slice(0, 30).map((item) => ({
                   wallLabel: String(item.wallLabel || '').slice(0, 200),
@@ -871,9 +909,8 @@ async function openSavedFile(file) {
         },
       }))
       setMessage(`تحلیل اولیه تمام شد: ${detectedEntities.length.toLocaleString('fa-IR')} عنصر شناسایی‌شده به فهرست اضافه شد. همه موارد نیازمند بررسی مهندس هستند.`)
-    } catch (error) {
-      console.error('Plan analysis failed:', error)
-      setMessage('ارتباط با سرویس تحلیل برقرار نشد. اتصال اینترنت و تنظیم OPENAI_API_KEY در Cloudflare را بررسی کن.')
+    } catch {
+      setMessage('در حال حاضر ارتباط با سرویس تحلیل برقرار نشد. لطفاً کمی بعد دوباره تلاش کنید یا درخواست بررسی توسط مهندس را ثبت کنید.')
     } finally {
       setAnalyzingPlan(false)
     }
@@ -1012,11 +1049,13 @@ async function openSavedFile(file) {
     }
 
     return (
-      <PublicWebsite
-        onNavigate={navigateTo}
-        onAccount={openAccount}
-        userEmail={authUser?.email || ''}
-      />
+      <Suspense fallback={<LazyFallback />}>
+        <PublicWebsite
+          onNavigate={navigateTo}
+          onAccount={openAccount}
+          userEmail={authUser?.email || ''}
+        />
+      </Suspense>
     )
   }
 
@@ -1099,7 +1138,7 @@ async function openSavedFile(file) {
 
         {selected === 'پنل مدیریت' && (
           authUser?.role === 'admin'
-            ? <AdminDashboard />
+            ? <Suspense fallback={<LazyFallback />}><AdminDashboard /></Suspense>
             : <section className="work-panel"><h2>دسترسی مدیر لازم است</h2><p>این بخش فقط برای حسابی که نقش مدیر آن در D1 تأیید شده باشد قابل دسترسی است.</p></section>
         )}
 
@@ -1128,7 +1167,7 @@ async function openSavedFile(file) {
                 <h2>محصولات وال‌پست و محاسبهٔ قیمت</h2>
                 <p>ابعاد و وزن نظری محصولات را ببین و پس از تکمیل اتصال نرخ بازار، قیمت به‌روز هر محصول را دریافت کن.</p>
               </div>
-              <ProductPricing />
+              <Suspense fallback={<LazyFallback />}><ProductPricing /></Suspense>
             </section>
 
             <div className="section-heading">
@@ -1385,10 +1424,15 @@ async function openSavedFile(file) {
                   >
                     بازکردن نقشه انتخاب‌شده
                   </button>
+                  {TURNSTILE_SITE_KEY ? (
+                    <div id="mw-account-turnstile" aria-label="تأیید امنیتی" />
+                  ) : (
+                    <p className="form-message" role="note">تحلیل خودکار پس از تنظیم تأیید امنیتی فعال می‌شود؛ می‌توانید درخواست بررسی توسط مهندس را ثبت کنید.</p>
+                  )}
                   <button
                     className="primary-button"
                     type="button"
-                    disabled={!currentAnalysisFile || analyzingPlan}
+                    disabled={!currentAnalysisFile || analyzingPlan || !analysisTurnstileToken}
                     onClick={analyzeSelectedPlan}
                   >
                     {analyzingPlan ? 'در حال تحلیل نقشه…' : 'تحلیل هوشمند نقشه'}
@@ -1625,7 +1669,7 @@ async function openSavedFile(file) {
         {selected === 'محاسبات وال‌پست' && (
           <>
             <button className="close-button" onClick={() => setSelected(null)}>بازگشت به داشبورد ×</button>
-            <QuickWallpostCalculator onOpenAccount={() => { setAuthMode('register'); setAuthPanelOpen(true) }} />
+            <Suspense fallback={<LazyFallback />}><QuickWallpostCalculator onOpenAccount={() => { setAuthMode('register'); setAuthPanelOpen(true) }} /></Suspense>
           </>
         )}
 
@@ -1640,7 +1684,7 @@ async function openSavedFile(file) {
         {selected === 'قوانین و ضوابط وال‌پست' && (
           <>
             <button className="close-button" onClick={() => setSelected(null)}>بازگشت به داشبورد ×</button>
-            <WallpostRegulations />
+            <Suspense fallback={<LazyFallback />}><WallpostRegulations /></Suspense>
           </>
         )}
 
@@ -1654,7 +1698,7 @@ async function openSavedFile(file) {
         {selected === 'محاسبه توسط مهندس' && (
           <>
             <button className="close-button" onClick={() => setSelected(null)}>بازگشت به داشبورد ×</button>
-            <EngineerRequest />
+            <Suspense fallback={<LazyFallback />}><EngineerRequest /></Suspense>
           </>
         )}
 

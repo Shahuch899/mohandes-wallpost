@@ -1,5 +1,9 @@
-import ProductPricing from './ProductPricing.jsx'
+import { lazy, Suspense } from 'react'
+import { SITE_CONFIG, hasSiteValue } from './config/site.ts'
+import { trackSiteEvent } from './config/analytics.js'
 import './PublicWebsite.css'
+
+const ProductPricing = lazy(() => import('./ProductPricing.jsx'))
 
 const services = [
   {
@@ -42,7 +46,7 @@ const faqs = [
   },
   {
     question: 'چه فایل‌هایی برای بررسی نقشه پذیرفته می‌شوند؟',
-    answer: 'در مسیر فعلی پروژه، فایل‌های PDF، JPG، JPEG، PNG و WebP تا سقف ۱۵ مگابایت برای هر فایل پشتیبانی می‌شوند.',
+    answer: 'فایل‌های PDF، JPG، JPEG، PNG و WebP تا سقف ۱۵ مگابایت برای هر فایل پذیرفته می‌شوند.',
   },
   {
     question: 'آیا خروجی محاسبات جایگزین طراحی و تأیید مهندس است؟',
@@ -119,7 +123,19 @@ function EngineeringIllustration() {
 }
 
 function FeatureIcon({ children }) {
-  return <span className="mw-feature-icon" aria-hidden="true">{children}</span>
+  const paths = {
+    '⌗': <><path d="M8 3 6 21M18 3l-2 18M3 9h18M2 15h18" /></>,
+    '▥': <><rect x="4" y="4" width="16" height="16" rx="2" /><path d="M9 4v16M15 4v16" /></>,
+    '◫': <><rect x="4" y="3" width="16" height="18" rx="2" /><path d="M12 3v18" /></>,
+    '§': <><path d="M16 5a4 4 0 0 0-4-2H9a4 4 0 0 0 0 8h6a4 4 0 0 1 0 8h-3a4 4 0 0 1-4-2M12 1v22" /></>,
+    '⌁': <><path d="M3 8h18M3 16h18M7 4v16M17 4v16" /></>,
+    '▤': <><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5" /></>,
+    '↔': <><path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4" /></>,
+    '＋': <><path d="M12 5v14M5 12h14" /></>,
+    '←': <><path d="M19 12H5M12 5l-7 7 7 7" /></>,
+    '↙': <><path d="M19 5 5 19M5 9v10h10" /></>,
+  }
+  return <span className="mw-feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" focusable="false">{paths[children] || <><circle cx="12" cy="12" r="8" /><path d="M12 8v8M8 12h8" /></>}</svg></span>
 }
 
 export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
@@ -172,7 +188,7 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
               </button>
             </div>
             <div className="mw-hero-proof">
-              <span><i /> مطابق آیین‌نامه ۲۸۰۰</span>
+              <span><i /> <a href="#mw-technical">طراحی بر اساس ضوابط پیوست ششم آیین‌نامه ۲۸۰۰</a></span>
               <span><i /> بررسی و تأیید نهایی با مهندس مسئول</span>
             </div>
           </div>
@@ -196,7 +212,7 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
               <span className="mw-section-kicker">خدمات ما</span>
               <h2>ابزار و خدمات برای <em>تصمیم مهندسی بهتر</em></h2>
             </div>
-            <p>مسیرهای اصلی خدمات و ابزارهای موجود را از همین‌جا باز کن.</p>
+            <p>مسیرهای اصلی خدمات و ابزارهای موجود را از همین‌جا باز کنید.</p>
           </div>
           <div className="mw-service-grid">
             {services.map((service) => (
@@ -236,15 +252,15 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
               </article>
             ))}
           </div>
-          <ProductPricing />
+          <Suspense fallback={<div className="mw-product-loading" role="status">در حال بارگذاری فهرست محصولات…</div>}><ProductPricing /></Suspense>
         </section>
 
         <section className="mw-engineering-band">
           <div className="mw-band-copy">
             <span className="mw-section-kicker">فضای کار مهندسی</span>
-            <h2>نقشه را بررسی کن؛<br /><em>نتیجه را بازبینی کن.</em></h2>
+            <h2>نقشه را بررسی کنید؛<br /><em>نتیجه را بازبینی کنید.</em></h2>
             <p>
-              می‌توانی اطلاعات پروژه و فایل‌ها را ثبت کنی، از ابزارهای محاسباتی استفاده کنی و موارد مبهم نقشه را برای بررسی مهندس مشخص کنی.
+              می‌توانید اطلاعات پروژه و فایل‌ها را ثبت کنید، از ابزارهای محاسباتی استفاده کنید و موارد مبهم نقشه را برای بررسی مهندس مشخص کنید.
               نتایج تحلیل اولیه، جایگزین بازبینی و تأیید فنی نیستند.
             </p>
             <div className="mw-band-actions">
@@ -281,13 +297,13 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
             <article>
               <FeatureIcon>⌁</FeatureIcon>
               <h3>بازبینی مهندسی</h3>
-              <p>اطلاعات و نتایج اولیه را پیش از استفاده اجرایی با مهندس مسئول کنترل کن.</p>
+              <p>اطلاعات و نتایج اولیه را پیش از استفاده اجرایی با مهندس مسئول کنترل کنید.</p>
               <button type="button" className="mw-text-action" onClick={() => goTo('محاسبه توسط مهندس')}>درخواست بررسی <span>←</span></button>
             </article>
             <article>
               <FeatureIcon>▤</FeatureIcon>
               <h3>سوابق پروژه</h3>
-              <p>برای نگهداری پروژه‌ها و فایل‌ها، از فضای مشتریان دائمی استفاده کن.</p>
+              <p>برای نگهداری پروژه‌ها و فایل‌ها، از فضای مشتریان دائمی استفاده کنید.</p>
               <button type="button" className="mw-text-action" onClick={onAccount}>ورود به حساب <span>←</span></button>
             </article>
           </div>
@@ -297,13 +313,16 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
           <div className="mw-section-heading">
             <div>
               <span className="mw-section-kicker">پرسش‌های متداول</span>
-              <h2>پیش از شروع، <em>این نکات را بدان</em></h2>
+              <h2>پیش از شروع، <em>این نکات را بدانید</em></h2>
             </div>
           </div>
           <div className="mw-faq-list">
             {faqs.map((faq) => (
-              <details key={faq.question}>
-                <summary>{faq.question}<span aria-hidden="true">＋</span></summary>
+              <details key={faq.question} onToggle={(event) => {
+                const summary = event.currentTarget.querySelector('summary')
+                if (summary) summary.setAttribute('aria-expanded', String(event.currentTarget.open))
+              }}>
+                <summary aria-expanded="false">{faq.question}<span aria-hidden="true">＋</span></summary>
                 <p>{faq.answer}</p>
               </details>
             ))}
@@ -317,12 +336,44 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
             <p>به مدیریت مهندس شاهو چکاله</p>
           </div>
           <div className="mw-contact-locations">
-            <article><span>دفتر</span><strong>خیابان قدس، ساختمان ریزدنس</strong></article>
-            <article><span>کارگاه</span><strong>چهارراه نیروگاه، خیابان توانیر</strong></article>
+            {hasSiteValue(SITE_CONFIG.contact.officeAddress) && <article><span>دفتر</span><strong>{SITE_CONFIG.contact.officeAddress}</strong></article>}
+            {hasSiteValue(SITE_CONFIG.contact.workshopAddress) && <article><span>کارگاه</span><strong>{SITE_CONFIG.contact.workshopAddress}</strong></article>}
+            {hasSiteValue(SITE_CONFIG.contact.phone) && <article><span>تلفن</span><strong><a href={`tel:${SITE_CONFIG.contact.phone.replace(/[^+0-9]/g, '')}`}>{SITE_CONFIG.contact.phone}</a></strong></article>}
+            {hasSiteValue(SITE_CONFIG.contact.email) && <article><span>ایمیل</span><strong><a href={`mailto:${SITE_CONFIG.contact.email}`}>{SITE_CONFIG.contact.email}</a></strong></article>}
+            {hasSiteValue(SITE_CONFIG.contact.businessHours) && <article><span>ساعات کاری</span><strong>{SITE_CONFIG.contact.businessHours}</strong></article>}
           </div>
-          <button type="button" className="mw-button mw-button-primary" onClick={() => goTo('محاسبه توسط مهندس')}>ثبت درخواست و ارسال نقشه</button>
+          <button type="button" className="mw-button mw-button-primary" onClick={() => { trackSiteEvent('contact_click'); goTo('محاسبه توسط مهندس') }}>ثبت درخواست و ارسال نقشه</button>
         </section>
       </main>
+
+      {(hasSiteValue(SITE_CONFIG.contact.phone) || hasSiteValue(SITE_CONFIG.contact.whatsapp)) && (
+        <div className="mw-floating-contact" aria-label="راه‌های ارتباطی سریع">
+          {hasSiteValue(SITE_CONFIG.contact.phone) && <a href={`tel:${SITE_CONFIG.contact.phone.replace(/[^+0-9]/g, '')}`} onClick={() => trackSiteEvent('contact_click')}>تماس</a>}
+          {hasSiteValue(SITE_CONFIG.contact.whatsapp) && <a href={`https://wa.me/${SITE_CONFIG.contact.whatsapp.replace(/\D/g, '')}`} target="_blank" rel="noopener noreferrer" onClick={() => trackSiteEvent('whatsapp_click')}>واتساپ</a>}
+        </div>
+      )}
+
+        {(SITE_CONFIG.trust.portfolio.length > 0 ||
+          SITE_CONFIG.trust.testimonials.length > 0 ||
+          hasSiteValue(SITE_CONFIG.engineer.name) ||
+          hasSiteValue(SITE_CONFIG.trust.deliveryCoverage) ||
+          hasSiteValue(SITE_CONFIG.trust.warranty) ||
+          SITE_CONFIG.trust.paymentMethods.length > 0) && (
+          <section className="mw-section mw-trust-details" aria-label="اطلاعات تکمیلی و اعتماد">
+            {hasSiteValue(SITE_CONFIG.engineer.name) && (
+              <article><h2>مهندس مسئول</h2><p>{SITE_CONFIG.engineer.name}</p>{hasSiteValue(SITE_CONFIG.engineer.registrationNumber) && <p>شماره نظام مهندسی: {SITE_CONFIG.engineer.registrationNumber}</p>}</article>
+            )}
+            {SITE_CONFIG.trust.portfolio.length > 0 && (
+              <article><h2>نمونه‌کارها</h2><div className="mw-portfolio-grid">{SITE_CONFIG.trust.portfolio.map((item) => <figure key={item.image}><img src={item.image} alt={item.alt || 'نمونه‌کار وال‌پست'} /><figcaption>{item.caption}</figcaption></figure>)}</div></article>
+            )}
+            {SITE_CONFIG.trust.testimonials.length > 0 && (
+              <article><h2>دیدگاه مشتریان</h2>{SITE_CONFIG.trust.testimonials.map((item, index) => <blockquote key={index}><p>{item.text}</p><cite>{item.author}</cite></blockquote>)}</article>
+            )}
+            {hasSiteValue(SITE_CONFIG.trust.deliveryCoverage) && <article><h2>محدوده ارسال</h2><p>{SITE_CONFIG.trust.deliveryCoverage}</p>{hasSiteValue(SITE_CONFIG.trust.deliveryTime) && <p>زمان تحویل: {SITE_CONFIG.trust.deliveryTime}</p>}</article>}
+            {hasSiteValue(SITE_CONFIG.trust.warranty) && <article><h2>گارانتی</h2><p>{SITE_CONFIG.trust.warranty}</p></article>}
+            {SITE_CONFIG.trust.paymentMethods.length > 0 && <article><h2>روش‌های پرداخت</h2><ul>{SITE_CONFIG.trust.paymentMethods.map((method) => <li key={method}>{method}</li>)}</ul></article>}
+          </section>
+        )}
 
       <footer className="mw-site-footer">
         <a className="mw-brand" href="#mw-home">
@@ -330,7 +381,13 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
           <span className="mw-brand-name"><strong>مهندس وال‌پست</strong><small>فروش و اجرای تخصصی وال‌پست</small></span>
         </a>
         <p>اطلاعات، برآوردها و تصاویر فنی این وب‌سایت باید پیش از استفاده اجرایی با مشخصات پروژه و ضوابط معتبر کنترل شوند.</p>
-        <span>© {new Date().getFullYear()} Mohandes Wallpost</span>
+        <nav className="mw-footer-links" aria-label="پیوندهای تکمیلی">
+          <a href="/terms.html">قوانین و شرایط استفاده</a>
+          <a href="/privacy.html">حریم خصوصی</a>
+          <a href="#mw-technical">منابع فنی</a>
+          <a href="#mw-products">محصولات</a>
+        </nav>
+        <span>© {new Intl.DateTimeFormat('fa-IR-u-ca-persian', { year: 'numeric' }).format(new Date())} Mohandes Wallpost</span>
       </footer>
     </div>
   )

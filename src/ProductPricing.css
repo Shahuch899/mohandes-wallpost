@@ -8,6 +8,19 @@
 .customer-table-quantity span{min-width:22px;text-align:center}
 .customer-product-table .customer-add-button{min-height:40px;padding:0 14px}
 .customer-price-updated{margin:8px 0 14px;color:#cbd5e1;font-size:12px}
+.customer-product-icon svg{display:block;width:22px;height:22px}
 @media(max-width:760px){.customer-product-table-wrap{display:none}.customer-product-grid{display:grid}}
 @media(min-width:761px){.customer-product-grid{display:none}}
 @media(prefers-reduced-motion:reduce){.customer-product-table *{scroll-behavior:auto;transition:none!important;animation:none!important}}
+
+.customer-mobile-invoice-bar{display:none}
+.customer-invoice-disclaimer{margin:12px 0;color:#cbd5e1;font-size:12px;line-height:1.9}
+.customer-whatsapp-button{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+@media(max-width:760px){
+  .customer-mobile-invoice-bar{position:fixed;z-index:50;right:12px;left:12px;bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid rgba(245,198,105,.55);border-radius:16px;background:rgba(11,17,25,.96);box-shadow:0 10px 35px rgba(0,0,0,.4);backdrop-filter:blur(12px);color:#f8fafc}
+  .customer-mobile-invoice-bar span{font-size:12px;line-height:1.6}
+  .customer-mobile-invoice-bar button{min-height:44px;padding:0 16px;border:0;border-radius:10px;background:#efb84c;color:#171b21;font-weight:700}
+  .product-pricing{padding-bottom:80px}
+}
+
+.customer-price-terms{display:flex;flex-wrap:wrap;gap:8px 16px;margin:8px 0;color:#cbd5e1;font-size:12px}

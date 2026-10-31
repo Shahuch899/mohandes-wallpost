@@ -7,7 +7,32 @@ export function jsonResponse(data, status = 200, extraHeaders = {}) {
   headers.set('Content-Type', 'application/json; charset=utf-8')
   headers.set('Cache-Control', 'no-store')
   headers.set('X-Content-Type-Options', 'nosniff')
-  return new Response(JSON.stringify(data), { status, headers })
+  let payload = data
+  if (data && typeof data === 'object' && !Array.isArray(data)) {
+    if (data.ok === false && !data.code) payload = { ...data, code: `HTTP_${status}` }
+    if (data.ok === true && !Object.hasOwn(data, 'data')) {
+      const result = Object.fromEntries(Object.entries(data).filter(([key]) => key !== 'ok'))
+      payload = { ...data, data: result }
+    }
+  }
+  return new Response(JSON.stringify(payload), { status, headers })
+}
+
+export function normalizeDigits(value) {
+  const digits = { '۰':'0','۱':'1','۲':'2','۳':'3','۴':'4','۵':'5','۶':'6','۷':'7','۸':'8','۹':'9','٠':'0','١':'1','٢':'2','٣':'3','٤':'4','٥':'5','٦':'6','٧':'7','٨':'8','٩':'9' }
+  return String(value ?? '').replace(/[۰-۹٠-٩]/g, (digit) => digits[digit])
+}
+
+export function normalizeIranianMobile(value) {
+  let phone = normalizeDigits(value).replace(/[\s()-]/g, '')
+  if (phone.startsWith('+98')) phone = `0${phone.slice(3)}`
+  else if (phone.startsWith('0098')) phone = `0${phone.slice(4)}`
+  else if (phone.startsWith('98')) phone = `0${phone.slice(2)}`
+  return phone
+}
+
+export function isValidIranianMobile(value) {
+  return /^09\d{9}$/.test(normalizeIranianMobile(value))
 }
 
 export function hasDatabase(env) {
@@ -128,6 +153,38 @@ async function checkOneRateLimit(db, key, windowSeconds, maxAttempts) {
   return true
 }
 
+export async function isLoginRateLimited(db, request, identity) {
+  const ip = request.headers.get('CF-Connecting-IP') || 'unknown-ip'
+  const now = Math.floor(Date.now() / 1000)
+  const keys = ['login:ip:' + ip, 'login:ip-email:' + ip + ':' + identity]
+  for (const key of keys) {
+    const bucket = await sha256Hex(key)
+    const row = await db.prepare(
+      'SELECT window_started_at, attempts, blocked_until FROM auth_rate_limits WHERE bucket = ?1 LIMIT 1',
+    ).bind(bucket).first()
+    if (!row) continue
+    if (Number(row.blocked_until || 0) > now) return true
+    if (now - Number(row.window_started_at || 0) < 900 && Number(row.attempts || 0) >= 5) return true
+  }
+  return false
+}
+
+export async function recordFailedLogin(db, request, identity) {
+  const ip = request.headers.get('CF-Connecting-IP') || 'unknown-ip'
+  const ipAllowed = await checkOneRateLimit(db, 'login:ip:' + ip, 900, 5)
+  const identityAllowed = await checkOneRateLimit(db, 'login:ip-email:' + ip + ':' + identity, 900, 5)
+  return ipAllowed && identityAllowed
+}
+
+export async function clearLoginRateLimit(db, request, identity) {
+  const ip = request.headers.get('CF-Connecting-IP') || 'unknown-ip'
+  const keys = ['login:ip:' + ip, 'login:ip-email:' + ip + ':' + identity]
+  for (const key of keys) {
+    const bucket = await sha256Hex(key)
+    await db.prepare('DELETE FROM auth_rate_limits WHERE bucket = ?1').bind(bucket).run()
+  }
+}
+
 export async function checkAuthRateLimit(db, request, action, identity = '') {
   const ip = request.headers.get('CF-Connecting-IP') || 'unknown-ip'
   if (action === 'register') {
@@ -136,9 +193,24 @@ export async function checkAuthRateLimit(db, request, action, identity = '') {
     if (identity) return checkOneRateLimit(db, `register:email:${identity}`, 3600, 4)
     return true
   }
-  const ipAllowed = await checkOneRateLimit(db, `login:ip:${ip}`, 900, 20)
+  const ipAllowed = await checkOneRateLimit(db, `login:ip:${ip}`, 900, 5)
   if (!ipAllowed) return false
-  if (identity) return checkOneRateLimit(db, `login:email:${identity}`, 900, 8)
+  if (identity) return checkOneRateLimit(db, `login:ip-email:${ip}:${identity}`, 900, 5)
+  return true
+}
+
+export async function checkSiteEventRateLimit(db, request) {
+  const ip = request.headers.get('CF-Connecting-IP') || 'unknown-ip'
+  return checkOneRateLimit(db, 'site-events:ip:' + ip, 3600, 60)
+}
+
+export async function checkAnalysisRateLimit(db, request, user) {
+  const ip = request.headers.get('CF-Connecting-IP') || 'unknown-ip'
+  const hourlyAllowed = await checkOneRateLimit(db, `analysis:ip-hour:${ip}`, 3600, 5)
+  if (!hourlyAllowed) return false
+  const ipDailyAllowed = await checkOneRateLimit(db, `analysis:ip-day:${ip}`, 86400, 20)
+  if (!ipDailyAllowed) return false
+  if (user?.id) return checkOneRateLimit(db, `analysis:user-day:${user.id}`, 86400, 20)
   return true
 }
 

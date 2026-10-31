@@ -1,8 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { DEFAULT_WALLPOST_RULES } from './engineering/wallpostRules.js'
 import EngineeringReviewPanel from './EngineeringReviewPanel.jsx'
+import { SITE_CONFIG, hasSiteValue } from './config/site.ts'
+import { trackSiteEvent } from './config/analytics.js'
 
 const MAX_FILE_BYTES = 15 * 1024 * 1024
+const TURNSTILE_SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY || ''
 const allowedTypes = new Set(['application/pdf', 'image/jpeg', 'image/png', 'image/webp'])
 
 function invoiceNumber(value) {
@@ -43,6 +46,38 @@ function itemWeightKg(item) {
   return lengthM * widthM * thicknessM * 7850
 }
 
+function uploadPlanWithProgress(url, formData, signal, onProgress) {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest()
+    xhr.open('POST', url)
+    xhr.withCredentials = true
+    xhr.timeout = 60000
+    xhr.responseType = 'json'
+    xhr.upload.addEventListener('progress', (event) => {
+      if (event.lengthComputable) onProgress(Math.round((event.loaded / event.total) * 100))
+    })
+    xhr.addEventListener('load', () => {
+      const payload = xhr.response || {}
+      resolve({
+        ok: xhr.status >= 200 && xhr.status < 300,
+        status: xhr.status,
+        json: async () => payload,
+      })
+    })
+    xhr.addEventListener('error', () => reject(new Error('ارتباط اینترنت برقرار نشد.')))
+    xhr.addEventListener('timeout', () => reject(new Error('زمان ارسال نقشه به پایان رسید.')))
+    xhr.addEventListener('abort', () => reject(new DOMException('درخواست لغو شد.', 'AbortError')))
+    if (signal) {
+      if (signal.aborted) {
+        xhr.abort()
+        return
+      }
+      signal.addEventListener('abort', () => xhr.abort(), { once: true })
+    }
+    xhr.send(formData)
+  })
+}
+
 function fileToBase64(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader()
@@ -60,6 +95,7 @@ export default function QuickWallpostCalculator({ onOpenAccount }) {
   const [file, setFile] = useState(null)
   const [previewUrl, setPreviewUrl] = useState('')
   useEffect(() => () => { if (previewUrl) URL.revokeObjectURL(previewUrl) }, [previewUrl])
+
   const [wallHeight, setWallHeight] = useState('3')
   const [clearWallHeightMeters, setClearWallHeightMeters] = useState('')
   const [exteriorWallThicknessCm, setExteriorWallThicknessCm] = useState('15')
@@ -67,7 +103,11 @@ export default function QuickWallpostCalculator({ onOpenAccount }) {
   const [editingHeight, setEditingHeight] = useState(false)
   const [notes, setNotes] = useState('')
   const [busy, setBusy] = useState(false)
+  const [uploadProgress, setUploadProgress] = useState(0)
+  const analysisAbortController = useRef(null)
   const [message, setMessage] = useState('')
+  const [turnstileToken, setTurnstileToken] = useState('')
+  const turnstileWidgetId = useRef(null)
   const [result, setResult] = useState(null)
   const [materialItems, setMaterialItems] = useState(initialMaterialItems)
   const [invoiceNo, setInvoiceNo] = useState('FACT-001')
@@ -76,12 +116,49 @@ export default function QuickWallpostCalculator({ onOpenAccount }) {
   const [customerPhone, setCustomerPhone] = useState('')
   const [customerAddress, setCustomerAddress] = useState('')
   const [sellerAddress, setSellerAddress] = useState('خیابان قدس، ساختمان ریزیدنس')
-  const [sellerPhone, setSellerPhone] = useState('09149458870')
+  const [sellerPhone, setSellerPhone] = useState(hasSiteValue(SITE_CONFIG.contact.phone) ? SITE_CONFIG.contact.phone : '')
   const [paymentStatus, setPaymentStatus] = useState('تسویه نشده')
   const [invoiceDiscount, setInvoiceDiscount] = useState('0')
   const [invoiceTaxPercent, setInvoiceTaxPercent] = useState('0')
   const [invoiceDescription, setInvoiceDescription] = useState('فروش و اجرای تخصصی وال‌پست')
   const [bankDetails, setBankDetails] = useState('')
+
+  useEffect(() => {
+    if (!TURNSTILE_SITE_KEY) return undefined
+    let disposed = false
+    let script = document.querySelector('script[data-mw-turnstile]')
+    const renderWidget = () => {
+      if (disposed || !window.turnstile || !document.getElementById('mw-turnstile-widget')) return
+      if (turnstileWidgetId.current !== null) return
+      turnstileWidgetId.current = window.turnstile.render('#mw-turnstile-widget', {
+        sitekey: TURNSTILE_SITE_KEY,
+        theme: 'light',
+        callback: (token) => setTurnstileToken(token),
+        'expired-callback': () => setTurnstileToken(''),
+        'error-callback': () => setTurnstileToken(''),
+      })
+    }
+    if (!script) {
+      script = document.createElement('script')
+      script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
+      script.async = true
+      script.defer = true
+      script.dataset.mwTurnstile = 'true'
+      script.addEventListener('load', renderWidget, { once: true })
+      document.head.appendChild(script)
+    } else if (window.turnstile) {
+      renderWidget()
+    } else {
+      script.addEventListener('load', renderWidget, { once: true })
+    }
+    return () => {
+      disposed = true
+      if (turnstileWidgetId.current !== null && window.turnstile) {
+        window.turnstile.remove(turnstileWidgetId.current)
+        turnstileWidgetId.current = null
+      }
+    }
+  }, [])
 
   const materialTotals = materialItems.reduce((sum, item) => {
     const unitWeight = itemWeightKg(item)
@@ -153,12 +230,21 @@ export default function QuickWallpostCalculator({ onOpenAccount }) {
         ? { ...item, lengthCm: String(Math.round(height * 100)) }
         : item
     ))
+    if (!TURNSTILE_SITE_KEY || !turnstileToken) {
+      setMessage('برای تحلیل خودکار، تأیید امنیتی لازم است. در صورت در دسترس نبودن آن، درخواست بررسی توسط مهندس را ثبت کنید.')
+      return
+    }
+    trackSiteEvent('plan_submit')
+    const controller = new AbortController()
+    analysisAbortController.current = controller
+    setUploadProgress(0)
     setBusy(true)
-    setMessage('نقشه در حال بررسی است؛ ممکن است کمی زمان ببرد…')
+    setMessage('نقشه در حال ارسال و بررسی است؛ ممکن است کمی زمان ببرد…')
     setResult(null)
     try {
       const formData = new FormData()
       formData.append('file', file, file.name)
+      formData.append('turnstileToken', turnstileToken)
       formData.append('drawingType', 'تشخیص خودکار')
       formData.append('notes', notes.trim())
       formData.append('wallHeight', String(height))
@@ -168,11 +254,7 @@ export default function QuickWallpostCalculator({ onOpenAccount }) {
       formData.append('city', '')
       formData.append('buildingType', 'نامشخص')
       formData.append('floors', '1')
-      const response = await fetch('/api/analyze-plan', {
-        method: 'POST',
-        credentials: 'same-origin',
-        body: formData,
-      })
+      const response = await uploadPlanWithProgress('/api/analyze-plan', formData, controller.signal, setUploadProgress)
       const data = await response.json().catch(() => ({}))
       if (!response.ok || !data.ok || !data.analysis) {
         setMessage(data.message || 'بررسی نقشه انجام نشد. کمی بعد دوباره تلاش کن.')
@@ -181,10 +263,17 @@ export default function QuickWallpostCalculator({ onOpenAccount }) {
       setResult(data.analysis)
       setMessage('بررسی اولیه تمام شد. موارد نامطمئن باید توسط مهندس کنترل شوند.')
     } catch (error) {
-      console.error('Guest wallpost analysis failed:', error)
-      setMessage(`ارتباط با مسیر /api/analyze-plan برقرار نشد. ${error instanceof Error && error.message ? `جزئیات: ${error.message}. ` : ''}یک تصویر JPG/PNG زیر ۱ مگابایت را امتحان کن؛ اگر همین خطا ماند، باید انتشار Cloudflare Pages و گزارش خطای Function بررسی شود.`)
+      if (error?.name === 'AbortError') {
+        setMessage('درخواست تحلیل لغو شد. در صورت تمایل می‌توانید دوباره تلاش کنید.')
+      } else {
+        setMessage('در حال حاضر تحلیل نقشه انجام نشد. لطفاً اتصال اینترنت را بررسی کنید و دوباره تلاش کنید یا درخواست بررسی توسط مهندس را ثبت کنید.')
+      }
     } finally {
       setBusy(false)
+      analysisAbortController.current = null
+      setUploadProgress(0)
+      setTurnstileToken('')
+      if (turnstileWidgetId.current !== null && window.turnstile) window.turnstile.reset(turnstileWidgetId.current)
     }
   }
 
@@ -235,7 +324,22 @@ export default function QuickWallpostCalculator({ onOpenAccount }) {
           <textarea rows="2" value={notes} maxLength={1000} onChange={(event) => setNotes(event.target.value)} placeholder="اگر نکته خاصی هست اینجا بنویس؛ در غیر این صورت خالی بگذار." />
         </label>
 
-        <button className="primary-button quick-submit" type="submit" disabled={busy || !file}>
+        {TURNSTILE_SITE_KEY ? (
+          <div className="quick-turnstile-wrap">
+            <div id="mw-turnstile-widget" aria-label="تأیید امنیتی" />
+          </div>
+        ) : (
+          <p className="form-message" role="note">تحلیل خودکار پس از تنظیم تأیید امنیتی فعال می‌شود؛ در حال حاضر می‌توانید درخواست بررسی توسط مهندس را ثبت کنید.</p>
+        )}
+
+        {busy && (
+          <div className="quick-upload-progress" role="status" aria-live="polite">
+            <span>ارسال نقشه: {uploadProgress.toLocaleString('fa-IR')}٪</span>
+            <progress max="100" value={uploadProgress} aria-label="درصد ارسال نقشه" />
+            <button className="secondary-button quick-submit" type="button" onClick={() => analysisAbortController.current?.abort()}>لغو درخواست</button>
+          </div>
+        )}
+        <button className="primary-button quick-submit" type="submit" disabled={busy || !file || !turnstileToken}>
           {busy ? 'در حال بررسی نقشه…' : 'بررسی نقشه با هوش مصنوعی'}
         </button>
         <button

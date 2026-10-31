@@ -1,4 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
+import { SITE_CONFIG, hasSiteValue } from './config/site.ts'
+import './ProductPricing.css'
+import { trackSiteEvent } from './config/analytics.js'
 import { createPortal } from 'react-dom'
 
 function formatToman(value) {
@@ -14,22 +17,41 @@ function toPersianDate(date = new Date()) {
   }).format(date)
 }
 
+const INVOICE_DRAFT_KEY = 'mohandes-wallpost-invoice-draft'
+
+function loadInvoiceDraft() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(INVOICE_DRAFT_KEY) || 'null')
+    if (saved?.version !== 1 || !saved.data || typeof saved.data !== 'object') return {}
+    return {
+      quantities: saved.data.quantities && typeof saved.data.quantities === 'object' ? saved.data.quantities : {},
+      customerName: typeof saved.data.customerName === 'string' ? saved.data.customerName.slice(0, 120) : '',
+      customerPhone: typeof saved.data.customerPhone === 'string' ? saved.data.customerPhone.slice(0, 30) : '',
+      projectAddress: typeof saved.data.projectAddress === 'string' ? saved.data.projectAddress.slice(0, 300) : '',
+    }
+  } catch {
+    return {}
+  }
+}
+
 export default function ProductPricing() {
+  const [initialDraft] = useState(loadInvoiceDraft)
   const [products, setProducts] = useState([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState(false)
-  const [activeWall, setActiveWall] = useState('all')
+  const [priceUpdatedAt, setPriceUpdatedAt] = useState('')
+  const [activeWall, setActiveWall] = useState('10')
   const [antiRust, setAntiRust] = useState(false)
-  const [quantities, setQuantities] = useState({})
-  const [customerName, setCustomerName] = useState('')
-  const [customerPhone, setCustomerPhone] = useState('')
-  const [projectAddress, setProjectAddress] = useState('')
+  const [quantities, setQuantities] = useState(initialDraft.quantities || {})
+  const [customerName, setCustomerName] = useState(initialDraft.customerName || '')
+  const [customerPhone, setCustomerPhone] = useState(initialDraft.customerPhone || '')
+  const [projectAddress, setProjectAddress] = useState(initialDraft.projectAddress || '')
   const [invoiceNo] = useState(() => `WP-${String(Date.now()).slice(-6)}`)
   const invoiceDate = useMemo(() => toPersianDate(), [])
 
   useEffect(() => {
     let active = true
-    fetch('/api/products', { cache: 'no-store' })
+    fetch('/api/products', { signal: AbortSignal.timeout(10000) })
       .then(async (response) => {
         const data = await response.json().catch(() => ({}))
         if (!response.ok || !data.ok || !Array.isArray(data.products)) {
@@ -37,6 +59,7 @@ export default function ProductPricing() {
         }
         if (!active) return
         setProducts(data.products)
+        setPriceUpdatedAt(typeof data.updatedAt === 'string' ? data.updatedAt : '')
         setLoadError(false)
       })
       .catch(() => {
@@ -48,6 +71,17 @@ export default function ProductPricing() {
     return () => { active = false }
   }, [])
 
+  useEffect(() => {
+    try {
+      localStorage.setItem(INVOICE_DRAFT_KEY, JSON.stringify({
+        version: 1,
+        data: { quantities, customerName, customerPhone, projectAddress },
+      }))
+    } catch {
+      // The invoice remains usable if browser storage is unavailable.
+    }
+  }, [quantities, customerName, customerPhone, projectAddress])
+
   function currentPrice(product) {
     const price = antiRust ? product.priceTomanWithAntiRust : product.priceToman
     return Number.isFinite(price) ? price : null
@@ -55,15 +89,25 @@ export default function ProductPricing() {
 
   const visibleProducts = products.filter((product) =>
     Number.isFinite(currentPrice(product)) &&
-    (activeWall === 'all' || product.wallCm === null || product.wallCm === Number(activeWall))
+    (activeWall === 'connections' ? product.wallCm === null : product.wallCm === Number(activeWall))
   )
   const invoiceItems = products
     .filter((product) => Number(quantities[product.id] || 0) > 0 && Number.isFinite(currentPrice(product)))
     .map((product) => ({ ...product, priceToman: currentPrice(product), quantity: Number(quantities[product.id]) }))
   const invoiceTotal = invoiceItems.reduce((total, item) => total + item.priceToman * item.quantity, 0)
+  const invoiceWhatsAppText = [
+    'پیش‌فاکتور مهندس وال‌پست',
+    ...invoiceItems.map((item) => `${item.name} | ${item.quantity} × ${formatToman(item.priceToman)}`),
+    `مبلغ کل: ${formatToman(invoiceTotal)}`,
+    'قیمت نهایی پس از تأیید کارشناس اعلام می‌شود.',
+  ].join('\n')
+  const invoiceWhatsAppHref = hasSiteValue(SITE_CONFIG.contact.whatsapp)
+    ? `https://wa.me/${String(SITE_CONFIG.contact.whatsapp).replace(/\D/g, '')}?text=${encodeURIComponent(invoiceWhatsAppText)}`
+    : ''
 
   function addProduct(product) {
     if (!Number.isFinite(product.priceToman)) return
+    trackSiteEvent('quote_add', { productId: product.id })
     setQuantities((current) => ({
       ...current,
       [product.id]: Math.min(999, Number(current[product.id] || 0) + 1),
@@ -86,6 +130,12 @@ export default function ProductPricing() {
 
       </div>
 
+      <div className="customer-price-terms">
+        {hasSiteValue(SITE_CONFIG.pricing.vatStatus) && <span>مالیات بر ارزش افزوده: {SITE_CONFIG.pricing.vatStatus}</span>}
+        {hasSiteValue(SITE_CONFIG.pricing.shippingStatus) && <span>هزینه حمل: {SITE_CONFIG.pricing.shippingStatus}</span>}
+        {hasSiteValue(SITE_CONFIG.pricing.installationStatus) && <span>هزینه اجرا: {SITE_CONFIG.pricing.installationStatus}</span>}
+      </div>
+
       <label className="customer-coating-option">
         <input
           type="checkbox"
@@ -99,12 +149,12 @@ export default function ProductPricing() {
         </span>
       </label>
 
-      <div className="customer-product-toolbar" role="group" aria-label="انتخاب ضخامت دیوار">
+      <div className="customer-product-toolbar" role="group" aria-label="انتخاب گروه محصولات">
         {[
-          { value: 'all', label: 'همه محصولات' },
-          { value: '10', label: 'دیوار ۱۰ سانتی' },
-          { value: '15', label: 'دیوار ۱۵ سانتی' },
-          { value: '20', label: 'دیوار ۲۰ سانتی' },
+          { value: '10', label: 'دیوار ۱۰' },
+          { value: '15', label: 'دیوار ۱۵' },
+          { value: '20', label: 'دیوار ۲۰' },
+          { value: 'connections', label: 'اتصالات' },
         ].map((filter) => (
           <button
             key={filter.value}
@@ -126,13 +176,41 @@ export default function ProductPricing() {
         </div>
       )}
 
+      {priceUpdatedAt && <p className="customer-price-updated">آخرین به‌روزرسانی قیمت: {priceUpdatedAt}</p>}
+
+      {!loading && !loadError && (
+        <div className="customer-product-table-wrap">
+          <table className="customer-product-table">
+            <thead><tr><th>نام محصول</th><th>ابعاد</th><th>قیمت ساده</th><th>قیمت با ضدزنگ</th><th>تعداد</th><th>افزودن</th></tr></thead>
+            <tbody>
+              {visibleProducts.map((product) => (
+                <tr key={product.id}>
+                  <td>{product.name}</td>
+                  <td>{product.dimensions}</td>
+                  <td>{Number.isFinite(product.priceToman) ? formatToman(product.priceToman) : 'به‌زودی'}</td>
+                  <td>{Number.isFinite(product.priceTomanWithAntiRust) ? formatToman(product.priceTomanWithAntiRust) : 'به‌زودی'}</td>
+                  <td>
+                    <div className="customer-table-quantity">
+                      <button type="button" aria-label={`کاهش تعداد ${product.name}`} onClick={() => setQuantity(product.id, Number(quantities[product.id] || 0) - 1)}>−</button>
+                      <span>{new Intl.NumberFormat('fa-IR').format(Number(quantities[product.id] || 0))}</span>
+                      <button type="button" aria-label={`افزایش تعداد ${product.name}`} onClick={() => setQuantity(product.id, Number(quantities[product.id] || 0) + 1)}>＋</button>
+                    </div>
+                  </td>
+                  <td><button type="button" className="customer-add-button" onClick={() => addProduct(product)} disabled={!Number.isFinite(currentPrice(product))}>افزودن</button></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
       {!loading && !loadError && (
         <div className="customer-product-grid">
           {visibleProducts.map((product) => (
             <article className="customer-product-card" key={product.id}>
               <div className="customer-product-card-top">
                 <span className="customer-product-category">{product.group}</span>
-                <span className="customer-product-icon" aria-hidden="true">و</span>
+                <span className="customer-product-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M5 4v16h14M5 8h10M5 16h10" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
               </div>
               <h3>{product.name}</h3>
               <p className="customer-product-dimensions">{product.dimensions}</p>
@@ -241,12 +319,20 @@ export default function ProductPricing() {
               <span>مبلغ کل پیش‌فاکتور</span>
               <strong>{formatToman(invoiceTotal)}</strong>
             </div>
+            {invoiceWhatsAppHref && <a className="customer-print-button customer-whatsapp-button" href={invoiceWhatsAppHref} target="_blank" rel="noopener noreferrer">ارسال در واتساپ</a>}
             <button type="button" className="customer-print-button" onClick={() => window.print()}>
               چاپ / ذخیره پیش‌فاکتور
             </button>
           </>
         )}
       </section>
+
+      {invoiceItems.length > 0 && (
+        <div className="customer-mobile-invoice-bar" role="status" aria-live="polite">
+          <span>پیش‌فاکتور · {new Intl.NumberFormat('fa-IR').format(invoiceItems.length)} قلم · {formatToman(invoiceTotal)}</span>
+          <button type="button" onClick={() => document.querySelector('.customer-invoice-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>مشاهده</button>
+        </div>
+      )}
 
       {createPortal(
         <div className="print-document customer-print-document" dir="rtl">
@@ -255,8 +341,8 @@ export default function ProductPricing() {
             <div>
               <strong>مهندس وال‌پست</strong>
               <span>به مدیریت مهندس شاهو چکاله</span>
-              <span>خیابان قدس، ساختمان ریزیدنس</span>
-              <span>تماس: 09149458870</span>
+              {hasSiteValue(SITE_CONFIG.contact.officeAddress) && <span>{SITE_CONFIG.contact.officeAddress}</span>}
+              {hasSiteValue(SITE_CONFIG.contact.phone) && <span>تماس: {SITE_CONFIG.contact.phone}</span>}
             </div>
             <div className="customer-print-title">
               <strong>پیش‌فاکتور فروش</strong>
@@ -270,6 +356,7 @@ export default function ProductPricing() {
             <span>تماس: {customerPhone.trim() || '—'}</span>
             <span>نشانی پروژه: {projectAddress.trim() || '—'}</span>
             <span>وضعیت ضدزنگ: {antiRust ? 'با ضدزنگ' : 'بدون ضدزنگ'}</span>
+            <span>اعتبار پیش‌فاکتور: {new Intl.NumberFormat('fa-IR').format(SITE_CONFIG.pricing.validityDays)} روز</span>
           </div>
           <table className="print-table invoice-items-print customer-print-table">
             <thead>
@@ -295,7 +382,7 @@ export default function ProductPricing() {
             <span>امضای خریدار</span>
             <span>امضای فروشنده</span>
           </div>
-          <footer className="customer-print-footer">مهندس وال‌پست · پیش‌فاکتور غیرقطعی تا زمان تأیید سفارش</footer>
+          <footer className="customer-print-footer">مهندس وال‌پست · اعتبار {new Intl.NumberFormat('fa-IR').format(SITE_CONFIG.pricing.validityDays)} روز · قیمت نهایی پس از تأیید کارشناس · {SITE_CONFIG.pricing.shippingAndInstallationMessage}</footer>
         </section>
         </div>,
         document.body

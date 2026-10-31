@@ -1,5 +1,5 @@
 import {
-  checkAuthRateLimit,
+  checkAnalysisRateLimit,
   currentUser,
   hasDatabase,
   isSameOrigin,
@@ -9,6 +9,26 @@ import {
 const MAX_FILE_BYTES = 15 * 1024 * 1024
 const MAX_JSON_BYTES = 22 * 1024 * 1024
 const ALLOWED_TYPES = new Set(['application/pdf', 'image/jpeg', 'image/png', 'image/webp'])
+
+function validateFileBytes(bytes, mimeType) {
+  if (!(bytes instanceof Uint8Array) || bytes.length === 0 || bytes.length > MAX_FILE_BYTES) return 'حجم یا محتوای فایل معتبر نیست.'
+  const startsWith = (...signature) => signature.every((byte, index) => bytes[index] === byte)
+  let valid = false
+  if (mimeType === 'application/pdf') valid = new TextDecoder().decode(bytes.subarray(0, 5)) === '%PDF-'
+  if (mimeType === 'image/jpeg') valid = startsWith(0xff, 0xd8, 0xff)
+  if (mimeType === 'image/png') valid = startsWith(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)
+  if (mimeType === 'image/webp') {
+    valid = new TextDecoder().decode(bytes.subarray(0, 4)) === 'RIFF' &&
+      new TextDecoder().decode(bytes.subarray(8, 12)) === 'WEBP'
+  }
+  if (!valid) return 'محتوای فایل با نوع اعلام‌شده مطابقت ندارد.'
+  if (mimeType === 'application/pdf') {
+    const pdfText = new TextDecoder('latin1').decode(bytes)
+    const pageCount = (pdfText.match(/\/Type\s*\/Page\b/g) || []).length
+    if (pageCount > 20) return 'فایل PDF نباید بیش از ۲۰ صفحه داشته باشد.'
+  }
+  return ''
+}
 
 function extractOutputText(data) {
   if (typeof data?.output_text === 'string') return data.output_text
@@ -31,27 +51,29 @@ function parseAnalysis(text) {
 }
 
 export async function onRequestPost({ request, env }) {
+  const requestId = crypto.randomUUID().slice(0, 8)
   if (!isSameOrigin(request)) {
     return jsonResponse({ ok: false, message: 'مبدأ درخواست معتبر نیست.' }, 403)
   }
   if (!hasDatabase(env)) {
-    return jsonResponse({ ok: false, message: 'پایگاه داده در دسترس نیست؛ اتصال حساب کاربری را بررسی کن.' }, 500)
+    console.error('Analysis unavailable: D1 binding is missing.', { requestId })
+    return jsonResponse({ ok: false, code: 'ANALYSIS_UNAVAILABLE', message: 'در حال حاضر امکان تحلیل نقشه وجود ندارد. لطفاً کمی بعد تلاش کنید یا درخواست بررسی توسط مهندس را ثبت کنید.', reference: requestId }, 503)
   }
   const user = await currentUser(request, env)
-  if (!user) {
-    const guestAllowed = await checkAuthRateLimit(env.DB, request, 'login')
-    if (!guestAllowed) {
-      return jsonResponse({ ok: false, message: 'تعداد درخواست‌های رایگان از این اتصال زیاد شده است؛ کمی بعد دوباره تلاش کن.' }, 429)
-    }
+  const analysisAllowed = await checkAnalysisRateLimit(env.DB, request, user)
+  if (!analysisAllowed) {
+    return jsonResponse({ ok: false, code: 'ANALYSIS_RATE_LIMIT', message: 'سقف درخواست تحلیل برای امروز یا این ساعت تکمیل شده است. لطفاً بعداً تلاش کنید یا درخواست بررسی توسط مهندس را ثبت کنید.' }, 429)
   }
   // BeatAPI is the configured OpenAI-compatible provider for this project.
   // Accept the preferred BEATAPI_API_KEY name and the older OPENAI_API_KEY
   // name so existing Cloudflare secrets do not have to be replaced immediately.
   const apiKey = env.BEATAPI_API_KEY || env.OPENAI_API_KEY
   if (!apiKey) {
-    return jsonResponse({ ok: false, message: 'کلید BEATAPI_API_KEY در محیط Cloudflare تنظیم نشده است. برای سازگاری، نام قدیمی OPENAI_API_KEY نیز پذیرفته می‌شود.' }, 503)
+    console.error('Analysis provider is not configured.', { requestId })
+    return jsonResponse({ ok: false, code: 'ANALYSIS_UNAVAILABLE', message: 'در حال حاضر امکان تحلیل نقشه وجود ندارد. لطفاً کمی بعد تلاش کنید یا درخواست بررسی توسط مهندس را ثبت کنید.', reference: requestId }, 503)
   }
 
+  let turnstileToken = ''
   let fileName = ''
   let fileType = ''
   let base64 = ''
@@ -70,6 +92,7 @@ export async function onRequestPost({ request, env }) {
     } catch {
       return jsonResponse({ ok: false, message: 'بارگذاری فایل کامل نشد. اتصال اینترنت را بررسی کن و دوباره تلاش کن.' }, 400)
     }
+    turnstileToken = String(form.get('turnstileToken') || '')
     const uploadedFile = form.get('file')
     if (!uploadedFile || typeof uploadedFile.arrayBuffer !== 'function') {
       return jsonResponse({ ok: false, message: 'فایل نقشه به درخواست نرسیده است؛ دوباره فایل را انتخاب کن.' }, 400)
@@ -84,6 +107,8 @@ export async function onRequestPost({ request, env }) {
     }
     try {
       const bytes = new Uint8Array(await uploadedFile.arrayBuffer())
+      const fileError = validateFileBytes(bytes, fileType)
+      if (fileError) return jsonResponse({ ok: false, message: fileError }, 400)
       let binary = ''
       const chunkSize = 0x8000
       for (let offset = 0; offset < bytes.length; offset += chunkSize) {
@@ -122,7 +147,32 @@ export async function onRequestPost({ request, env }) {
     } catch {
       return jsonResponse({ ok: false, message: 'اطلاعات ارسالی معتبر نیست.' }, 400)
     }
-    ;({ fileName = '', fileType = '', base64 = '', drawingType = 'تشخیص خودکار', notes = '', project = {}, wallHeight = 3, exteriorWallThicknessCm = 15, interiorWallThicknessCm = 10 } = body || {})
+    ;({ fileName = '', fileType = '', base64 = '', drawingType = 'تشخیص خودکار', notes = '', project = {}, wallHeight = 3, exteriorWallThicknessCm = 15, interiorWallThicknessCm = 10, turnstileToken = '' } = body || {})
+  }
+
+  if (!env.TURNSTILE_SECRET_KEY || typeof turnstileToken !== 'string' || turnstileToken.length < 10 || turnstileToken.length > 4096) {
+    return jsonResponse({ ok: false, code: 'SECURITY_CHECK_REQUIRED', message: 'برای تحلیل نقشه، تأیید امنیتی در دسترس نیست. لطفاً درخواست بررسی توسط مهندس را ثبت کنید.' }, 503)
+  }
+  try {
+    const verificationBody = new URLSearchParams({
+      secret: env.TURNSTILE_SECRET_KEY,
+      response: turnstileToken,
+    })
+    const verificationResponse = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: verificationBody,
+      signal: AbortSignal.timeout(10000),
+    })
+    const verification = await verificationResponse.json()
+    const expectedHostname = new URL(request.url).hostname
+    if (!verificationResponse.ok || !verification.success || verification.hostname !== expectedHostname) {
+      console.error('Turnstile verification rejected analysis request.', { requestId, hostname: verification?.hostname || '' })
+      return jsonResponse({ ok: false, code: 'SECURITY_CHECK_FAILED', message: 'تأیید امنیتی انجام نشد. صفحه را تازه‌سازی کنید و دوباره تلاش کنید.' }, 403)
+    }
+  } catch (error) {
+    console.error('Turnstile verification failed:', error, { requestId })
+    return jsonResponse({ ok: false, code: 'SECURITY_CHECK_UNAVAILABLE', message: 'تأیید امنیتی موقتاً در دسترس نیست. لطفاً کمی بعد دوباره تلاش کنید.' }, 503)
   }
 
   if (
@@ -134,6 +184,21 @@ export async function onRequestPost({ request, env }) {
   ) {
     return jsonResponse({ ok: false, message: 'فایل ارسالی معتبر نیست؛ PDF، JPG، PNG یا WebP تا ۱۵ مگابایت پشتیبانی می‌شود.' }, 400)
   }
+
+  let decodedBytes
+  try {
+    const binary = atob(base64)
+    if (binary.length > MAX_FILE_BYTES) {
+      return jsonResponse({ ok: false, message: 'حجم فایل باید حداکثر ۱۵ مگابایت باشد.' }, 413)
+    }
+    decodedBytes = Uint8Array.from(binary, (character) => character.charCodeAt(0))
+  } catch {
+    return jsonResponse({ ok: false, message: 'محتوای فایل ارسالی معتبر نیست.' }, 400)
+  }
+  const fileValidationError = validateFileBytes(decodedBytes, fileType)
+  if (fileValidationError) return jsonResponse({ ok: false, message: fileValidationError }, 400)
+  const fileExtension = ({ 'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' })[fileType]
+  fileName = `plan-${crypto.randomUUID()}.${fileExtension}`
 
   if (!Number.isFinite(Number(exteriorWallThicknessCm)) || Number(exteriorWallThicknessCm) < 5 || Number(exteriorWallThicknessCm) > 50 || !Number.isFinite(Number(interiorWallThicknessCm)) || Number(interiorWallThicknessCm) < 5 || Number(interiorWallThicknessCm) > 50) {
     return jsonResponse({ ok: false, message: 'ضخامت دیوارهای داخلی و خارجی باید بین ۵ تا ۵۰ سانتی‌متر باشد.' }, 400)
@@ -173,14 +238,8 @@ export async function onRequestPost({ request, env }) {
     })
   }
 
-  // Try the free model first, then only the explicitly supported fallback IDs.
-  // Paid fallback models can incur charges if the free model is unavailable.
-  const modelsToTry = [
-    'gpt-6.1-sol-free',
-    'gpt-5.6-sol',
-    'gpt-6.1-sol',
-    'gpt-6-luna',
-  ]
+  // Use only the configured free model. Never fall back to a billable model.
+  const modelsToTry = ['gpt-6.1-sol-free']
   let upstream
   let selectedModel = ''
   let lastStatus = 0
@@ -192,6 +251,7 @@ export async function onRequestPost({ request, env }) {
           Authorization: `Bearer ${apiKey}`,
           'Content-Type': 'application/json',
         },
+        signal: AbortSignal.timeout(60000),
         body: JSON.stringify({
           model,
           input: [{ role: 'user', content }],
@@ -215,15 +275,23 @@ export async function onRequestPost({ request, env }) {
   }
   if (!upstream.ok) {
     console.error('BeatAPI analysis returned status:', lastStatus, 'model:', selectedModel)
-    if (lastStatus === 401) return jsonResponse({ ok: false, message: 'کلید BeatAPI معتبر نیست یا غیرفعال شده است؛ کلید را در پنل BeatAPI بررسی کن.' }, 502)
-    if (lastStatus === 402) return jsonResponse({ ok: false, message: 'اعتبار حساب یا سقف مصرف کلید BeatAPI برای این درخواست کافی نیست.' }, 402)
-    if (lastStatus === 403) return jsonResponse({ ok: false, message: 'کلید BeatAPI اجازه استفاده از هیچ‌یک از مدل‌های جایگزین تنظیم‌شده را ندارد؛ مجوز مدل‌ها را بررسی کن.' }, 502)
-    if (lastStatus === 404) return jsonResponse({ ok: false, message: 'هیچ‌یک از شناسه‌های مدل تنظیم‌شده در BeatAPI پیدا نشد؛ فهرست مدل‌های فعال کلید را بررسی کن.' }, 502)
-    if (lastStatus === 429) return jsonResponse({ ok: false, message: 'اعتبار BeatAPI تمام شده یا محدودیت درخواست فعال است؛ موجودی و سقف مصرف را در پنل BeatAPI بررسی کن.' }, 429)
+    if (lastStatus === 401) return jsonResponse({ ok: false, code: 'ANALYSIS_PROVIDER_ERROR', message: 'سرویس تحلیل موقتاً در دسترس نیست. لطفاً کمی بعد تلاش کنید یا درخواست بررسی توسط مهندس را ثبت کنید.', reference: requestId }, 502)
+    if (lastStatus === 402) return jsonResponse({ ok: false, code: 'ANALYSIS_CAPACITY', message: 'ظرفیت سرویس تحلیل در حال حاضر کافی نیست. لطفاً کمی بعد تلاش کنید یا درخواست بررسی توسط مهندس را ثبت کنید.', reference: requestId }, 503)
+    if (lastStatus === 403) return jsonResponse({ ok: false, code: 'ANALYSIS_PROVIDER_ERROR', message: 'سرویس تحلیل موقتاً در دسترس نیست. لطفاً کمی بعد تلاش کنید یا درخواست بررسی توسط مهندس را ثبت کنید.', reference: requestId }, 502)
+    if (lastStatus === 404) return jsonResponse({ ok: false, code: 'ANALYSIS_PROVIDER_ERROR', message: 'سرویس تحلیل موقتاً در دسترس نیست. لطفاً کمی بعد تلاش کنید یا درخواست بررسی توسط مهندس را ثبت کنید.', reference: requestId }, 502)
+    if (lastStatus === 429) return jsonResponse({ ok: false, code: 'ANALYSIS_CAPACITY', message: 'ظرفیت سرویس تحلیل موقتاً تکمیل شده است. لطفاً کمی بعد تلاش کنید یا درخواست بررسی توسط مهندس را ثبت کنید.', reference: requestId }, 503)
     return jsonResponse({ ok: false, message: 'سرویس هوش مصنوعی نتوانست نقشه را تحلیل کند. کمی بعد دوباره تلاش کن.' }, 502)
   }
   try {
     const data = await upstream.json()
+    const usage = data?.usage || {}
+    console.info('AI_USAGE', {
+      requestId,
+      model: selectedModel,
+      inputTokens: Number(usage.input_tokens || usage.prompt_tokens || 0),
+      outputTokens: Number(usage.output_tokens || usage.completion_tokens || 0),
+      totalTokens: Number(usage.total_tokens || 0),
+    })
     const text = extractOutputText(data)
     if (!text) return jsonResponse({ ok: false, message: 'پاسخ تحلیل خالی بود؛ تصویر واضح‌تری بارگذاری کن.' }, 502)
     const analysis = parseAnalysis(text)

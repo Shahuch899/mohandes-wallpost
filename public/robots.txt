@@ -1,4 +1,7 @@
 User-agent: *
 Allow: /
+Disallow: /admin
+Disallow: /account
+Disallow: /api
 
 Sitemap: https://mohandes-wallpost.pages.dev/sitemap.xml

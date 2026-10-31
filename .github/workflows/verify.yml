@@ -24,4 +24,4 @@ jobs:
       - name: Run linter
         run: npm run lint
       - name: Test engineering rules
-        run: npm run test:engineering
+        run: npm test
