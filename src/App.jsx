@@ -1,18 +1,10 @@
-
 import { useEffect, useState } from 'react'
 import './App.css'
+import './EliteDesignSystem.css'
 import QuickWallpostCalculator from './QuickWallpostCalculator.jsx'
 import WallpostRegulations from './WallpostRegulations.jsx'
 import ProductPricing from './ProductPricing.jsx'
 import EngineerRequest from './EngineerRequest.jsx'
-
-const STORAGE_KEY = 'mohandes-wallpost-projects'
-const DB_NAME = 'mohandes-wallpost-files'
-const STORE_NAME = 'attachments'
-const ANALYSIS_KEY = 'mohandes-wallpost-analysis'
-
-const emptyForm = {
-  name: '',
   city: '',
   buildingType: 'مسکونی',
   floors: '3',
