@@ -20,7 +20,7 @@ const services = [
   },
   {
     number: '03',
-    title: 'بررسی نقشه توسط مهندس',
+    title: 'محاسبه توسط مهندس',
     description: 'ارسال فایل نقشه و اطلاعات پروژه برای بررسی و تهیه برآورد توسط کارشناس.',
     action: 'ثبت درخواست بررسی',
     target: 'محاسبه توسط مهندس',
@@ -200,17 +200,22 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
           </div>
           <div className="mw-service-grid">
             {services.map((service) => (
-              <article className="mw-service-card" key={service.number}>
+              <button
+                type="button"
+                className="mw-service-card module-card"
+                key={service.number}
+                onClick={() => goTo(service.target)}
+              >
                 <div className="mw-service-card-head">
                   <FeatureIcon>{service.icon}</FeatureIcon>
                   <span>{service.number}</span>
                 </div>
                 <h3>{service.title}</h3>
                 <p>{service.description}</p>
-                <button type="button" className="mw-text-action" onClick={() => goTo(service.target)}>
+                <span className="mw-text-action">
                   {service.action} <span aria-hidden="true">←</span>
-                </button>
-              </article>
+                </span>
+              </button>
             ))}
           </div>
         </section>
