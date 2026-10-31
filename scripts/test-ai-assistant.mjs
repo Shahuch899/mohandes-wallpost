@@ -31,6 +31,7 @@ assert.match(middleware, /microphone=\(self\)/)
 assert.match(auth, /export async function checkAssistantRateLimit/)
 assert.match(auth, /assistant:ip-hour/)
 assert.match(auth, /assistant:user-day/)
+assert.match(auth, /assistant:user-hour/)
 
 assert.match(app, /lazy\(\(\) => import\('\.\/EngineeringAssistant\.jsx'\)\)/)
 assert.match(app, /selected === 'دستیار هوشمند مهندسی'/)
