@@ -103,12 +103,12 @@ export default function ProductPricing() {
         </span>
       </label>
 
-      <div className="customer-product-toolbar" role="group" aria-label="انتخاب ضخامت دیوار">
+      <div className="customer-product-toolbar" role="group" aria-label="انتخاب گروه محصولات">
         {[
-          { value: 'all', label: 'همه محصولات' },
-          { value: '10', label: 'دیوار ۱۰ سانتی' },
-          { value: '15', label: 'دیوار ۱۵ سانتی' },
-          { value: '20', label: 'دیوار ۲۰ سانتی' },
+          { value: '10', label: 'دیوار ۱۰' },
+          { value: '15', label: 'دیوار ۱۵' },
+          { value: '20', label: 'دیوار ۲۰' },
+          { value: 'connections', label: 'اتصالات' },
         ].map((filter) => (
           <button
             key={filter.value}
