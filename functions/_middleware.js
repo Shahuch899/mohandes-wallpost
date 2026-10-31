@@ -6,7 +6,7 @@ const SECURITY_HEADERS = {
   'X-Frame-Options': 'DENY',
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'strict-origin-when-cross-origin',
-  'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+  'Permissions-Policy': 'camera=(), microphone=(self), geolocation=()',
   'Cross-Origin-Opener-Policy': 'same-origin',
 }
 
@@ -15,6 +15,7 @@ const API_METHODS = {
   '/api/events': ['POST'],
   '/api/projects': ['GET', 'POST', 'DELETE'],
   '/api/analyze-plan': ['POST'],
+  '/api/assistant': ['POST'],
   '/api/auth/login': ['POST'],
   '/api/auth/register': ['POST'],
   '/api/auth/logout': ['POST'],
