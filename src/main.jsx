@@ -24,11 +24,18 @@ if ('serviceWorker' in navigator) {
 class AppErrorBoundary extends Component {
   constructor(props) {
     super(props)
-    this.state = { hasError: false }
+    this.state = { hasError: false, errorMessage: '', componentStack: '' }
   }
 
   static getDerivedStateFromError() {
     return { hasError: true }
+  }
+
+  componentDidCatch(error, info) {
+    this.setState({
+      errorMessage: String(error?.message || error || 'خطای نامشخص').slice(0, 1200),
+      componentStack: String(info?.componentStack || '').slice(0, 2400),
+    })
   }
 
   render() {
@@ -38,6 +45,7 @@ class AppErrorBoundary extends Component {
           <section>
             <h1>نمایش این بخش با مشکل روبه‌رو شد</h1>
             <p>لطفاً صفحه را دوباره بارگذاری کنید. اطلاعات ذخیره‌شدهٔ شما حذف نشده است.</p>
+            {this.state.errorMessage && <details open style={{ maxWidth: 720, margin: '16px auto', padding: 12, textAlign: 'left', direction: 'ltr', background: '#151e29', borderRadius: 8, overflowWrap: 'anywhere' }}><summary style={{ cursor: 'pointer' }}>جزئیات خطا برای عیب‌یابی</summary><pre style={{ whiteSpace: 'pre-wrap', fontSize: 12 }}>{this.state.errorMessage}{this.state.componentStack ? `\\n\\n${this.state.componentStack}` : ''}</pre></details>}
             <button type="button" onClick={() => window.location.reload()} style={{ minHeight: 48, marginTop: 20, padding: '0 24px', border: 0, borderRadius: 12, background: '#efb84c', color: '#171b21', fontWeight: 700 }}>بارگذاری دوباره</button>
           </section>
         </main>
