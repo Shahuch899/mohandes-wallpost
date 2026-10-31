@@ -10,6 +10,26 @@ const MAX_FILE_BYTES = 15 * 1024 * 1024
 const MAX_JSON_BYTES = 22 * 1024 * 1024
 const ALLOWED_TYPES = new Set(['application/pdf', 'image/jpeg', 'image/png', 'image/webp'])
 
+function validateFileBytes(bytes, mimeType) {
+  if (!(bytes instanceof Uint8Array) || bytes.length === 0 || bytes.length > MAX_FILE_BYTES) return 'حجم یا محتوای فایل معتبر نیست.'
+  const startsWith = (...signature) => signature.every((byte, index) => bytes[index] === byte)
+  let valid = false
+  if (mimeType === 'application/pdf') valid = new TextDecoder().decode(bytes.subarray(0, 5)) === '%PDF-'
+  if (mimeType === 'image/jpeg') valid = startsWith(0xff, 0xd8, 0xff)
+  if (mimeType === 'image/png') valid = startsWith(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)
+  if (mimeType === 'image/webp') {
+    valid = new TextDecoder().decode(bytes.subarray(0, 4)) === 'RIFF' &&
+      new TextDecoder().decode(bytes.subarray(8, 12)) === 'WEBP'
+  }
+  if (!valid) return 'محتوای فایل با نوع اعلام‌شده مطابقت ندارد.'
+  if (mimeType === 'application/pdf') {
+    const pdfText = new TextDecoder('latin1').decode(bytes)
+    const pageCount = (pdfText.match(/\/Type\s*\/Page\b/g) || []).length
+    if (pageCount > 20) return 'فایل PDF نباید بیش از ۲۰ صفحه داشته باشد.'
+  }
+  return ''
+}
+
 function extractOutputText(data) {
   if (typeof data?.output_text === 'string') return data.output_text
   const pieces = []
@@ -87,6 +107,8 @@ export async function onRequestPost({ request, env }) {
     }
     try {
       const bytes = new Uint8Array(await uploadedFile.arrayBuffer())
+      const fileError = validateFileBytes(bytes, fileType)
+      if (fileError) return jsonResponse({ ok: false, message: fileError }, 400)
       let binary = ''
       const chunkSize = 0x8000
       for (let offset = 0; offset < bytes.length; offset += chunkSize) {
@@ -137,6 +159,21 @@ export async function onRequestPost({ request, env }) {
   ) {
     return jsonResponse({ ok: false, message: 'فایل ارسالی معتبر نیست؛ PDF، JPG، PNG یا WebP تا ۱۵ مگابایت پشتیبانی می‌شود.' }, 400)
   }
+
+  let decodedBytes
+  try {
+    const binary = atob(base64)
+    if (binary.length > MAX_FILE_BYTES) {
+      return jsonResponse({ ok: false, message: 'حجم فایل باید حداکثر ۱۵ مگابایت باشد.' }, 413)
+    }
+    decodedBytes = Uint8Array.from(binary, (character) => character.charCodeAt(0))
+  } catch {
+    return jsonResponse({ ok: false, message: 'محتوای فایل ارسالی معتبر نیست.' }, 400)
+  }
+  const fileValidationError = validateFileBytes(decodedBytes, fileType)
+  if (fileValidationError) return jsonResponse({ ok: false, message: fileValidationError }, 400)
+  const fileExtension = ({ 'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' })[fileType]
+  fileName = `plan-${crypto.randomUUID()}.${fileExtension}`
 
   if (!Number.isFinite(Number(exteriorWallThicknessCm)) || Number(exteriorWallThicknessCm) < 5 || Number(exteriorWallThicknessCm) > 50 || !Number.isFinite(Number(interiorWallThicknessCm)) || Number(interiorWallThicknessCm) < 5 || Number(interiorWallThicknessCm) > 50) {
     return jsonResponse({ ok: false, message: 'ضخامت دیوارهای داخلی و خارجی باید بین ۵ تا ۵۰ سانتی‌متر باشد.' }, 400)
