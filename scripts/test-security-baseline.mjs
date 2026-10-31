@@ -84,11 +84,15 @@ for (let attempt = 0; attempt < 5; attempt += 1) {
 }
 assert.equal(await checkAnalysisRateLimit(db, guestRequest, null), false)
 
-const memberRequest = new Request('https://example.test/api/analyze-plan', {
-  method: 'POST',
-  headers: { Origin: 'https://example.test', 'CF-Connecting-IP': '203.0.113.21' },
-})
 for (let attempt = 0; attempt < 20; attempt += 1) {
+  const memberRequest = new Request('https://example.test/api/analyze-plan', {
+    method: 'POST',
+    headers: { Origin: 'https://example.test', 'CF-Connecting-IP': `203.0.113.${attempt + 30}` },
+  })
   assert.equal(await checkAnalysisRateLimit(db, memberRequest, { id: 'user-123' }), true)
 }
+const memberRequest = new Request('https://example.test/api/analyze-plan', {
+  method: 'POST',
+  headers: { Origin: 'https://example.test', 'CF-Connecting-IP': '203.0.113.99' },
+})
 assert.equal(await checkAnalysisRateLimit(db, memberRequest, { id: 'user-123' }), false)
