@@ -196,7 +196,7 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
             <small>محاسبه دستی و برآورد مصالح</small>
             <b>ورود به محاسبه ←</b>
           </button>
-          <button type="button" className="mw-home-shortcut" onClick={() => goTo('تحلیل هوشمند نقشه')}>
+          <button type="button" className="mw-home-shortcut" onClick={() => userEmail ? goTo('تحلیل هوشمند نقشه') : onAccount()}>
             <span className="mw-home-shortcut-icon">⌕</span>
             <strong>تحلیل هوشمند نقشه</strong>
             <small>ارسال نقشه برای تحلیل با هوش مصنوعی</small>
