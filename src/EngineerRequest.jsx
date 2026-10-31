@@ -1,5 +1,6 @@
 import { createPortal } from 'react-dom'
 import { useMemo, useState } from 'react'
+import { SITE_CONFIG, hasSiteValue } from './config/site.ts'
 
 const MAX_FILE_SIZE = 15 * 1024 * 1024
 const ACCEPTED_TYPES = new Set([
@@ -8,7 +9,7 @@ const ACCEPTED_TYPES = new Set([
   'image/png',
   'image/webp',
 ])
-const ENGINEER_WHATSAPP = '989149458870'
+const ENGINEER_WHATSAPP = hasSiteValue(SITE_CONFIG.contact.whatsapp) ? SITE_CONFIG.contact.whatsapp : ''
 
 function currentPersianDate() {
   return new Intl.DateTimeFormat('fa-IR-u-ca-persian', { year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())
@@ -266,7 +267,7 @@ export default function EngineerRequest() {
     }
   }
 
-  const whatsappHref = `https://wa.me/${ENGINEER_WHATSAPP}?text=${encodeURIComponent(requestText)}`
+  const whatsappHref = ENGINEER_WHATSAPP ? `https://wa.me/${ENGINEER_WHATSAPP}?text=${encodeURIComponent(requestText)}` : ''
   const customerWhatsAppNumber = whatsappPhone(phone)
   const estimateWhatsAppHref = customerWhatsAppNumber
     ? `https://wa.me/${customerWhatsAppNumber}?text=${encodeURIComponent(estimateText)}`
@@ -349,10 +350,12 @@ export default function EngineerRequest() {
         </button>
         <p className="engineer-share-hint">در گوشی، فهرست اشتراک‌گذاری باز می‌شود؛ واتساپ، تلگرام یا روبیکا را انتخاب کن و ارسال را داخل همان برنامه تأیید کن.</p>
 
-        <a className="engineer-whatsapp-button" href={whatsappHref} target="_blank" rel="noopener noreferrer">
-          باز کردن واتساپ و ارسال متن درخواست
-        </a>
-        <p className="engineer-share-hint">اگر واتساپ را جداگانه باز کردی، فایل نقشه را هم به پیام پیوست کن.</p>
+        {whatsappHref && <>
+          <a className="engineer-whatsapp-button" href={whatsappHref} target="_blank" rel="noopener noreferrer">
+            باز کردن واتساپ و ارسال متن درخواست
+          </a>
+          <p className="engineer-share-hint">اگر واتساپ را جداگانه باز کردید، فایل نقشه را هم به پیام پیوست کنید.</p>
+        </>}
       </form>
 
       <section className="engineer-estimate-panel" aria-labelledby="engineer-estimate-title">
