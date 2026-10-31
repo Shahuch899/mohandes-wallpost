@@ -7,7 +7,15 @@ export function jsonResponse(data, status = 200, extraHeaders = {}) {
   headers.set('Content-Type', 'application/json; charset=utf-8')
   headers.set('Cache-Control', 'no-store')
   headers.set('X-Content-Type-Options', 'nosniff')
-  return new Response(JSON.stringify(data), { status, headers })
+  let payload = data
+  if (data && typeof data === 'object' && !Array.isArray(data)) {
+    if (data.ok === false && !data.code) payload = { ...data, code: `HTTP_${status}` }
+    if (data.ok === true && !Object.hasOwn(data, 'data')) {
+      const { ok: _ok, ...result } = data
+      payload = { ...data, data: result }
+    }
+  }
+  return new Response(JSON.stringify(payload), { status, headers })
 }
 
 export function normalizeDigits(value) {
