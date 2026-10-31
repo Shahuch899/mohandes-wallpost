@@ -386,7 +386,6 @@ export default function App() {
             try {
               attachments = await getProjectAttachmentMetadata(project.id)
             } catch (error) {
-              console.warn('Could not read local project attachments:', error)
               attachments = Array.isArray(localProject?.attachments) ? localProject.attachments : []
             }
             return {
@@ -420,18 +419,15 @@ export default function App() {
               if (!saveResponse.ok || !saveData.ok) throw new Error(saveData.message || 'همگام‌سازی پروژه انجام نشد.')
               cloudProjects.push(project)
             } catch (error) {
-              console.warn('Could not migrate a local project to D1:', error)
               notMigrated.push(project)
             }
           }
 
           if (!cancelled) setProjects([...cloudProjects, ...notMigrated])
         } catch (error) {
-          console.warn('Cloud project sync is unavailable; local records are retained:', error)
           if (!cancelled) setMessage('مشخصات پروژه‌ها از حافظه همین مرورگر بارگذاری شد؛ اتصال همگام‌سازی D1 در دسترس نیست.')
         }
       } catch (error) {
-        console.error('Could not load per-user local data:', error)
         if (!cancelled) {
           setProjects([])
           setAnalysisRecords({})
@@ -493,7 +489,6 @@ export default function App() {
       setAuthMessage('')
       setAuthPanelOpen(false)
     } catch (error) {
-      console.error('Authentication request failed:', error)
       setAuthMessage('ارتباط با سرور برقرار نشد. اتصال اینترنت و انتشار Cloudflare را بررسی کن.')
     } finally {
       setAuthBusy(false)
@@ -509,7 +504,6 @@ export default function App() {
         body: '{}',
       })
     } catch (error) {
-      console.error('Logout request failed:', error)
     }
     setAuthUser(null)
     setAuthForm({ email: '', password: '' })
@@ -638,7 +632,6 @@ export default function App() {
           if (!response.ok || !data.ok) throw new Error(data.message || 'ذخیره مشخصات پروژه در D1 ناموفق بود.')
           projectSyncMessage = 'مشخصات پروژه در پایگاه داده ابری ذخیره شد؛ فایل‌های نقشه فعلاً فقط در حافظه همین مرورگر نگهداری می‌شوند.'
         } catch (error) {
-          console.error('Cloud project metadata save failed:', error)
           projectSyncMessage = 'پروژه و فایل‌ها در همین مرورگر ذخیره شدند؛ همگام‌سازی مشخصات با D1 انجام نشد. اتصال حساب و پایگاه داده را بررسی کن.'
         }
       }
@@ -648,7 +641,6 @@ export default function App() {
       setFiles([])
       setMessage(projectSyncMessage)
     } catch (error) {
-      console.error(error)
       setMessage('ذخیره فایل ناموفق بود. فضای مرورگر را بررسی کن و دوباره تلاش کن.')
     } finally {
       setSaving(false)
@@ -675,7 +667,6 @@ export default function App() {
       setProjects((current) => current.filter((item) => item.id !== project.id))
       setMessage('پروژه و مشخصات ذخیره‌شده آن حذف شدند.')
     } catch (error) {
-      console.error(error)
       setMessage('حذف پروژه ناموفق بود.')
     }
   }
@@ -700,7 +691,6 @@ async function openSavedFile(file) {
 
     setTimeout(() => URL.revokeObjectURL(url), 60000)
   } catch (error) {
-    console.error(error)
     setMessage('بازکردن فایل ناموفق بود.')
   }
 }
@@ -917,7 +907,6 @@ async function openSavedFile(file) {
       }))
       setMessage(`تحلیل اولیه تمام شد: ${detectedEntities.length.toLocaleString('fa-IR')} عنصر شناسایی‌شده به فهرست اضافه شد. همه موارد نیازمند بررسی مهندس هستند.`)
     } catch (error) {
-      console.error('Plan analysis failed:', error)
       setMessage('در حال حاضر ارتباط با سرویس تحلیل برقرار نشد. لطفاً کمی بعد دوباره تلاش کنید یا درخواست بررسی توسط مهندس را ثبت کنید.')
     } finally {
       setAnalyzingPlan(false)
