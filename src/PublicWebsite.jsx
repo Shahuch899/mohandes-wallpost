@@ -175,7 +175,7 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
               </button>
             </div>
             <div className="mw-hero-proof">
-              <span><i /> مطابق آیین‌نامه ۲۸۰۰</span>
+              <span><i /> <a href="#mw-technical">طراحی بر اساس ضوابط پیوست ششم آیین‌نامه ۲۸۰۰</a></span>
               <span><i /> بررسی و تأیید نهایی با مهندس مسئول</span>
             </div>
           </div>
@@ -284,7 +284,7 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
             <article>
               <FeatureIcon>⌁</FeatureIcon>
               <h3>بازبینی مهندسی</h3>
-              <p>اطلاعات و نتایج اولیه را پیش از استفاده اجرایی با مهندس مسئول کنترل کن.</p>
+              <p>اطلاعات و نتایج اولیه را پیش از استفاده اجرایی با مهندس مسئول کنترل کنید.</p>
               <button type="button" className="mw-text-action" onClick={() => goTo('محاسبه توسط مهندس')}>درخواست بررسی <span>←</span></button>
             </article>
             <article>
@@ -300,13 +300,16 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
           <div className="mw-section-heading">
             <div>
               <span className="mw-section-kicker">پرسش‌های متداول</span>
-              <h2>پیش از شروع، <em>این نکات را بدان</em></h2>
+              <h2>پیش از شروع، <em>این نکات را بدانید</em></h2>
             </div>
           </div>
           <div className="mw-faq-list">
             {faqs.map((faq) => (
-              <details key={faq.question}>
-                <summary>{faq.question}<span aria-hidden="true">＋</span></summary>
+              <details key={faq.question} onToggle={(event) => {
+                const summary = event.currentTarget.querySelector('summary')
+                if (summary) summary.setAttribute('aria-expanded', String(event.currentTarget.open))
+              }}>
+                <summary aria-expanded="false">{faq.question}<span aria-hidden="true">＋</span></summary>
                 <p>{faq.answer}</p>
               </details>
             ))}
@@ -333,7 +336,13 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
           <span className="mw-brand-name"><strong>مهندس وال‌پست</strong><small>فروش و اجرای تخصصی وال‌پست</small></span>
         </a>
         <p>اطلاعات، برآوردها و تصاویر فنی این وب‌سایت باید پیش از استفاده اجرایی با مشخصات پروژه و ضوابط معتبر کنترل شوند.</p>
-        <span>© {new Date().getFullYear()} Mohandes Wallpost</span>
+        <nav className="mw-footer-links" aria-label="پیوندهای تکمیلی">
+          <a href="/terms.html">قوانین و شرایط استفاده</a>
+          <a href="/privacy.html">حریم خصوصی</a>
+          <a href="#mw-technical">منابع فنی</a>
+          <a href="#mw-products">محصولات</a>
+        </nav>
+        <span>© {new Intl.DateTimeFormat('fa-IR-u-ca-persian', { year: 'numeric' }).format(new Date())} Mohandes Wallpost</span>
       </footer>
     </div>
   )
