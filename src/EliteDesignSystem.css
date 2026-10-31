@@ -347,3 +347,5 @@ footer span:first-child { color: #e2e9f0; }
     transition-duration:.01ms!important;
   }
 }
+
+:where(button,input,select,textarea,[role="button"],summary){min-height:44px}
