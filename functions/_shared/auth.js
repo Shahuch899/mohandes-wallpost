@@ -200,13 +200,13 @@ export async function checkAuthRateLimit(db, request, action, identity = '') {
 }
 
 export async function checkAnalysisRateLimit(db, request, user) {
-  if (user?.id) {
-    return checkOneRateLimit(db, `analysis:user-day:${user.id}`, 86400, 20)
-  }
   const ip = request.headers.get('CF-Connecting-IP') || 'unknown-ip'
-  const hourlyAllowed = await checkOneRateLimit(db, `analysis:guest-hour:${ip}`, 3600, 5)
+  const hourlyAllowed = await checkOneRateLimit(db, `analysis:ip-hour:${ip}`, 3600, 5)
   if (!hourlyAllowed) return false
-  return checkOneRateLimit(db, `analysis:guest-day:${ip}`, 86400, 20)
+  const ipDailyAllowed = await checkOneRateLimit(db, `analysis:ip-day:${ip}`, 86400, 20)
+  if (!ipDailyAllowed) return false
+  if (user?.id) return checkOneRateLimit(db, `analysis:user-day:${user.id}`, 86400, 20)
+  return true
 }
 
 function readCookie(request, name) {
