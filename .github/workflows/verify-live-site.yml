@@ -8,6 +8,7 @@ on:
       - 'src/App.jsx'
       - 'src/App.css'
       - 'src/ProductPricing.jsx'
+      - 'src/ProductPricing.css'
       - 'functions/api/products.js'
       - 'functions/_shared/market-price-history.json'
       - 'scripts/update-market-prices.mjs'
