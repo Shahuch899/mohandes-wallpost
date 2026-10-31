@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
-import { isSameOrigin, isValidIranianMobile, normalizeIranianMobile, checkAuthRateLimit, checkAnalysisRateLimit } from '../functions/_shared/auth.js'
+import { isSameOrigin, isValidIranianMobile, normalizeIranianMobile, checkAuthRateLimit, checkAnalysisRateLimit, isLoginRateLimited, recordFailedLogin } from '../functions/_shared/auth.js'
 
 assert.equal(normalizeIranianMobile('۰۹۱۲۳۴۵۶۷۸۹'), '09123456789')
 assert.equal(normalizeIranianMobile('+989123456789'), '09123456789')
@@ -39,6 +39,8 @@ const db = {
             } else if (sql.includes('SET blocked_until')) {
               const row = buckets.get(values[1])
               if (row) row.blocked_until = values[0]
+            } else if (sql.startsWith('DELETE')) {
+              buckets.delete(values[0])
             } else if (sql.includes('SET attempts = attempts + 1')) {
               const row = buckets.get(values[0])
               if (row) row.attempts += 1
@@ -54,10 +56,11 @@ const loginRequest = new Request('https://example.test/api/auth/login', {
   method: 'POST',
   headers: { Origin: 'https://example.test', 'CF-Connecting-IP': '203.0.113.10' },
 })
+assert.equal(await isLoginRateLimited(db, loginRequest, 'owner@example.test'), false)
 for (let attempt = 0; attempt < 5; attempt += 1) {
-  assert.equal(await checkAuthRateLimit(db, loginRequest, 'login', 'owner@example.test'), true)
+  assert.equal(await recordFailedLogin(db, loginRequest, 'owner@example.test'), true)
 }
-assert.equal(await checkAuthRateLimit(db, loginRequest, 'login', 'owner@example.test'), false)
+assert.equal(await isLoginRateLimited(db, loginRequest, 'owner@example.test'), true)
 
 const authSource = await readFile(new URL('../functions/api/admin/overview.js', import.meta.url), 'utf8')
 const projectSource = await readFile(new URL('../functions/api/projects.js', import.meta.url), 'utf8')
