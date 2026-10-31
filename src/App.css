@@ -3064,9 +3064,9 @@ footer span:first-child {
 /* Print only the separate estimate sheet, not the request form or product catalogue. */
 @media print {
   @page { size: A4 portrait; margin: 7mm; }
-  body * { visibility: hidden !important; }
-  body > .engineer-estimate-print-document,
-  body > .engineer-estimate-print-document * { visibility: visible !important; }
+  body.mw-print-engineer-estimate * { visibility: hidden !important; }
+  body.mw-print-engineer-estimate > .engineer-estimate-print-document,
+  body.mw-print-engineer-estimate > .engineer-estimate-print-document * { visibility: visible !important; }
   #root {
     position: absolute !important;
     top: 0 !important;
