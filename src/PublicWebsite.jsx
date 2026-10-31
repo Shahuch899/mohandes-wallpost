@@ -122,7 +122,7 @@ function FeatureIcon({ children }) {
   return <span className="mw-feature-icon" aria-hidden="true">{children}</span>
 }
 
-export default function PublicWebsite({ onNavigate, onLogin, onAccount, userEmail }) {
+export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
   function goTo(target) {
     onNavigate(target)
     window.scrollTo({ top: 0, behavior: 'smooth' })
