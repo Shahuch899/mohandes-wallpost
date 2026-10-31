@@ -45,6 +45,38 @@ function itemWeightKg(item) {
   return lengthM * widthM * thicknessM * 7850
 }
 
+function uploadPlanWithProgress(url, formData, signal, onProgress) {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest()
+    xhr.open('POST', url)
+    xhr.withCredentials = true
+    xhr.timeout = 60000
+    xhr.responseType = 'json'
+    xhr.upload.addEventListener('progress', (event) => {
+      if (event.lengthComputable) onProgress(Math.round((event.loaded / event.total) * 100))
+    })
+    xhr.addEventListener('load', () => {
+      const payload = xhr.response || {}
+      resolve({
+        ok: xhr.status >= 200 && xhr.status < 300,
+        status: xhr.status,
+        json: async () => payload,
+      })
+    })
+    xhr.addEventListener('error', () => reject(new Error('ارتباط اینترنت برقرار نشد.')))
+    xhr.addEventListener('timeout', () => reject(new Error('زمان ارسال نقشه به پایان رسید.')))
+    xhr.addEventListener('abort', () => reject(new DOMException('درخواست لغو شد.', 'AbortError')))
+    if (signal) {
+      if (signal.aborted) {
+        xhr.abort()
+        return
+      }
+      signal.addEventListener('abort', () => xhr.abort(), { once: true })
+    }
+    xhr.send(formData)
+  })
+}
+
 function fileToBase64(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader()
@@ -106,6 +138,8 @@ export default function QuickWallpostCalculator({ onOpenAccount }) {
   const [editingHeight, setEditingHeight] = useState(false)
   const [notes, setNotes] = useState('')
   const [busy, setBusy] = useState(false)
+  const [uploadProgress, setUploadProgress] = useState(0)
+  const analysisAbortController = useRef(null)
   const [message, setMessage] = useState('')
   const [turnstileToken, setTurnstileToken] = useState('')
   const turnstileWidgetId = useRef(null)
@@ -198,8 +232,11 @@ export default function QuickWallpostCalculator({ onOpenAccount }) {
       setMessage('برای تحلیل خودکار، تأیید امنیتی لازم است. در صورت در دسترس نبودن آن، درخواست بررسی توسط مهندس را ثبت کنید.')
       return
     }
+    const controller = new AbortController()
+    analysisAbortController.current = controller
+    setUploadProgress(0)
     setBusy(true)
-    setMessage('نقشه در حال بررسی است؛ ممکن است کمی زمان ببرد…')
+    setMessage('نقشه در حال ارسال و بررسی است؛ ممکن است کمی زمان ببرد…')
     setResult(null)
     try {
       const formData = new FormData()
@@ -214,11 +251,7 @@ export default function QuickWallpostCalculator({ onOpenAccount }) {
       formData.append('city', '')
       formData.append('buildingType', 'نامشخص')
       formData.append('floors', '1')
-      const response = await fetch('/api/analyze-plan', {
-        method: 'POST',
-        credentials: 'same-origin',
-        body: formData,
-      })
+      const response = await uploadPlanWithProgress('/api/analyze-plan', formData, controller.signal, setUploadProgress)
       const data = await response.json().catch(() => ({}))
       if (!response.ok || !data.ok || !data.analysis) {
         setMessage(data.message || 'بررسی نقشه انجام نشد. کمی بعد دوباره تلاش کن.')
@@ -231,6 +264,8 @@ export default function QuickWallpostCalculator({ onOpenAccount }) {
       setMessage(`ارتباط با مسیر /api/analyze-plan برقرار نشد. ${error instanceof Error && error.message ? `جزئیات: ${error.message}. ` : ''}یک تصویر JPG/PNG زیر ۱ مگابایت را امتحان کن؛ اگر همین خطا ماند، باید انتشار Cloudflare Pages و گزارش خطای Function بررسی شود.`)
     } finally {
       setBusy(false)
+      analysisAbortController.current = null
+      setUploadProgress(0)
       setTurnstileToken('')
       if (turnstileWidgetId.current !== null && window.turnstile) window.turnstile.reset(turnstileWidgetId.current)
     }
@@ -291,6 +326,13 @@ export default function QuickWallpostCalculator({ onOpenAccount }) {
           <p className="form-message" role="note">تحلیل خودکار پس از تنظیم تأیید امنیتی فعال می‌شود؛ در حال حاضر می‌توانید درخواست بررسی توسط مهندس را ثبت کنید.</p>
         )}
 
+        {busy && (
+          <div className="quick-upload-progress" role="status" aria-live="polite">
+            <span>ارسال نقشه: {uploadProgress.toLocaleString('fa-IR')}٪</span>
+            <progress max="100" value={uploadProgress} aria-label="درصد ارسال نقشه" />
+            <button className="secondary-button quick-submit" type="button" onClick={() => analysisAbortController.current?.abort()}>لغو درخواست</button>
+          </div>
+        )}
         <button className="primary-button quick-submit" type="submit" disabled={busy || !file || !turnstileToken}>
           {busy ? 'در حال بررسی نقشه…' : 'بررسی نقشه با هوش مصنوعی'}
         </button>
