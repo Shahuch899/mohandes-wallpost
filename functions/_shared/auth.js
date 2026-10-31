@@ -214,6 +214,23 @@ export async function checkAnalysisRateLimit(db, request, user) {
   return true
 }
 
+// Separate conservative budgets keep assistant chat from consuming the plan-analysis quota.
+export async function checkAssistantRateLimit(db, request, user) {
+  const ip = request.headers.get('CF-Connecting-IP') || 'unknown-ip'
+  const hourlyLimit = user?.id ? 12 : 4
+  const dailyLimit = user?.id ? 30 : 8
+  const ipHourlyAllowed = await checkOneRateLimit(db, `assistant:ip-hour:${ip}`, 3600, hourlyLimit)
+  if (!ipHourlyAllowed) return false
+  const ipDailyAllowed = await checkOneRateLimit(db, `assistant:ip-day:${ip}`, 86400, dailyLimit)
+  if (!ipDailyAllowed) return false
+  if (user?.id) {
+    const userHourlyAllowed = await checkOneRateLimit(db, `assistant:user-hour:${user.id}`, 3600, hourlyLimit)
+    if (!userHourlyAllowed) return false
+    return checkOneRateLimit(db, `assistant:user-day:${user.id}`, 86400, dailyLimit)
+  }
+  return true
+}
+
 function readCookie(request, name) {
   const cookie = request.headers.get('Cookie') || ''
   for (const part of cookie.split(';')) {
