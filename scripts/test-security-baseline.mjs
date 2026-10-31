@@ -33,8 +33,8 @@ const db = {
             if (sql.startsWith('INSERT')) {
               buckets.set(values[0], {
                 window_started_at: values[1],
-                attempts: values[2],
-                blocked_until: values[3],
+                attempts: 1,
+                blocked_until: 0,
               })
             } else if (sql.includes('SET blocked_until')) {
               const row = buckets.get(values[1])
