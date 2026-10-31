@@ -3,6 +3,7 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import PublicWebsite from './PublicWebsite.jsx'
 import './App.css'
 import './EliteDesignSystem.css'
+import './ThemeRefresh.css'
 import { trackSiteEvent } from './config/analytics.js'
 const QuickWallpostCalculator = lazy(() => import('./QuickWallpostCalculator.jsx'))
 const WallpostRegulations = lazy(() => import('./WallpostRegulations.jsx'))
