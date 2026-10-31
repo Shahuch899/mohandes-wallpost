@@ -6,7 +6,7 @@ import {
 } from '../src/engineering/wallpostRules.js'
 
 assert.equal(parseEngineeringNumber('۴٫۵'), 4.5)
-assert.equal(parseEngineeringNumber('٤,٥'), 45)
+assert.equal(parseEngineeringNumber('٤٬٥٠٠'), 4500)
 assert.equal(parseEngineeringNumber(''), null)
 assert.equal(parseEngineeringNumber('نامشخص'), null)
 
