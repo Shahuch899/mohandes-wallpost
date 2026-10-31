@@ -283,7 +283,15 @@ export default function QuickWallpostCalculator({ onOpenAccount }) {
           <textarea rows="2" value={notes} maxLength={1000} onChange={(event) => setNotes(event.target.value)} placeholder="اگر نکته خاصی هست اینجا بنویس؛ در غیر این صورت خالی بگذار." />
         </label>
 
-        <button className="primary-button quick-submit" type="submit" disabled={busy || !file}>
+        {TURNSTILE_SITE_KEY ? (
+          <div className="quick-turnstile-wrap">
+            <div id="mw-turnstile-widget" aria-label="تأیید امنیتی Cloudflare" />
+          </div>
+        ) : (
+          <p className="form-message" role="note">تحلیل خودکار پس از تنظیم تأیید امنیتی فعال می‌شود؛ در حال حاضر می‌توانید درخواست بررسی توسط مهندس را ثبت کنید.</p>
+        )}
+
+        <button className="primary-button quick-submit" type="submit" disabled={busy || !file || !turnstileToken}>
           {busy ? 'در حال بررسی نقشه…' : 'بررسی نقشه با هوش مصنوعی'}
         </button>
         <button
