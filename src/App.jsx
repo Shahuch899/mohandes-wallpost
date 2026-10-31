@@ -81,6 +81,27 @@ async function getAttachment(id) {
   })
 }
 
+async function getProjectAttachmentMetadata(projectId) {
+  const db = await openFileDatabase()
+  return new Promise((resolve, reject) => {
+    const request = db.transaction(STORE_NAME, 'readonly')
+      .objectStore(STORE_NAME).index('projectId').getAll(projectId)
+    request.onsuccess = () => {
+      db.close()
+      resolve((request.result || []).map((record) => ({
+        id: record.id,
+        name: record.name,
+        type: record.type,
+        size: record.blob?.size || 0,
+      })))
+    }
+    request.onerror = () => {
+      db.close()
+      reject(request.error)
+    }
+  })
+}
+
 async function deleteProjectAttachments(projectId) {
   const db = await openFileDatabase()
 
@@ -278,40 +299,112 @@ export default function App() {
 
   useEffect(() => {
     if (!authEnabled || authLoading || !authUser?.id) return
-    try {
-      const userProjectsKey = `${STORAGE_KEY}:user:${authUser.id}`
-      let savedProjects = localStorage.getItem(userProjectsKey)
-      if (savedProjects === null) {
-        const legacyProjects = localStorage.getItem(STORAGE_KEY)
-        if (legacyProjects !== null) {
-          localStorage.setItem(userProjectsKey, legacyProjects)
-          localStorage.removeItem(STORAGE_KEY)
-          savedProjects = legacyProjects
-        }
-      }
-      setProjects(savedProjects ? JSON.parse(savedProjects) : [])
+    let cancelled = false
 
-      const userAnalysisKey = `${ANALYSIS_KEY}:user:${authUser.id}`
-      let savedAnalysis = localStorage.getItem(userAnalysisKey)
-      if (savedAnalysis === null) {
-        const legacyAnalysis = localStorage.getItem(ANALYSIS_KEY)
-        if (legacyAnalysis !== null) {
-          localStorage.setItem(userAnalysisKey, legacyAnalysis)
-          localStorage.removeItem(ANALYSIS_KEY)
-          savedAnalysis = legacyAnalysis
+    async function loadUserData() {
+      try {
+        const userProjectsKey = STORAGE_KEY + ':user:' + authUser.id
+        let savedProjects = localStorage.getItem(userProjectsKey)
+        if (savedProjects === null) {
+          const legacyProjects = localStorage.getItem(STORAGE_KEY)
+          if (legacyProjects !== null) {
+            localStorage.setItem(userProjectsKey, legacyProjects)
+            localStorage.removeItem(STORAGE_KEY)
+            savedProjects = legacyProjects
+          }
         }
+        const localProjects = savedProjects ? JSON.parse(savedProjects) : []
+        if (!cancelled) setProjects(localProjects)
+
+        const userAnalysisKey = ANALYSIS_KEY + ':user:' + authUser.id
+        let savedAnalysis = localStorage.getItem(userAnalysisKey)
+        if (savedAnalysis === null) {
+          const legacyAnalysis = localStorage.getItem(ANALYSIS_KEY)
+          if (legacyAnalysis !== null) {
+            localStorage.setItem(userAnalysisKey, legacyAnalysis)
+            localStorage.removeItem(ANALYSIS_KEY)
+            savedAnalysis = legacyAnalysis
+          }
+        }
+        if (!cancelled) setAnalysisRecords(savedAnalysis ? JSON.parse(savedAnalysis) : {})
+
+        // D1 stores project metadata; drawing blobs remain in the existing browser IndexedDB store.
+        try {
+          const response = await fetch('/api/projects', {
+            credentials: 'same-origin',
+            cache: 'no-store',
+          })
+          const data = await response.json().catch(() => ({}))
+          if (!response.ok || !data.ok || !Array.isArray(data.projects)) {
+            throw new Error(data.message || 'دریافت پروژه‌ها از پایگاه داده ناموفق بود.')
+          }
+
+          const localById = new Map(localProjects.map((project) => [project.id, project]))
+          const cloudProjects = await Promise.all(data.projects.map(async (project) => {
+            const localProject = localById.get(project.id)
+            let attachments = []
+            try {
+              attachments = await getProjectAttachmentMetadata(project.id)
+            } catch (error) {
+              console.warn('Could not read local project attachments:', error)
+              attachments = Array.isArray(localProject?.attachments) ? localProject.attachments : []
+            }
+            return {
+              ...project,
+              createdAt: localProject?.createdAt || project.createdAt || '',
+              attachments,
+            }
+          }))
+
+          const cloudIds = new Set(cloudProjects.map((project) => project.id))
+          const localOnlyProjects = localProjects.filter((project) => !cloudIds.has(project.id))
+          const notMigrated = []
+
+          // Preserve and migrate existing local projects without deleting their browser copies.
+          for (const project of localOnlyProjects) {
+            try {
+              const saveResponse = await fetch('/api/projects', {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  id: project.id,
+                  name: project.name,
+                  city: project.city,
+                  buildingType: project.buildingType,
+                  floors: project.floors,
+                  notes: project.notes || '',
+                }),
+              })
+              const saveData = await saveResponse.json().catch(() => ({}))
+              if (!saveResponse.ok || !saveData.ok) throw new Error(saveData.message || 'همگام‌سازی پروژه انجام نشد.')
+              cloudProjects.push(project)
+            } catch (error) {
+              console.warn('Could not migrate a local project to D1:', error)
+              notMigrated.push(project)
+            }
+          }
+
+          if (!cancelled) setProjects([...cloudProjects, ...notMigrated])
+        } catch (error) {
+          console.warn('Cloud project sync is unavailable; local records are retained:', error)
+          if (!cancelled) setMessage('مشخصات پروژه‌ها از حافظه همین مرورگر بارگذاری شد؛ اتصال همگام‌سازی D1 در دسترس نیست.')
+        }
+      } catch (error) {
+        console.error('Could not load per-user local data:', error)
+        if (!cancelled) {
+          setProjects([])
+          setAnalysisRecords({})
+          setMessage('اطلاعات محلی قبلی بارگذاری نشد؛ نسخهٔ پشتیبان آن را نگه دار.')
+        }
+      } finally {
+        if (!cancelled) setUserStorageReady(true)
       }
-      setAnalysisRecords(savedAnalysis ? JSON.parse(savedAnalysis) : {})
-    } catch (error) {
-      console.error('Could not load per-user local data:', error)
-      setProjects([])
-      setAnalysisRecords({})
-      setMessage('اطلاعات محلی قبلی بارگذاری نشد؛ نسخهٔ پشتیبان آن را نگه دار.')
-    } finally {
-      setUserStorageReady(true)
     }
-  }, [authEnabled, authLoading, authUser?.id])
 
+    loadUserData()
+    return () => { cancelled = true }
+  }, [authEnabled, authLoading, authUser?.id])
   useEffect(() => {
     if (authEnabled && (!authUser?.id || authLoading || !userStorageReady)) return
     const key = authEnabled ? `${STORAGE_KEY}:user:${authUser.id}` : STORAGE_KEY
@@ -485,10 +578,35 @@ export default function App() {
         })
       }
 
+      let projectSyncMessage = 'پروژه و فایل‌های انتخاب‌شده در همین مرورگر ذخیره شدند.'
+      if (authEnabled && authUser?.id) {
+        try {
+          const response = await fetch('/api/projects', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              id: project.id,
+              name: project.name,
+              city: project.city,
+              buildingType: project.buildingType,
+              floors: project.floors,
+              notes: project.notes,
+            }),
+          })
+          const data = await response.json().catch(() => ({}))
+          if (!response.ok || !data.ok) throw new Error(data.message || 'ذخیره مشخصات پروژه در D1 ناموفق بود.')
+          projectSyncMessage = 'مشخصات پروژه در پایگاه داده ابری ذخیره شد؛ فایل‌های نقشه فعلاً فقط در حافظه همین مرورگر نگهداری می‌شوند.'
+        } catch (error) {
+          console.error('Cloud project metadata save failed:', error)
+          projectSyncMessage = 'پروژه و فایل‌ها در همین مرورگر ذخیره شدند؛ همگام‌سازی مشخصات با D1 انجام نشد. اتصال حساب و پایگاه داده را بررسی کن.'
+        }
+      }
+
       setProjects((current) => [project, ...current])
       setForm(emptyForm)
       setFiles([])
-      setMessage('پروژه و فایل‌های انتخاب‌شده ذخیره شدند.')
+      setMessage(projectSyncMessage)
     } catch (error) {
       console.error(error)
       setMessage('ذخیره فایل ناموفق بود. فضای مرورگر را بررسی کن و دوباره تلاش کن.')
@@ -503,9 +621,19 @@ export default function App() {
     if (!window.confirm(`پروژه «${project.name}» و فایل‌های پیوست آن حذف شوند؟`)) return
 
     try {
+      if (authEnabled && authUser?.id) {
+        const response = await fetch('/api/projects?id=' + encodeURIComponent(project.id), {
+          method: 'DELETE',
+          credentials: 'same-origin',
+        })
+        const data = await response.json().catch(() => ({}))
+        if (!response.ok || !data.ok) {
+          throw new Error(data.message || 'حذف پروژه از پایگاه داده ابری انجام نشد.')
+        }
+      }
       await deleteProjectAttachments(project.id)
       setProjects((current) => current.filter((item) => item.id !== project.id))
-      setMessage('پروژه حذف شد.')
+      setMessage('پروژه و مشخصات ذخیره‌شده آن حذف شدند.')
     } catch (error) {
       console.error(error)
       setMessage('حذف پروژه ناموفق بود.')
