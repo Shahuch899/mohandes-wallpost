@@ -136,9 +136,9 @@ export async function checkAuthRateLimit(db, request, action, identity = '') {
     if (identity) return checkOneRateLimit(db, `register:email:${identity}`, 3600, 4)
     return true
   }
-  const ipAllowed = await checkOneRateLimit(db, `login:ip:${ip}`, 900, 20)
+  const ipAllowed = await checkOneRateLimit(db, `login:ip:${ip}`, 900, 5)
   if (!ipAllowed) return false
-  if (identity) return checkOneRateLimit(db, `login:email:${identity}`, 900, 8)
+  if (identity) return checkOneRateLimit(db, `login:ip-email:${ip}:${identity}`, 900, 5)
   return true
 }
 
