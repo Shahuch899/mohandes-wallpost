@@ -1,5 +1,6 @@
 
 import { lazy, Suspense, useEffect, useState } from 'react'
+import PublicWebsite from './PublicWebsite.jsx'
 import './App.css'
 import './EliteDesignSystem.css'
 import { trackSiteEvent } from './config/analytics.js'
@@ -7,7 +8,6 @@ const QuickWallpostCalculator = lazy(() => import('./QuickWallpostCalculator.jsx
 const WallpostRegulations = lazy(() => import('./WallpostRegulations.jsx'))
 const ProductPricing = lazy(() => import('./ProductPricing.jsx'))
 const EngineerRequest = lazy(() => import('./EngineerRequest.jsx'))
-const PublicWebsite = lazy(() => import('./PublicWebsite.jsx'))
 const AdminDashboard = lazy(() => import('./AdminDashboard.jsx'))
 
 const LazyFallback = () => <div className="work-panel" role="status" aria-live="polite">در حال بارگذاری بخش درخواستی…</div>
