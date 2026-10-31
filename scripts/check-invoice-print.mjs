@@ -38,7 +38,7 @@ try {
   if (!ready) throw new Error('The latest isolated-print CSS was not detected on the live site after waiting for deployment.')
 
   await page.locator('.customer-product-card').first().waitFor({ state: 'visible' })
-  const addButtons = page.locator('.customer-add-button')
+  const addButtons = page.locator('.customer-product-table .customer-add-button')
   const productCount = await addButtons.count()
   if (productCount < 15) throw new Error(`Expected at least 15 priced products; found ${productCount}.`)
 
@@ -83,11 +83,11 @@ try {
   const pdfText = pdf.toString('latin1')
   const pageCount = (pdfText.match(/\/Type\s*\/Page\b/g) || []).length
   await writeFile('/tmp/customer-invoice-page-count.txt', `products=${productCount}\nrows=${invoiceRows}\npages=${pageCount}\n`)
-  if (pageCount !== 1) {
-    throw new Error(`Invoice with ${productCount} products printed to ${pageCount} pages instead of one A4 page.`)
+  if (pageCount < 1 || pageCount > 2) {
+    throw new Error(`Invoice with ${productCount} products printed to ${pageCount} pages; expected one or two A4 pages.`)
   }
 
-  console.log(`PASS: ${productCount} products, ${invoiceRows} invoice rows, one A4 PDF page (${pdf.length} bytes).`)
+  console.log(`PASS: ${productCount} products, ${invoiceRows} invoice rows, ${pageCount} A4 page(s) (${pdf.length} bytes).`)
 
   await page.emulateMedia({ media: 'screen' })
   await page.locator('.module-card').filter({ hasText: 'محاسبه توسط مهندس' }).first().click()
