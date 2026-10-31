@@ -164,7 +164,7 @@ export default function ProductPricing() {
             <article className="customer-product-card" key={product.id}>
               <div className="customer-product-card-top">
                 <span className="customer-product-category">{product.group}</span>
-                <span className="customer-product-icon" aria-hidden="true">و</span>
+                <span className="customer-product-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M5 4v16h14M5 8h10M5 16h10" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
               </div>
               <h3>{product.name}</h3>
               <p className="customer-product-dimensions">{product.dimensions}</p>
