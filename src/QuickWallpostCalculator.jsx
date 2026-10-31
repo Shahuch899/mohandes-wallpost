@@ -233,6 +233,7 @@ export default function QuickWallpostCalculator({ onOpenAccount }) {
       setMessage('برای تحلیل خودکار، تأیید امنیتی لازم است. در صورت در دسترس نبودن آن، درخواست بررسی توسط مهندس را ثبت کنید.')
       return
     }
+    trackSiteEvent('plan_submit')
     const controller = new AbortController()
     analysisAbortController.current = controller
     setUploadProgress(0)
