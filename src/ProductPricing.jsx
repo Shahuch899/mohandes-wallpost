@@ -65,6 +65,15 @@ export default function ProductPricing() {
     .filter((product) => Number(quantities[product.id] || 0) > 0 && Number.isFinite(currentPrice(product)))
     .map((product) => ({ ...product, priceToman: currentPrice(product), quantity: Number(quantities[product.id]) }))
   const invoiceTotal = invoiceItems.reduce((total, item) => total + item.priceToman * item.quantity, 0)
+  const invoiceWhatsAppText = [
+    'پیش‌فاکتور مهندس وال‌پست',
+    ...invoiceItems.map((item) => `${item.name} | ${item.quantity} × ${formatToman(item.priceToman)}`),
+    `مبلغ کل: ${formatToman(invoiceTotal)}`,
+    'قیمت نهایی پس از تأیید کارشناس اعلام می‌شود.',
+  ].join('\n')
+  const invoiceWhatsAppHref = hasSiteValue(SITE_CONFIG.contact.whatsapp)
+    ? `https://wa.me/${String(SITE_CONFIG.contact.whatsapp).replace(/\\D/g, '')}?text=${encodeURIComponent(invoiceWhatsAppText)}`
+    : ''
 
   function addProduct(product) {
     if (!Number.isFinite(product.priceToman)) return
@@ -273,12 +282,20 @@ export default function ProductPricing() {
               <span>مبلغ کل پیش‌فاکتور</span>
               <strong>{formatToman(invoiceTotal)}</strong>
             </div>
+            {invoiceWhatsAppHref && <a className="customer-print-button customer-whatsapp-button" href={invoiceWhatsAppHref} target="_blank" rel="noopener noreferrer">ارسال در واتساپ</a>}
             <button type="button" className="customer-print-button" onClick={() => window.print()}>
               چاپ / ذخیره پیش‌فاکتور
             </button>
           </>
         )}
       </section>
+
+      {invoiceItems.length > 0 && (
+        <div className="customer-mobile-invoice-bar" role="status" aria-live="polite">
+          <span>پیش‌فاکتور · {new Intl.NumberFormat('fa-IR').format(invoiceItems.length)} قلم · {formatToman(invoiceTotal)}</span>
+          <button type="button" onClick={() => document.querySelector('.customer-invoice-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>مشاهده</button>
+        </div>
+      )}
 
       {createPortal(
         <div className="print-document customer-print-document" dir="rtl">
@@ -302,6 +319,7 @@ export default function ProductPricing() {
             <span>تماس: {customerPhone.trim() || '—'}</span>
             <span>نشانی پروژه: {projectAddress.trim() || '—'}</span>
             <span>وضعیت ضدزنگ: {antiRust ? 'با ضدزنگ' : 'بدون ضدزنگ'}</span>
+            <span>اعتبار پیش‌فاکتور: {new Intl.NumberFormat('fa-IR').format(SITE_CONFIG.pricing.validityDays)} روز</span>
           </div>
           <table className="print-table invoice-items-print customer-print-table">
             <thead>
