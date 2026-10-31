@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { SITE_CONFIG, hasSiteValue } from './config/site.ts'
 import './ProductPricing.css'
+import { trackSiteEvent } from './config/analytics.js'
 import { createPortal } from 'react-dom'
 
 function formatToman(value) {
@@ -106,6 +107,7 @@ export default function ProductPricing() {
 
   function addProduct(product) {
     if (!Number.isFinite(product.priceToman)) return
+    trackSiteEvent('quote_add', { productId: product.id })
     setQuantities((current) => ({
       ...current,
       [product.id]: Math.min(999, Number(current[product.id] || 0) + 1),
