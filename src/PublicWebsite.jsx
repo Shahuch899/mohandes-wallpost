@@ -1,4 +1,5 @@
 import { lazy, Suspense } from 'react'
+import { SITE_CONFIG, hasSiteValue } from './config/site.ts'
 import './PublicWebsite.css'
 
 const ProductPricing = lazy(() => import('./ProductPricing.jsx'))
@@ -319,8 +320,8 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
             <p>به مدیریت مهندس شاهو چکاله</p>
           </div>
           <div className="mw-contact-locations">
-            <article><span>دفتر</span><strong>خیابان قدس، ساختمان ریزدنس</strong></article>
-            <article><span>کارگاه</span><strong>چهارراه نیروگاه، خیابان توانیر</strong></article>
+            <article><span>دفتر</span><strong>{hasSiteValue(SITE_CONFIG.contact.officeAddress) ? SITE_CONFIG.contact.officeAddress : ''}</strong></article>
+            <article><span>کارگاه</span><strong>{hasSiteValue(SITE_CONFIG.contact.workshopAddress) ? SITE_CONFIG.contact.workshopAddress : ''}</strong></article>
           </div>
           <button type="button" className="mw-button mw-button-primary" onClick={() => goTo('محاسبه توسط مهندس')}>ثبت درخواست و ارسال نقشه</button>
         </section>
