@@ -31,6 +31,8 @@ jobs:
   verify-live:
     runs-on: ubuntu-latest
     steps:
+      - name: Check live verification script syntax
+        run: node --check scripts/check-live-site.mjs
       - name: Verify live frontend, product API, and Workers AI assistant
         env:
           BASE_URL: https://mohandes-wallpost.pages.dev
