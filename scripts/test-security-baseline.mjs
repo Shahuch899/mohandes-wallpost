@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
-import { isSameOrigin, isValidIranianMobile, normalizeIranianMobile, checkAuthRateLimit } from '../functions/_shared/auth.js'
+import { isSameOrigin, isValidIranianMobile, normalizeIranianMobile, checkAuthRateLimit, checkAnalysisRateLimit } from '../functions/_shared/auth.js'
 
 assert.equal(normalizeIranianMobile('۰۹۱۲۳۴۵۶۷۸۹'), '09123456789')
 assert.equal(normalizeIranianMobile('+989123456789'), '09123456789')
@@ -69,3 +69,21 @@ assert.match(productSource, /ANTI_RUST_RATE_PER_KG = 15000/)
 assert.match(productSource, /priceTomanWithAntiRust/)
 
 console.log('PASS: Iranian mobile normalization, same-origin validation, five-attempt login rate limit, admin role gate, project ownership, and anti-rust pricing invariants.')
+
+const guestRequest = new Request('https://example.test/api/analyze-plan', {
+  method: 'POST',
+  headers: { Origin: 'https://example.test', 'CF-Connecting-IP': '203.0.113.20' },
+})
+for (let attempt = 0; attempt < 5; attempt += 1) {
+  assert.equal(await checkAnalysisRateLimit(db, guestRequest, null), true)
+}
+assert.equal(await checkAnalysisRateLimit(db, guestRequest, null), false)
+
+const memberRequest = new Request('https://example.test/api/analyze-plan', {
+  method: 'POST',
+  headers: { Origin: 'https://example.test', 'CF-Connecting-IP': '203.0.113.21' },
+})
+for (let attempt = 0; attempt < 20; attempt += 1) {
+  assert.equal(await checkAnalysisRateLimit(db, memberRequest, { id: 'user-123' }), true)
+}
+assert.equal(await checkAnalysisRateLimit(db, memberRequest, { id: 'user-123' }), false)
