@@ -2,6 +2,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import './App.css'
 import './EliteDesignSystem.css'
+import { trackSiteEvent } from './config/analytics.js'
 const QuickWallpostCalculator = lazy(() => import('./QuickWallpostCalculator.jsx'))
 const WallpostRegulations = lazy(() => import('./WallpostRegulations.jsx'))
 const ProductPricing = lazy(() => import('./ProductPricing.jsx'))
@@ -825,6 +826,7 @@ async function openSavedFile(file) {
       return
     }
 
+    trackSiteEvent('plan_submit')
     setAnalyzingPlan(true)
     setMessage('در حال ارسال نقشه برای تحلیل هوشمند؛ ممکن است کمی زمان ببرد...')
     try {
