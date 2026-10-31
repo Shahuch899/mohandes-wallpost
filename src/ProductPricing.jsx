@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { SITE_CONFIG, hasSiteValue } from './config/site.ts'
+import './ProductPricing.css'
 import { createPortal } from 'react-dom'
 
 function formatToman(value) {
@@ -19,7 +20,8 @@ export default function ProductPricing() {
   const [products, setProducts] = useState([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState(false)
-  const [activeWall, setActiveWall] = useState('all')
+  const [priceUpdatedAt, setPriceUpdatedAt] = useState('')
+  const [activeWall, setActiveWall] = useState('10')
   const [antiRust, setAntiRust] = useState(false)
   const [quantities, setQuantities] = useState({})
   const [customerName, setCustomerName] = useState('')
@@ -38,6 +40,7 @@ export default function ProductPricing() {
         }
         if (!active) return
         setProducts(data.products)
+        setPriceUpdatedAt(typeof data.updatedAt === 'string' ? data.updatedAt : '')
         setLoadError(false)
       })
       .catch(() => {
@@ -56,7 +59,7 @@ export default function ProductPricing() {
 
   const visibleProducts = products.filter((product) =>
     Number.isFinite(currentPrice(product)) &&
-    (activeWall === 'all' || product.wallCm === null || product.wallCm === Number(activeWall))
+    (activeWall === 'connections' ? product.wallCm === null : product.wallCm === Number(activeWall))
   )
   const invoiceItems = products
     .filter((product) => Number(quantities[product.id] || 0) > 0 && Number.isFinite(currentPrice(product)))
@@ -124,6 +127,34 @@ export default function ProductPricing() {
       {loadError && (
         <div className="customer-catalog-message" role="alert">
           در حال حاضر دریافت فهرست قیمت امکان‌پذیر نیست. لطفاً دوباره صفحه را باز کن.
+        </div>
+      )}
+
+      {priceUpdatedAt && <p className="customer-price-updated">آخرین به‌روزرسانی قیمت: {priceUpdatedAt}</p>}
+
+      {!loading && !loadError && (
+        <div className="customer-product-table-wrap">
+          <table className="customer-product-table">
+            <thead><tr><th>نام محصول</th><th>ابعاد</th><th>قیمت ساده</th><th>قیمت با ضدزنگ</th><th>تعداد</th><th>افزودن</th></tr></thead>
+            <tbody>
+              {visibleProducts.map((product) => (
+                <tr key={product.id}>
+                  <td>{product.name}</td>
+                  <td>{product.dimensions}</td>
+                  <td>{Number.isFinite(product.priceToman) ? formatToman(product.priceToman) : 'به‌زودی'}</td>
+                  <td>{Number.isFinite(product.priceTomanWithAntiRust) ? formatToman(product.priceTomanWithAntiRust) : 'به‌زودی'}</td>
+                  <td>
+                    <div className="customer-table-quantity">
+                      <button type="button" aria-label={`کاهش تعداد ${product.name}`} onClick={() => setQuantity(product.id, Number(quantities[product.id] || 0) - 1)}>−</button>
+                      <span>{new Intl.NumberFormat('fa-IR').format(Number(quantities[product.id] || 0))}</span>
+                      <button type="button" aria-label={`افزایش تعداد ${product.name}`} onClick={() => setQuantity(product.id, Number(quantities[product.id] || 0) + 1)}>＋</button>
+                    </div>
+                  </td>
+                  <td><button type="button" className="customer-add-button" onClick={() => addProduct(product)} disabled={!Number.isFinite(currentPrice(product))}>افزودن</button></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       )}
 
