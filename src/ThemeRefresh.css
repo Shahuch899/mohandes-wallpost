@@ -641,3 +641,68 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .sidebar, .sidebar.mobile-open { background: #eaf1f7 !important; }
   .main { background: #f5f7fa !important; }
 }
+
+
+/* User-requested extra-bright pass: the page canvas itself must be WHITE. */
+html, body, #root, .app, .main,
+.mw-public-site, .mw-home-simple, .mw-home-main,
+.public-website, .public-page, .page-content {
+  background: #ffffff !important;
+  background-image: none !important;
+  color: #29445c !important;
+}
+body, #root, .app, .main { min-height: 100vh !important; }
+.sidebar, .sidebar.mobile-open, .sidebar-nav,
+.topbar, .app-header, .main-header {
+  color: #29445c !important;
+  background: #ffffff !important;
+  background-image: none !important;
+  border-color: #dce5ed !important;
+  box-shadow: none !important;
+}
+.main, .mw-home-main, .mw-public-site main {
+  background: #ffffff !important;
+  background-image: none !important;
+}
+.welcome, .mw-home-banner, .mw-engineering-band,
+.mw-hero, .mw-band, .hero, .hero-section {
+  color: #29445c !important;
+  background: #ffffff !important;
+  background-image: none !important;
+  border: 1px solid #dce5ed !important;
+  box-shadow: none !important;
+}
+.welcome h1, .welcome h2, .welcome h3,
+.mw-home-banner h1, .mw-home-banner h2, .mw-hero h1,
+.mw-engineering-band h1, .mw-engineering-band h2 {
+  color: #174f7a !important;
+}
+.welcome p, .mw-home-banner p, .mw-hero p,
+.mw-engineering-band p { color: #526d83 !important; }
+.mw-home-banner-art, .mw-home-shortcut,
+.mw-home-about, .mw-service-card, .mw-product-type,
+.mw-technical-grid article, .module-card, .work-panel,
+.project-card, .analysis-card, .pricing-card, .product-card,
+.customer-product-card, .customer-invoice-panel {
+  background: #ffffff !important;
+  background-image: none !important;
+  color: #29445c !important;
+  border-color: #d5e0e9 !important;
+  box-shadow: 0 2px 8px rgba(36,82,119,.045) !important;
+}
+.mw-home-shortcut-icon, .module-icon, .mw-feature-icon {
+  color: #174f7a !important;
+  background: #edf5fb !important;
+  border: 1px solid #c8dbea !important;
+}
+.mw-home-shortcut:hover, .module-card:hover, .mw-service-card:hover {
+  background: #fffdf2 !important;
+  border-color: #e0c32b !important;
+}
+@media (max-width: 760px) {
+  html, body, #root, .app, .main, .sidebar, .sidebar.mobile-open,
+  .mw-public-site, .mw-home-simple, .mw-home-main {
+    background: #ffffff !important;
+    background-image: none !important;
+  }
+}
