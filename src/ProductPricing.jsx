@@ -16,17 +16,35 @@ function toPersianDate(date = new Date()) {
   }).format(date)
 }
 
+const INVOICE_DRAFT_KEY = 'mohandes-wallpost-invoice-draft'
+
+function loadInvoiceDraft() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(INVOICE_DRAFT_KEY) || 'null')
+    if (saved?.version !== 1 || !saved.data || typeof saved.data !== 'object') return {}
+    return {
+      quantities: saved.data.quantities && typeof saved.data.quantities === 'object' ? saved.data.quantities : {},
+      customerName: typeof saved.data.customerName === 'string' ? saved.data.customerName.slice(0, 120) : '',
+      customerPhone: typeof saved.data.customerPhone === 'string' ? saved.data.customerPhone.slice(0, 30) : '',
+      projectAddress: typeof saved.data.projectAddress === 'string' ? saved.data.projectAddress.slice(0, 300) : '',
+    }
+  } catch {
+    return {}
+  }
+}
+
 export default function ProductPricing() {
+  const [initialDraft] = useState(loadInvoiceDraft)
   const [products, setProducts] = useState([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState(false)
   const [priceUpdatedAt, setPriceUpdatedAt] = useState('')
   const [activeWall, setActiveWall] = useState('10')
   const [antiRust, setAntiRust] = useState(false)
-  const [quantities, setQuantities] = useState({})
-  const [customerName, setCustomerName] = useState('')
-  const [customerPhone, setCustomerPhone] = useState('')
-  const [projectAddress, setProjectAddress] = useState('')
+  const [quantities, setQuantities] = useState(initialDraft.quantities || {})
+  const [customerName, setCustomerName] = useState(initialDraft.customerName || '')
+  const [customerPhone, setCustomerPhone] = useState(initialDraft.customerPhone || '')
+  const [projectAddress, setProjectAddress] = useState(initialDraft.projectAddress || '')
   const [invoiceNo] = useState(() => `WP-${String(Date.now()).slice(-6)}`)
   const invoiceDate = useMemo(() => toPersianDate(), [])
 
@@ -51,6 +69,17 @@ export default function ProductPricing() {
       })
     return () => { active = false }
   }, [])
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(INVOICE_DRAFT_KEY, JSON.stringify({
+        version: 1,
+        data: { quantities, customerName, customerPhone, projectAddress },
+      }))
+    } catch {
+      // The invoice remains usable if browser storage is unavailable.
+    }
+  }, [quantities, customerName, customerPhone, projectAddress])
 
   function currentPrice(product) {
     const price = antiRust ? product.priceTomanWithAntiRust : product.priceToman
