@@ -41,3 +41,48 @@
   .customer-print-signatures { display: flex; justify-content: space-between; margin-top: 14px; min-height: 32px; }
   .customer-print-footer { margin-top: 8px; padding-top: 6px; border-top: 1px solid #aaa; font-size: 7pt; }
 }
+
+
+/* Customer invoice form enhancements */
+.customer-invoice-notes-field {
+  display: grid;
+  gap: 7px;
+  margin: 14px 0;
+  color: #394150;
+  font-size: 12px;
+  font-weight: 800;
+}
+.customer-invoice-notes-field textarea {
+  width: 100%;
+  min-height: 76px;
+  padding: 10px 12px;
+  border: 1px solid #dce1e8;
+  border-radius: 9px;
+  background: #fff;
+  color: #20242b;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.9;
+  resize: vertical;
+}
+.customer-invoice-table { min-width: 760px; }
+.customer-invoice-table td input[aria-label^="تخفیف"] { width: 92px; }
+.customer-invoice-total.customer-invoice-summary-screen {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 7px 18px;
+}
+.customer-invoice-total.customer-invoice-summary-screen span { font-size: 12px; }
+.customer-invoice-total.customer-invoice-summary-screen strong { font-size: 14px; text-align: left; }
+.customer-invoice-total.customer-invoice-summary-screen span:last-of-type,
+.customer-invoice-total.customer-invoice-summary-screen strong:last-child {
+  padding-top: 8px;
+  border-top: 1px solid rgba(41,36,0,.22);
+  font-size: 15px;
+}
+@media(max-width:760px) {
+  .customer-invoice-notes-field textarea { font-size: 16px; }
+  .customer-invoice-table { min-width: 760px; }
+}
