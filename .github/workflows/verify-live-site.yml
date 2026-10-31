@@ -8,6 +8,7 @@ on:
       - 'src/App.jsx'
       - 'src/main.jsx'
       - 'src/App.css'
+      - 'src/ThemeRefresh.css'
       - 'src/ProductPricing.jsx'
       - 'src/ProductPricing.css'
       - 'public/sw.js'
