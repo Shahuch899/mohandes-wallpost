@@ -3,6 +3,17 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.jsx'
 
+const analyticsToken = import.meta.env.VITE_CF_ANALYTICS_TOKEN
+if (analyticsToken && !document.querySelector('script[data-mw-cf-analytics]')) {
+  const analyticsScript = document.createElement('script')
+  analyticsScript.src = 'https://static.cloudflareinsights.com/beacon.min.js'
+  analyticsScript.defer = true
+  analyticsScript.dataset.mwCfAnalytics = 'true'
+  analyticsScript.setAttribute('data-cf-beacon', JSON.stringify({ token: analyticsToken }))
+  document.head.appendChild(analyticsScript)
+}
+
+
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('/sw.js').catch((error) => {
