@@ -875,7 +875,7 @@ async function openSavedFile(file) {
       setMessage(`تحلیل اولیه تمام شد: ${detectedEntities.length.toLocaleString('fa-IR')} عنصر شناسایی‌شده به فهرست اضافه شد. همه موارد نیازمند بررسی مهندس هستند.`)
     } catch (error) {
       console.error('Plan analysis failed:', error)
-      setMessage('ارتباط با سرویس تحلیل برقرار نشد. اتصال اینترنت و تنظیم OPENAI_API_KEY در Cloudflare را بررسی کن.')
+      setMessage('در حال حاضر ارتباط با سرویس تحلیل برقرار نشد. لطفاً کمی بعد دوباره تلاش کنید یا درخواست بررسی توسط مهندس را ثبت کنید.')
     } finally {
       setAnalyzingPlan(false)
     }
