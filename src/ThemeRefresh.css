@@ -383,3 +383,261 @@ footer span:first-child { color: #34495c !important; }
   .customer-card-buy-controls { width:100%; flex-direction:row; align-items:center; justify-content:space-between; }
   .customer-card-buy-controls .customer-table-quantity { flex-shrink:0; }
 }
+
+
+/* 2026 practical engineering identity: white / steel blue / safety yellow.
+   Replace the dark AI-template look with a clear, high-contrast company website. */
+:root {
+  color-scheme: light !important;
+  --mw-bg: #f5f7fa !important;
+  --mw-panel: #ffffff !important;
+  --mw-text: #243f57 !important;
+  --mw-muted: #5d7184 !important;
+  --mw-blue: #245b86 !important;
+  --mw-blue-deep: #17466d !important;
+  --mw-yellow: #f2c500 !important;
+}
+html, body, #root, .app, .main {
+  color: #29445c !important;
+  background: #f5f7fa !important;
+}
+body, .app, .main, .mw-public-site, .mw-home-simple {
+  color: #29445c !important;
+}
+h1,h2,h3,h4,h5,strong,b,label { text-shadow: none !important; }
+
+/* Light, readable application navigation — no black sidebar. */
+.sidebar, .sidebar.mobile-open, .sidebar-nav {
+  color: #29445c !important;
+  background: #eaf1f7 !important;
+  border-color: #cbd9e5 !important;
+  box-shadow: 2px 0 12px rgba(30,70,105,.06) !important;
+}
+.brand { border-bottom-color: #cbd9e5 !important; }
+.brand h2, .brand span, .menu-label, .sidebar-bottom, .sidebar-bottom small {
+  color: #34536d !important;
+}
+.brand-logo, .user-avatar {
+  color: #fff !important;
+  background: #245b86 !important;
+  border: 1px solid #17466d !important;
+}
+.menu-item {
+  color: #34536d !important;
+  background: transparent !important;
+  border: 1px solid transparent !important;
+  font-weight: 650 !important;
+}
+.menu-item > span { color: #245b86 !important; opacity: 1 !important; }
+.menu-item:hover, .menu-item.active {
+  color: #173f61 !important;
+  background: #ffed8a !important;
+  border-color: #dfbd00 !important;
+  box-shadow: none !important;
+}
+.menu-item.active > span, .menu-item:hover > span { color: #17466d !important; }
+.mobile-menu-toggle {
+  color: #17466d !important;
+  background: #fff !important;
+  border: 1px solid #9eb5c8 !important;
+}
+
+/* Bright, practical hero panels instead of dark gradient banners. */
+.welcome, .mw-engineering-band, .mw-home-banner {
+  color: #24445f !important;
+  background: linear-gradient(115deg,#ffffff 0%,#e8f1f8 100%) !important;
+  border: 1px solid #c8d9e7 !important;
+  box-shadow: 0 7px 22px rgba(35,75,110,.07) !important;
+}
+.welcome h2, .mw-engineering-band .mw-band-copy h2, .mw-home-banner h1 {
+  color: #17466d !important;
+}
+.welcome p, .mw-engineering-band .mw-band-copy p, .mw-home-banner p {
+  color: #536d83 !important;
+}
+.welcome .eyebrow, .mw-home-banner .mw-eyebrow {
+  color: #17466d !important;
+  background: #fff0a6 !important;
+  border: 1px solid #e4c93f !important;
+}
+.welcome::before, .welcome::after { border-color: #c8d9e7 !important; }
+.blueprint-frame { border-color: #8aa8c0 !important; background: #ffffff !important; }
+.blueprint-frame::before, .blueprint-frame::after { background: #8aa8c0 !important; }
+.blueprint-building { background: #fff !important; border-color: #245b86 !important; }
+.blueprint-building div { background: #eaf2f8 !important; border-color: #8aa8c0 !important; }
+.blueprint-frame > span { color: #d1aa00 !important; background: #fff !important; }
+.mw-home-banner-art {
+  border-color: #c1d3e1 !important;
+  background: linear-gradient(145deg,#f8fbfd,#dce9f2) !important;
+}
+.mw-home-banner-art strong { color: #245b86 !important; }
+.mw-home-banner-art small { color: #5d7184 !important; }
+.mw-home-banner-line { background: #a9c0d2 !important; }
+.mw-workflow-step {
+  color: #29445c !important;
+  background: #fff !important;
+  border: 1px solid #cbd9e5 !important;
+}
+.mw-workflow-step span, .mw-workflow-step b, .mw-workflow-step small { color: #34536d !important; }
+.mw-workflow-line { background: #9bb4c8 !important; }
+
+/* Blue controls, yellow emphasis, consistent focus states. */
+.primary-button, .mw-button-primary, .mw-home-banner .mw-button-primary,
+.customer-add-button, .customer-print-button, .customer-card-buy-controls .customer-add-button {
+  color: #fff !important;
+  background: #245b86 !important;
+  border: 1px solid #17466d !important;
+  box-shadow: none !important;
+  font-weight: 800 !important;
+}
+.primary-button:hover, .mw-button-primary:hover, .customer-add-button:hover,
+.customer-card-buy-controls .customer-add-button:hover {
+  color: #fff !important; background: #17466d !important;
+}
+.secondary-button, .mw-button-outline, .mw-button-quiet, .close-button {
+  color: #245b86 !important; background: #fff !important;
+  border: 1px solid #9eb5c8 !important;
+}
+.version-tag, .eyebrow, .mw-eyebrow, .mw-section-kicker, .pricing-eyebrow {
+  color: #17466d !important;
+  background: #fff1a8 !important;
+  border: 1px solid #e2c735 !important;
+}
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 3px solid #d2ad00 !important;
+  outline-offset: 3px !important;
+}
+
+/* Clear icons: larger visual field, solid blue iconography and yellow accent. */
+.module-icon, .mw-feature-icon, .mw-product-type > span, .mw-brand-mark,
+.mw-home-shortcut-icon, .customer-product-category, .customer-wall-tag {
+  display: inline-grid !important;
+  place-items: center !important;
+  color: #174f7a !important;
+  background: #e5eff7 !important;
+  border: 1px solid #b8cddd !important;
+  box-shadow: none !important;
+  opacity: 1 !important;
+}
+.module-icon, .mw-feature-icon, .mw-home-shortcut-icon {
+  width: 48px !important; height: 48px !important;
+  border-radius: 11px !important;
+  font-size: 25px !important;
+}
+.module-icon svg, .mw-feature-icon svg, .mw-home-shortcut-icon svg {
+  width: 25px !important; height: 25px !important;
+  stroke: #174f7a !important; stroke-width: 2.2 !important;
+}
+.mw-feature-icon::after, .module-icon::after {
+  color: #d1aa00 !important;
+}
+.card-action, .mw-text-action, .mw-home-shortcut b {
+  color: #1c5b89 !important; font-weight: 800 !important;
+}
+.module-number { color: #6b8295 !important; }
+
+/* Product catalogue and invoice panels: white surfaces and readable inputs. */
+.product-pricing-heading, .mw-public-site .product-pricing-heading {
+  color: #24445f !important;
+  background: #eaf2f8 !important;
+  border: 1px solid #c4d7e6 !important;
+  box-shadow: none !important;
+}
+.product-pricing-heading h2, .mw-public-site .product-pricing-heading h2,
+.customer-invoice-heading h3, .mw-public-site .customer-invoice-heading h3 {
+  color: #17466d !important;
+}
+.product-pricing-heading p, .mw-public-site .product-pricing-heading p { color: #536d83 !important; }
+.customer-coating-option, .customer-invoice-panel, .customer-product-card,
+.mw-public-site .customer-coating-option, .mw-public-site .customer-invoice-panel,
+.mw-public-site .customer-product-card {
+  color: #29445c !important;
+  background: #fff !important;
+  border: 1px solid #cbd9e5 !important;
+  border-radius: 12px !important;
+  box-shadow: 0 4px 14px rgba(35,75,110,.06) !important;
+}
+.customer-coating-option strong, .customer-product-card h3, .customer-product-price,
+.customer-invoice-empty strong, .mw-public-site .customer-coating-option strong,
+.mw-public-site .customer-product-card h3, .mw-public-site .customer-product-price {
+  color: #244b6a !important;
+}
+.customer-coating-option small, .customer-product-dimensions, .customer-invoice-empty p,
+.customer-product-price-label, .mw-public-site .customer-product-card small {
+  color: #61788c !important;
+}
+.customer-product-category, .customer-wall-tag {
+  color: #6c5700 !important; background: #fff4b8 !important; border-color: #e4cd55 !important;
+}
+.customer-product-toolbar .customer-filter-button {
+  color: #34536d !important; background: #fff !important; border: 1px solid #b8cddd !important;
+}
+.customer-product-toolbar .customer-filter-button.is-active {
+  color: #173f61 !important; background: #ffed8a !important; border-color: #d5b600 !important;
+}
+.customer-details-grid label, .customer-invoice-notes-field { color: #34536d !important; }
+.customer-details-grid input, .customer-invoice-table input, .customer-invoice-notes-field textarea,
+.mw-public-site .customer-details-grid input, .mw-public-site .customer-invoice-table input {
+  color: #243f57 !important; background: #fff !important;
+  border: 1px solid #aebfd0 !important;
+}
+.customer-invoice-table, .mw-public-site .customer-invoice-table {
+  color: #29445c !important; background: #fff !important;
+}
+.customer-invoice-table th, .mw-public-site .customer-invoice-table th {
+  color: #173f61 !important; background: #fff0a6 !important;
+  border-color: #d8c65b !important;
+}
+.customer-invoice-table td, .mw-public-site .customer-invoice-table td {
+  color: #29445c !important; border-color: #d9e2e9 !important;
+}
+.customer-invoice-table td small, .mw-public-site .customer-invoice-table td small { color: #61788c !important; }
+.customer-invoice-total, .mw-public-site .customer-invoice-total {
+  color: #17466d !important; border-color: #cbd9e5 !important;
+}
+.customer-mobile-invoice-bar {
+  color: #29445c !important; background: #fff !important;
+  border-color: #b8cddd !important; box-shadow: 0 5px 18px rgba(35,75,110,.12) !important;
+}
+.customer-clear-button, .customer-remove-button {
+  color: #34536d !important; background: #f2f6f9 !important; border: 1px solid #c4d3df !important;
+}
+.customer-invoice-empty, .customer-catalog-message, .pricing-disclaimer, .form-message {
+  color: #34536d !important; background: #f1f6fa !important; border-color: #cbd9e5 !important;
+}
+.mw-floating-contact a {
+  color: #17466d !important; background: #fff !important;
+  border: 1px solid #d1b500 !important; box-shadow: 0 4px 16px rgba(30,70,105,.14) !important;
+}
+
+/* Stronger readable type and simple card geometry throughout. */
+.mw-site-nav a, .mw-home-simple .mw-site-nav button, .mw-footer-links a,
+.mw-home-simple .mw-footer-links button { color: #405e78 !important; }
+.mw-site-nav a:hover, .mw-home-simple .mw-site-nav button:hover { color: #174f7a !important; }
+.mw-brand-name strong, .mw-home-shortcut strong, .section-heading h2,
+.section-heading h3, .mw-home-section-heading h2 { color: #24445f !important; }
+.mw-brand-name small, .mw-home-shortcut small, .section-heading p,
+.mw-home-section-heading p { color: #61788c !important; }
+.module-card, .work-panel, .mw-home-shortcut, .mw-home-about,
+.mw-service-card, .mw-product-type, .mw-technical-grid article,
+.project-card, .analysis-card, .pricing-card, .product-card {
+  color: #29445c !important; background: #fff !important;
+  border: 1px solid #cbd9e5 !important; box-shadow: 0 4px 14px rgba(35,75,110,.055) !important;
+}
+.module-card:hover, .mw-home-shortcut:hover, .mw-service-card:hover {
+  border-color: #d2b500 !important;
+  box-shadow: 0 7px 18px rgba(35,75,110,.09) !important;
+  transform: none !important;
+}
+.module-card h3, .module-card p, .mw-service-card h3, .mw-technical-grid h3 { color: #29445c !important; }
+.module-card p, .mw-service-card p, .mw-technical-grid p { color: #61788c !important; }
+.mw-home-portfolio-empty { background: #edf3f8 !important; border-color: #a9bfd1 !important; }
+.mw-home-portfolio-empty strong { color: #244b6a !important; }
+.mw-home-portfolio-empty p { color: #61788c !important; }
+.mw-home-about { background: #fff !important; }
+.mw-home-about h2 { color: #24445f !important; }
+.mw-home-about p { color: #61788c !important; }
+@media(max-width:650px) {
+  .sidebar, .sidebar.mobile-open { background: #eaf1f7 !important; }
+  .main { background: #f5f7fa !important; }
+}
