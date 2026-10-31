@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react'
 import { SITE_CONFIG, hasSiteValue } from './config/site.ts'
+import { trackSiteEvent } from './config/analytics.js'
 import './PublicWebsite.css'
 
 const ProductPricing = lazy(() => import('./ProductPricing.jsx'))
@@ -341,14 +342,14 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
             {hasSiteValue(SITE_CONFIG.contact.email) && <article><span>ایمیل</span><strong><a href={`mailto:${SITE_CONFIG.contact.email}`}>{SITE_CONFIG.contact.email}</a></strong></article>}
             {hasSiteValue(SITE_CONFIG.contact.businessHours) && <article><span>ساعات کاری</span><strong>{SITE_CONFIG.contact.businessHours}</strong></article>}
           </div>
-          <button type="button" className="mw-button mw-button-primary" onClick={() => goTo('محاسبه توسط مهندس')}>ثبت درخواست و ارسال نقشه</button>
+          <button type="button" className="mw-button mw-button-primary" onClick={() => { trackSiteEvent('contact_click'); goTo('محاسبه توسط مهندس') }}>ثبت درخواست و ارسال نقشه</button>
         </section>
       </main>
 
       {(hasSiteValue(SITE_CONFIG.contact.phone) || hasSiteValue(SITE_CONFIG.contact.whatsapp)) && (
         <div className="mw-floating-contact" aria-label="راه‌های ارتباطی سریع">
-          {hasSiteValue(SITE_CONFIG.contact.phone) && <a href={`tel:${SITE_CONFIG.contact.phone.replace(/[^+0-9]/g, '')}`}>تماس</a>}
-          {hasSiteValue(SITE_CONFIG.contact.whatsapp) && <a href={`https://wa.me/${SITE_CONFIG.contact.whatsapp.replace(/\D/g, '')}`} target="_blank" rel="noopener noreferrer">واتساپ</a>}
+          {hasSiteValue(SITE_CONFIG.contact.phone) && <a href={`tel:${SITE_CONFIG.contact.phone.replace(/[^+0-9]/g, '')}`} onClick={() => trackSiteEvent('contact_click')}>تماس</a>}
+          {hasSiteValue(SITE_CONFIG.contact.whatsapp) && <a href={`https://wa.me/${SITE_CONFIG.contact.whatsapp.replace(/\D/g, '')}`} target="_blank" rel="noopener noreferrer" onClick={() => trackSiteEvent('whatsapp_click')}>واتساپ</a>}
         </div>
       )}
 
