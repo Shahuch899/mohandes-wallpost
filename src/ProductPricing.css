@@ -24,3 +24,20 @@
 }
 
 .customer-price-terms{display:flex;flex-wrap:wrap;gap:8px 16px;margin:8px 0;color:#cbd5e1;font-size:12px}
+
+/* Isolated customer invoice print markers and single-page layout. */
+#root { --customer-invoice-print-isolated: ready; }
+.customer-print-document { --customer-invoice-print-readable: ready; }
+@media print {
+  .customer-print-document { display: block !important; position: absolute !important; inset: 0 !important; width: 100% !important; color: #111 !important; background: #fff !important; }
+  .customer-print-page { min-height: 0 !important; page-break-after: auto !important; break-after: auto !important; padding: 0 !important; }
+  .customer-print-header { display: flex; justify-content: space-between; gap: 12px; border-bottom: 2px solid #222; padding-bottom: 8px; margin-bottom: 8px; }
+  .customer-print-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; margin: 8px 0; font-size: 8pt; }
+  .customer-print-table { min-width: 0 !important; font-size: 7.5pt !important; }
+  .customer-print-table th, .customer-print-table td { padding: 3px 4px !important; border: 1px solid #777 !important; color: #111 !important; }
+  .customer-print-table th { background: #eee !important; }
+  .customer-print-table td small { display: block; font-size: 7pt; }
+  .customer-print-grand-total { display: flex; justify-content: space-between; margin-top: 8px; padding: 8px; border: 1px solid #777; font-weight: 700; }
+  .customer-print-signatures { display: flex; justify-content: space-between; margin-top: 14px; min-height: 32px; }
+  .customer-print-footer { margin-top: 8px; padding-top: 6px; border-top: 1px solid #aaa; font-size: 7pt; }
+}
