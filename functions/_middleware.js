@@ -1,0 +1,112 @@
+import { isSameOrigin } from './_shared/auth.js'
+
+const SECURITY_HEADERS = {
+  'Content-Security-Policy': "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; upgrade-insecure-requests",
+  'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
+  'X-Frame-Options': 'DENY',
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+  'Cross-Origin-Opener-Policy': 'same-origin',
+}
+
+const API_METHODS = {
+  '/api/products': ['GET', 'HEAD'],
+  '/api/projects': ['GET', 'POST', 'DELETE'],
+  '/api/analyze-plan': ['POST'],
+  '/api/auth/login': ['POST'],
+  '/api/auth/register': ['POST'],
+  '/api/auth/logout': ['POST'],
+  '/api/auth/me': ['GET'],
+  '/api/admin/overview': ['GET'],
+  '/api/db-check': ['GET'],
+}
+
+function jsonError(status, code, message, headers = {}) {
+  return Response.json({ ok: false, code, message }, {
+    status,
+    headers: { 'Cache-Control': 'no-store', ...headers },
+  })
+}
+
+function allowedSiteOrigin(env) {
+  if (!env?.SITE_URL) return null
+  try {
+    return new URL(env.SITE_URL).origin
+  } catch {
+    return null
+  }
+}
+
+function withSecurityHeaders(response, request, env) {
+  const headers = new Headers(response.headers)
+  for (const [name, value] of Object.entries(SECURITY_HEADERS)) headers.set(name, value)
+
+  const url = new URL(request.url)
+  if (url.pathname.startsWith('/api/')) {
+    if (url.pathname !== '/api/products') headers.set('Cache-Control', 'no-store')
+
+    const siteOrigin = allowedSiteOrigin(env)
+    const requestOrigin = request.headers.get('Origin')
+    if (siteOrigin && requestOrigin) {
+      try {
+        if (new URL(requestOrigin).origin === siteOrigin) {
+          headers.set('Access-Control-Allow-Origin', siteOrigin)
+          headers.set('Vary', 'Origin')
+        }
+      } catch {
+        // Invalid Origin values receive no CORS permission.
+      }
+    }
+  }
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  })
+}
+
+export async function onRequest({ request, env, next }) {
+  const url = new URL(request.url)
+  if (url.pathname.startsWith('/api/')) {
+    const method = request.method.toUpperCase()
+    const allowedMethods = API_METHODS[url.pathname]
+
+    if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(method) && !isSameOrigin(request)) {
+      return withSecurityHeaders(
+        jsonError(403, 'ORIGIN_REJECTED', 'مبدأ درخواست معتبر نیست. صفحه را تازه‌سازی کنید و دوباره تلاش کنید.'),
+        request,
+        env,
+      )
+    }
+
+    if (allowedMethods && !allowedMethods.includes(method)) {
+      return withSecurityHeaders(
+        jsonError(405, 'METHOD_NOT_ALLOWED', 'روش ارسال درخواست برای این مسیر پشتیبانی نمی‌شود.', {
+          Allow: allowedMethods.join(', '),
+        }),
+        request,
+        env,
+      )
+    }
+
+    if (!allowedMethods && method === 'OPTIONS') {
+      return withSecurityHeaders(
+        jsonError(404, 'API_NOT_FOUND', 'مسیر درخواستی پیدا نشد.'),
+        request,
+        env,
+      )
+    }
+  }
+
+  const response = await next()
+  const contentType = response.headers.get('Content-Type') || ''
+  if (url.pathname.startsWith('/api/') && contentType.includes('text/html')) {
+    return withSecurityHeaders(
+      jsonError(404, 'API_NOT_FOUND', 'مسیر درخواستی پیدا نشد.'),
+      request,
+      env,
+    )
+  }
+  return withSecurityHeaders(response, request, env)
+}
