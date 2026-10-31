@@ -167,6 +167,16 @@ export async function checkAuthRateLimit(db, request, action, identity = '') {
   return true
 }
 
+export async function checkAnalysisRateLimit(db, request, user) {
+  if (user?.id) {
+    return checkOneRateLimit(db, `analysis:user-day:${user.id}`, 86400, 20)
+  }
+  const ip = request.headers.get('CF-Connecting-IP') || 'unknown-ip'
+  const hourlyAllowed = await checkOneRateLimit(db, `analysis:guest-hour:${ip}`, 3600, 5)
+  if (!hourlyAllowed) return false
+  return checkOneRateLimit(db, `analysis:guest-day:${ip}`, 86400, 20)
+}
+
 function readCookie(request, name) {
   const cookie = request.headers.get('Cookie') || ''
   for (const part of cookie.split(';')) {
