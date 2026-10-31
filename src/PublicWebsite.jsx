@@ -335,8 +335,11 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
             <p>به مدیریت مهندس شاهو چکاله</p>
           </div>
           <div className="mw-contact-locations">
-            <article><span>دفتر</span><strong>{hasSiteValue(SITE_CONFIG.contact.officeAddress) ? SITE_CONFIG.contact.officeAddress : ''}</strong></article>
-            <article><span>کارگاه</span><strong>{hasSiteValue(SITE_CONFIG.contact.workshopAddress) ? SITE_CONFIG.contact.workshopAddress : ''}</strong></article>
+            {hasSiteValue(SITE_CONFIG.contact.officeAddress) && <article><span>دفتر</span><strong>{SITE_CONFIG.contact.officeAddress}</strong></article>}
+            {hasSiteValue(SITE_CONFIG.contact.workshopAddress) && <article><span>کارگاه</span><strong>{SITE_CONFIG.contact.workshopAddress}</strong></article>}
+            {hasSiteValue(SITE_CONFIG.contact.phone) && <article><span>تلفن</span><strong><a href={`tel:${SITE_CONFIG.contact.phone.replace(/[^+0-9]/g, '')}`}>{SITE_CONFIG.contact.phone}</a></strong></article>}
+            {hasSiteValue(SITE_CONFIG.contact.email) && <article><span>ایمیل</span><strong><a href={`mailto:${SITE_CONFIG.contact.email}`}>{SITE_CONFIG.contact.email}</a></strong></article>}
+            {hasSiteValue(SITE_CONFIG.contact.businessHours) && <article><span>ساعات کاری</span><strong>{SITE_CONFIG.contact.businessHours}</strong></article>}
           </div>
           <button type="button" className="mw-button mw-button-primary" onClick={() => goTo('محاسبه توسط مهندس')}>ثبت درخواست و ارسال نقشه</button>
         </section>
@@ -348,6 +351,28 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
           {hasSiteValue(SITE_CONFIG.contact.whatsapp) && <a href={`https://wa.me/${SITE_CONFIG.contact.whatsapp.replace(/\D/g, '')}`} target="_blank" rel="noopener noreferrer">واتساپ</a>}
         </div>
       )}
+
+        {(SITE_CONFIG.trust.portfolio.length > 0 ||
+          SITE_CONFIG.trust.testimonials.length > 0 ||
+          hasSiteValue(SITE_CONFIG.engineer.name) ||
+          hasSiteValue(SITE_CONFIG.trust.deliveryCoverage) ||
+          hasSiteValue(SITE_CONFIG.trust.warranty) ||
+          SITE_CONFIG.trust.paymentMethods.length > 0) && (
+          <section className="mw-section mw-trust-details" aria-label="اطلاعات تکمیلی و اعتماد">
+            {hasSiteValue(SITE_CONFIG.engineer.name) && (
+              <article><h2>مهندس مسئول</h2><p>{SITE_CONFIG.engineer.name}</p>{hasSiteValue(SITE_CONFIG.engineer.registrationNumber) && <p>شماره نظام مهندسی: {SITE_CONFIG.engineer.registrationNumber}</p>}</article>
+            )}
+            {SITE_CONFIG.trust.portfolio.length > 0 && (
+              <article><h2>نمونه‌کارها</h2><div className="mw-portfolio-grid">{SITE_CONFIG.trust.portfolio.map((item) => <figure key={item.image}><img src={item.image} alt={item.alt || 'نمونه‌کار وال‌پست'} /><figcaption>{item.caption}</figcaption></figure>)}</div></article>
+            )}
+            {SITE_CONFIG.trust.testimonials.length > 0 && (
+              <article><h2>دیدگاه مشتریان</h2>{SITE_CONFIG.trust.testimonials.map((item, index) => <blockquote key={index}><p>{item.text}</p><cite>{item.author}</cite></blockquote>)}</article>
+            )}
+            {hasSiteValue(SITE_CONFIG.trust.deliveryCoverage) && <article><h2>محدوده ارسال</h2><p>{SITE_CONFIG.trust.deliveryCoverage}</p>{hasSiteValue(SITE_CONFIG.trust.deliveryTime) && <p>زمان تحویل: {SITE_CONFIG.trust.deliveryTime}</p>}</article>}
+            {hasSiteValue(SITE_CONFIG.trust.warranty) && <article><h2>گارانتی</h2><p>{SITE_CONFIG.trust.warranty}</p></article>}
+            {SITE_CONFIG.trust.paymentMethods.length > 0 && <article><h2>روش‌های پرداخت</h2><ul>{SITE_CONFIG.trust.paymentMethods.map((method) => <li key={method}>{method}</li>)}</ul></article>}
+          </section>
+        )}
 
       <footer className="mw-site-footer">
         <a className="mw-brand" href="#mw-home">
