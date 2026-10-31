@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { DEFAULT_WALLPOST_RULES } from './engineering/wallpostRules.js'
 import EngineeringReviewPanel from './EngineeringReviewPanel.jsx'
 import { SITE_CONFIG, hasSiteValue } from './config/site.ts'
+import { trackSiteEvent } from './config/analytics.js'
 
 const MAX_FILE_BYTES = 15 * 1024 * 1024
 const TURNSTILE_SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY || ''
