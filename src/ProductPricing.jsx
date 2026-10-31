@@ -4,9 +4,13 @@ import './ProductPricing.css'
 import { trackSiteEvent } from './config/analytics.js'
 import { createPortal } from 'react-dom'
 
+function formatNumber(value) {
+  return new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 0 }).format(Number(value) || 0)
+}
+
 function formatToman(value) {
   if (!Number.isFinite(Number(value))) return '—'
-  return new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 0 }).format(Number(value)) + ' تومان'
+  return formatNumber(value) + ' تومان'
 }
 
 function toPersianDate(date = new Date()) {
@@ -28,6 +32,8 @@ function loadInvoiceDraft() {
       customerName: typeof saved.data.customerName === 'string' ? saved.data.customerName.slice(0, 120) : '',
       customerPhone: typeof saved.data.customerPhone === 'string' ? saved.data.customerPhone.slice(0, 30) : '',
       projectAddress: typeof saved.data.projectAddress === 'string' ? saved.data.projectAddress.slice(0, 300) : '',
+      discounts: saved.data.discounts && typeof saved.data.discounts === 'object' ? saved.data.discounts : {},
+      invoiceNotes: typeof saved.data.invoiceNotes === 'string' ? saved.data.invoiceNotes.slice(0, 1200) : '',
     }
   } catch {
     return {}
@@ -46,6 +52,8 @@ export default function ProductPricing() {
   const [customerName, setCustomerName] = useState(initialDraft.customerName || '')
   const [customerPhone, setCustomerPhone] = useState(initialDraft.customerPhone || '')
   const [projectAddress, setProjectAddress] = useState(initialDraft.projectAddress || '')
+  const [discounts, setDiscounts] = useState(initialDraft.discounts || {})
+  const [invoiceNotes, setInvoiceNotes] = useState(initialDraft.invoiceNotes || '')
   const [invoiceNo] = useState(() => `WP-${String(Date.now()).slice(-6)}`)
   const invoiceDate = useMemo(() => toPersianDate(), [])
 
@@ -75,12 +83,12 @@ export default function ProductPricing() {
     try {
       localStorage.setItem(INVOICE_DRAFT_KEY, JSON.stringify({
         version: 1,
-        data: { quantities, customerName, customerPhone, projectAddress },
+        data: { quantities, customerName, customerPhone, projectAddress, discounts, invoiceNotes },
       }))
     } catch {
       // The invoice remains usable if browser storage is unavailable.
     }
-  }, [quantities, customerName, customerPhone, projectAddress])
+  }, [quantities, customerName, customerPhone, projectAddress, discounts, invoiceNotes])
 
   function currentPrice(product) {
     const price = antiRust ? product.priceTomanWithAntiRust : product.priceToman
@@ -93,12 +101,21 @@ export default function ProductPricing() {
   )
   const invoiceItems = products
     .filter((product) => Number(quantities[product.id] || 0) > 0 && Number.isFinite(currentPrice(product)))
-    .map((product) => ({ ...product, priceToman: currentPrice(product), quantity: Number(quantities[product.id]) }))
-  const invoiceTotal = invoiceItems.reduce((total, item) => total + item.priceToman * item.quantity, 0)
+    .map((product) => {
+      const quantity = Number(quantities[product.id])
+      const lineTotal = currentPrice(product) * quantity
+      const discountToman = Math.min(lineTotal, Math.max(0, Number(discounts[product.id]) || 0))
+      return { ...product, priceToman: currentPrice(product), quantity, lineTotal, discountToman, payableToman: lineTotal - discountToman }
+    })
+  const invoiceSubtotal = invoiceItems.reduce((total, item) => total + item.lineTotal, 0)
+  const invoiceDiscountTotal = invoiceItems.reduce((total, item) => total + item.discountToman, 0)
+  const invoiceTotal = invoiceSubtotal - invoiceDiscountTotal
   const invoiceWhatsAppText = [
     'پیش‌فاکتور مهندس وال‌پست',
-    ...invoiceItems.map((item) => `${item.name} | ${item.quantity} × ${formatToman(item.priceToman)}`),
-    `مبلغ کل: ${formatToman(invoiceTotal)}`,
+    ...invoiceItems.map((item) => `${item.name} | ${formatNumber(item.quantity)} ${item.unit} × ${formatToman(item.priceToman)}${item.discountToman ? ` | تخفیف: ${formatToman(item.discountToman)}` : ''}`),
+    `جمع اقلام: ${formatToman(invoiceSubtotal)}`,
+    `تخفیف: ${formatToman(invoiceDiscountTotal)}`,
+    `مبلغ قابل پرداخت: ${formatToman(invoiceTotal)}`,
     'قیمت نهایی پس از تأیید کارشناس اعلام می‌شود.',
   ].join('\n')
   const invoiceWhatsAppHref = hasSiteValue(SITE_CONFIG.contact.whatsapp)
@@ -115,8 +132,13 @@ export default function ProductPricing() {
   }
 
   function setQuantity(productId, value) {
-    const quantity = Math.max(0, Math.min(999, Number(value) || 0))
+    const quantity = Math.max(0, Math.min(999, Math.floor(Number(value) || 0)))
     setQuantities((current) => ({ ...current, [productId]: quantity }))
+  }
+
+  function setItemDiscount(productId, value) {
+    const discount = Math.max(0, Math.min(1000000000000, Math.floor(Number(value) || 0)))
+    setDiscounts((current) => ({ ...current, [productId]: discount }))
   }
 
   return (
@@ -271,6 +293,10 @@ export default function ProductPricing() {
             <input value={projectAddress} onChange={(event) => setProjectAddress(event.target.value)} maxLength={240} placeholder="نشانی پروژه (اختیاری)" />
           </label>
         </div>
+        <label className="customer-invoice-notes-field">
+          توضیحات فاکتور (اختیاری)
+          <textarea value={invoiceNotes} onChange={(event) => setInvoiceNotes(event.target.value)} maxLength={1200} rows={3} placeholder="توضیحات فنی، نوع ورق، پوشش ضدزنگ یا شرایط تحویل…" />
+        </label>
 
         {invoiceItems.length === 0 ? (
           <div className="customer-invoice-empty">
@@ -285,8 +311,10 @@ export default function ProductPricing() {
                 <thead>
                   <tr>
                     <th>شرح کالا</th>
-                    <th>تعداد</th>
+                    <th>مقدار</th>
+                    <th>واحد</th>
                     <th>قیمت واحد</th>
+                    <th>تخفیف</th>
                     <th>جمع</th>
                     <th aria-label="حذف" />
                   </tr>
@@ -310,8 +338,22 @@ export default function ProductPricing() {
                           onChange={(event) => setQuantity(item.id, event.target.value)}
                         />
                       </td>
+                      <td>{item.unit}</td>
                       <td>{formatToman(item.priceToman)}</td>
-                      <td><strong>{formatToman(item.priceToman * item.quantity)}</strong></td>
+                      <td>
+                        <input
+                          type="number"
+                          min="0"
+                          max={item.lineTotal}
+                          step="1000"
+                          inputMode="numeric"
+                          aria-label={`تخفیف ${item.name}`}
+                          value={discounts[item.id] || ''}
+                          placeholder="۰"
+                          onChange={(event) => setItemDiscount(item.id, event.target.value)}
+                        />
+                      </td>
+                      <td><strong>{formatToman(item.payableToman)}</strong></td>
                       <td>
                         <button type="button" className="customer-remove-button" aria-label={`حذف ${item.name}`} onClick={() => setQuantity(item.id, 0)}>×</button>
                       </td>
@@ -320,9 +362,10 @@ export default function ProductPricing() {
                 </tbody>
               </table>
             </div>
-            <div className="customer-invoice-total">
-              <span>مبلغ کل پیش‌فاکتور</span>
-              <strong>{formatToman(invoiceTotal)}</strong>
+            <div className="customer-invoice-total customer-invoice-summary-screen">
+              <span>جمع کل اقلام</span><strong>{formatToman(invoiceSubtotal)}</strong>
+              <span>تخفیف اقلام</span><strong>− {formatToman(invoiceDiscountTotal)}</strong>
+              <span>مبلغ قابل پرداخت</span><strong>{formatToman(invoiceTotal)}</strong>
             </div>
             {invoiceWhatsAppHref && <a className="customer-print-button customer-whatsapp-button" href={invoiceWhatsAppHref} target="_blank" rel="noopener noreferrer">ارسال در واتساپ</a>}
             <button type="button" className="customer-print-button" onClick={() => window.print()}>
@@ -341,54 +384,100 @@ export default function ProductPricing() {
 
       {createPortal(
         <div className="print-document customer-print-document" dir="rtl">
-        <section className="print-page customer-print-page">
-          <header className="customer-print-header">
-            <div>
-              <strong>مهندس وال‌پست</strong>
-              <span>به مدیریت مهندس شاهو چکاله</span>
-              {hasSiteValue(SITE_CONFIG.contact.officeAddress) && <span>{SITE_CONFIG.contact.officeAddress}</span>}
-              {hasSiteValue(SITE_CONFIG.contact.phone) && <span>تماس: {SITE_CONFIG.contact.phone}</span>}
+          <section className="print-page customer-print-page">
+            <header className="customer-print-letterhead">
+              <div className="customer-print-logo" aria-hidden="true">
+                <svg viewBox="0 0 72 66" role="img">
+                  <path d="M13 8 30 1l16 8-17 8-16-9Z" fill="#292d33"/>
+                  <path d="M13 8v39l16 9V17L13 8Z" fill="#171a1f"/>
+                  <path d="m29 17 17-8v38l-17 9V17Z" fill="#343a43"/>
+                  <path d="m50 13 11-5-4 39-11 7 4-41Z" fill="#e6bd00"/>
+                  <path d="M19 19v6m0 5v6m0 5v4m17-24v6m0 5v6m0 5v4M52 19l5-2m-6 9 5-2m-6 9 5-2m-6 9 5-2" fill="none" stroke="#fff" strokeWidth="1.7" strokeLinecap="round"/>
+                </svg>
+              </div>
+              <strong>{SITE_CONFIG.brand.name}</strong>
+              {hasSiteValue(SITE_CONFIG.brand.manager) && <span className="customer-print-manager">{SITE_CONFIG.brand.manager}</span>}
+              <div className="customer-print-contactline">
+                {hasSiteValue(SITE_CONFIG.contact.officeAddress) && <span>نشانی دفتر: {SITE_CONFIG.contact.officeAddress}</span>}
+                {hasSiteValue(SITE_CONFIG.contact.phone) && <span>تلفن: {SITE_CONFIG.contact.phone}</span>}
+              </div>
+            </header>
+
+            <div className="customer-print-ribbon">
+              <span>شماره فاکتور: {invoiceNo}</span>
+              <strong>فاکتور فروش کالا و خدمات</strong>
+              <span>واحد پول: تومان</span>
             </div>
-            <div className="customer-print-title">
-              <strong>پیش‌فاکتور فروش</strong>
-              <span>وال‌پست و متعلقات</span>
+
+            <div className="customer-print-meta">
+              <section>
+                <h4>مشخصات فاکتور</h4>
+                <p><b>شماره:</b> {invoiceNo}</p>
+                <p><b>تاریخ:</b> {invoiceDate}</p>
+                <p><b>وضعیت:</b> پیش‌فاکتور</p>
+                <p><b>اعتبار:</b> {formatNumber(SITE_CONFIG.pricing.validityDays)} روز</p>
+              </section>
+              <section>
+                <h4>مشخصات خریدار</h4>
+                <p><b>طرف حساب:</b> {customerName.trim() || '—'}</p>
+                <p><b>شماره تماس:</b> {customerPhone.trim() || '—'}</p>
+                <p><b>نشانی پروژه:</b> {projectAddress.trim() || '—'}</p>
+                <p><b>پوشش اقلام:</b> {antiRust ? 'با ضدزنگ' : 'بدون ضدزنگ'}</p>
+              </section>
             </div>
-          </header>
-          <div className="customer-print-meta">
-            <span>شماره: {invoiceNo}</span>
-            <span>تاریخ: {invoiceDate}</span>
-            <span>خریدار: {customerName.trim() || '—'}</span>
-            <span>تماس: {customerPhone.trim() || '—'}</span>
-            <span>نشانی پروژه: {projectAddress.trim() || '—'}</span>
-            <span>وضعیت ضدزنگ: {antiRust ? 'با ضدزنگ' : 'بدون ضدزنگ'}</span>
-            <span>اعتبار پیش‌فاکتور: {new Intl.NumberFormat('fa-IR').format(SITE_CONFIG.pricing.validityDays)} روز</span>
-          </div>
-          <table className="print-table invoice-items-print customer-print-table">
-            <thead>
-              <tr><th>ردیف</th><th>شرح کالا</th><th>تعداد</th><th>قیمت واحد (تومان)</th><th>مبلغ (تومان)</th></tr>
-            </thead>
-            <tbody>
-              {invoiceItems.map((item, index) => (
-                <tr key={item.id}>
-                  <td>{new Intl.NumberFormat('fa-IR').format(index + 1)}</td>
-                  <td><strong>{item.name}</strong><small>{item.dimensions}</small></td>
-                  <td>{new Intl.NumberFormat('fa-IR').format(item.quantity)}</td>
-                  <td>{new Intl.NumberFormat('fa-IR').format(item.priceToman)}</td>
-                  <td>{new Intl.NumberFormat('fa-IR').format(item.priceToman * item.quantity)}</td>
+
+            <table className="print-table invoice-items-print customer-print-table">
+              <thead>
+                <tr>
+                  <th>ردیف</th><th>شرح کالا / مشخصات</th><th>مقدار</th><th>واحد</th>
+                  <th>قیمت واحد</th><th>تخفیف</th><th>جمع</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-          <div className="customer-print-grand-total">
-            <span>مبلغ کل</span>
-            <strong>{formatToman(invoiceTotal)}</strong>
-          </div>
-          <div className="customer-print-signatures">
-            <span>امضای خریدار</span>
-            <span>امضای فروشنده</span>
-          </div>
-          <footer className="customer-print-footer">مهندس وال‌پست · اعتبار {new Intl.NumberFormat('fa-IR').format(SITE_CONFIG.pricing.validityDays)} روز · قیمت نهایی پس از تأیید کارشناس · {SITE_CONFIG.pricing.shippingAndInstallationMessage}</footer>
-        </section>
+              </thead>
+              <tbody>
+                {invoiceItems.map((item, index) => (
+                  <tr key={item.id}>
+                    <td>{formatNumber(index + 1)}</td>
+                    <td><strong>{item.name}</strong><small>{item.dimensions}</small></td>
+                    <td>{formatNumber(item.quantity)}</td>
+                    <td>{item.unit}</td>
+                    <td>{formatNumber(item.priceToman)}</td>
+                    <td>{formatNumber(item.discountToman)}</td>
+                    <td><strong>{formatNumber(item.payableToman)}</strong></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+
+            <div className="customer-print-bottom-grid">
+              <section className="customer-print-summary">
+                <h4>خلاصه مبالغ</h4>
+                <div><span>جمع کل اقلام</span><strong>{formatToman(invoiceSubtotal)}</strong></div>
+                <div><span>جمع تخفیف‌ها</span><strong>{formatToman(invoiceDiscountTotal)}</strong></div>
+                <div className="customer-print-summary-final"><span>جمع کل پس از تخفیف</span><strong>{formatToman(invoiceTotal)}</strong></div>
+              </section>
+              <section className="customer-print-description">
+                <h4>توضیحات</h4>
+                <p>{invoiceNotes.trim() || '—'}</p>
+                <small>{SITE_CONFIG.pricing.shippingAndInstallationMessage}</small>
+              </section>
+            </div>
+
+            <div className="customer-print-payable">
+              <span>مبلغ قابل پرداخت</span>
+              <strong>{formatToman(invoiceTotal)}</strong>
+            </div>
+
+            <div className="customer-print-signatures">
+              <span>امضای خریدار</span>
+              <span>امضای فروشنده</span>
+              <span>تأیید سفارش / تحویل</span>
+            </div>
+            <footer className="customer-print-footer">
+              <span>مهندس وال‌پست</span>
+              <span>قیمت نهایی پس از تأیید کارشناس معتبر است.</span>
+              <i aria-hidden="true" />
+            </footer>
+          </section>
         </div>,
         document.body
       )}
