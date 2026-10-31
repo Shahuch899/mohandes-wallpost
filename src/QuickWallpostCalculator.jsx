@@ -324,7 +324,7 @@ export default function QuickWallpostCalculator({ onOpenAccount }) {
 
         {TURNSTILE_SITE_KEY ? (
           <div className="quick-turnstile-wrap">
-            <div id="mw-turnstile-widget" aria-label="تأیید امنیتی Cloudflare" />
+            <div id="mw-turnstile-widget" aria-label="تأیید امنیتی" />
           </div>
         ) : (
           <p className="form-message" role="note">تحلیل خودکار پس از تنظیم تأیید امنیتی فعال می‌شود؛ در حال حاضر می‌توانید درخواست بررسی توسط مهندس را ثبت کنید.</p>
