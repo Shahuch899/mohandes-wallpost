@@ -192,7 +192,7 @@ export default function ProductPricing() {
                   <td>
                     <div className="customer-table-quantity">
                       <button type="button" aria-label={`کاهش تعداد ${product.name}`} onClick={() => setQuantity(product.id, Number(quantities[product.id] || 0) - 1)}>−</button>
-                      <span>{new Intl.NumberFormat('fa-IR').format(Number(quantities[product.id] || 0))}</span>
+                      <input type="number" min="0" max="999" step="1" inputMode="numeric" aria-label={`تعداد ${product.name}`} value={quantities[product.id] || ''} placeholder="۰" onChange={(event) => setQuantity(product.id, event.target.value)} />
                       <button type="button" aria-label={`افزایش تعداد ${product.name}`} onClick={() => setQuantity(product.id, Number(quantities[product.id] || 0) + 1)}>＋</button>
                     </div>
                   </td>
@@ -223,10 +223,15 @@ export default function ProductPricing() {
                   </strong>
                   {currentPrice(product) != null && <small>برای هر {product.unit}</small>}
                 </div>
-                {product.priceToman != null ? (
-                  <button type="button" className="customer-add-button" onClick={() => addProduct(product)}>
-                    افزودن به پیش‌فاکتور <span aria-hidden="true">＋</span>
-                  </button>
+                {currentPrice(product) != null ? (
+                  <div className="customer-card-buy-controls">
+                    <div className="customer-table-quantity">
+                      <button type="button" aria-label={`کاهش تعداد ${product.name}`} onClick={() => setQuantity(product.id, Number(quantities[product.id] || 0) - 1)}>−</button>
+                      <input type="number" min="0" max="999" step="1" inputMode="numeric" aria-label={`تعداد ${product.name}`} value={quantities[product.id] || ''} placeholder="۰" onChange={(event) => setQuantity(product.id, event.target.value)} />
+                      <button type="button" aria-label={`افزایش تعداد ${product.name}`} onClick={() => setQuantity(product.id, Number(quantities[product.id] || 0) + 1)}>＋</button>
+                    </div>
+                    <button type="button" className="customer-add-button" onClick={() => addProduct(product)}>افزودن به سبد</button>
+                  </div>
                 ) : (
                   <span className="customer-pending-label">در حال تکمیل</span>
                 )}
