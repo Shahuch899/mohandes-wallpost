@@ -8,6 +8,8 @@ on:
       - 'src/App.css'
       - 'src/ProductPricing.jsx'
       - 'src/EngineerRequest.jsx'
+      - 'src/PublicWebsite.jsx'
+      - 'src/PublicWebsite.css'
       - 'scripts/check-invoice-print.mjs'
       - '.github/workflows/check-invoice-print.yml'
   workflow_dispatch:
