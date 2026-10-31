@@ -1423,7 +1423,7 @@ async function openSavedFile(file) {
                     بازکردن نقشه انتخاب‌شده
                   </button>
                   {TURNSTILE_SITE_KEY ? (
-                    <div id="mw-account-turnstile" aria-label="تأیید امنیتی Cloudflare" />
+                    <div id="mw-account-turnstile" aria-label="تأیید امنیتی" />
                   ) : (
                     <p className="form-message" role="note">تحلیل خودکار پس از تنظیم تأیید امنیتی فعال می‌شود؛ می‌توانید درخواست بررسی توسط مهندس را ثبت کنید.</p>
                   )}
