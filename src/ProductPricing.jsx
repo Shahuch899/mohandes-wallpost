@@ -256,8 +256,8 @@ export default function ProductPricing() {
             <div>
               <strong>مهندس وال‌پست</strong>
               <span>به مدیریت مهندس شاهو چکاله</span>
-              <span>خیابان قدس، ساختمان ریزیدنس</span>
-              <span>تماس: 09149458870</span>
+              {hasSiteValue(SITE_CONFIG.contact.officeAddress) && <span>{SITE_CONFIG.contact.officeAddress}</span>}
+              {hasSiteValue(SITE_CONFIG.contact.phone) && <span>تماس: {SITE_CONFIG.contact.phone}</span>}
             </div>
             <div className="customer-print-title">
               <strong>پیش‌فاکتور فروش</strong>
