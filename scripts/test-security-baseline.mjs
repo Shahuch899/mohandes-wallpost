@@ -1,0 +1,74 @@
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+import { webcrypto } from 'node:crypto'
+import { isSameOrigin, isValidIranianMobile, normalizeIranianMobile, checkAuthRateLimit } from '../functions/_shared/auth.js'
+
+globalThis.crypto = webcrypto
+
+assert.equal(normalizeIranianMobile('۰۹۱۲۳۴۵۶۷۸۹'), '09123456789')
+assert.equal(normalizeIranianMobile('+989123456789'), '09123456789')
+assert.equal(isValidIranianMobile('۰۹۱۲۳۴۵۶۷۸۹'), true)
+assert.equal(isValidIranianMobile('0912345678'), false)
+assert.equal(isValidIranianMobile('11123456789'), false)
+
+const sameOrigin = new Request('https://example.test/api/projects', {
+  method: 'POST',
+  headers: { Origin: 'https://example.test' },
+})
+const foreignOrigin = new Request('https://example.test/api/projects', {
+  method: 'POST',
+  headers: { Origin: 'https://attacker.test' },
+})
+assert.equal(isSameOrigin(sameOrigin), true)
+assert.equal(isSameOrigin(foreignOrigin), false)
+
+const buckets = new Map()
+const db = {
+  prepare(sql) {
+    return {
+      bind(...values) {
+        return {
+          async first() {
+            if (sql.startsWith('SELECT')) return buckets.get(values[0]) || null
+            return null
+          },
+          async run() {
+            if (sql.startsWith('INSERT')) {
+              buckets.set(values[0], {
+                window_started_at: values[1],
+                attempts: values[2],
+                blocked_until: values[3],
+              })
+            } else if (sql.includes('SET blocked_until')) {
+              const row = buckets.get(values[1])
+              if (row) row.blocked_until = values[0]
+            } else if (sql.includes('SET attempts = attempts + 1')) {
+              const row = buckets.get(values[0])
+              if (row) row.attempts += 1
+            }
+            return { success: true }
+          },
+        }
+      },
+    }
+  },
+}
+const loginRequest = new Request('https://example.test/api/auth/login', {
+  method: 'POST',
+  headers: { Origin: 'https://example.test', 'CF-Connecting-IP': '203.0.113.10' },
+})
+for (let attempt = 0; attempt < 5; attempt += 1) {
+  assert.equal(await checkAuthRateLimit(db, loginRequest, 'login', 'owner@example.test'), true)
+}
+assert.equal(await checkAuthRateLimit(db, loginRequest, 'login', 'owner@example.test'), false)
+
+const authSource = await readFile(new URL('../functions/api/admin/overview.js', import.meta.url), 'utf8')
+const projectSource = await readFile(new URL('../functions/api/projects.js', import.meta.url), 'utf8')
+const productSource = await readFile(new URL('../functions/api/products.js', import.meta.url), 'utf8')
+assert.match(authSource, /user\.role !== 'admin'/)
+assert.match(projectSource, /WHERE owner_id = \?1/)
+assert.match(projectSource, /WHERE id = \?1 AND owner_id = \?2/)
+assert.match(productSource, /ANTI_RUST_RATE_PER_KG = 15000/)
+assert.match(productSource, /priceTomanWithAntiRust/)
+
+console.log('PASS: Iranian mobile normalization, same-origin validation, five-attempt login rate limit, admin role gate, project ownership, and anti-rust pricing invariants.')
