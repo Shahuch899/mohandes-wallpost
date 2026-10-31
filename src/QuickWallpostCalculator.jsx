@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { DEFAULT_WALLPOST_RULES } from './engineering/wallpostRules.js'
 import EngineeringReviewPanel from './EngineeringReviewPanel.jsx'
+import { SITE_CONFIG, hasSiteValue } from './config/site.ts'
 
 const MAX_FILE_BYTES = 15 * 1024 * 1024
 const allowedTypes = new Set(['application/pdf', 'image/jpeg', 'image/png', 'image/webp'])
@@ -76,7 +77,7 @@ export default function QuickWallpostCalculator({ onOpenAccount }) {
   const [customerPhone, setCustomerPhone] = useState('')
   const [customerAddress, setCustomerAddress] = useState('')
   const [sellerAddress, setSellerAddress] = useState('خیابان قدس، ساختمان ریزیدنس')
-  const [sellerPhone, setSellerPhone] = useState('09149458870')
+  const [sellerPhone, setSellerPhone] = useState(hasSiteValue(SITE_CONFIG.contact.phone) ? SITE_CONFIG.contact.phone : '')
   const [paymentStatus, setPaymentStatus] = useState('تسویه نشده')
   const [invoiceDiscount, setInvoiceDiscount] = useState('0')
   const [invoiceTaxPercent, setInvoiceTaxPercent] = useState('0')
