@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://mohandes-wallpost.pages.dev/sitemap.xml
