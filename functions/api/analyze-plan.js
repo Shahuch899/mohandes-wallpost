@@ -1,5 +1,5 @@
 import {
-  checkAuthRateLimit,
+  checkAnalysisRateLimit,
   currentUser,
   hasDatabase,
   isSameOrigin,
@@ -60,11 +60,9 @@ export async function onRequestPost({ request, env }) {
     return jsonResponse({ ok: false, code: 'ANALYSIS_UNAVAILABLE', message: 'در حال حاضر امکان تحلیل نقشه وجود ندارد. لطفاً کمی بعد تلاش کنید یا درخواست بررسی توسط مهندس را ثبت کنید.', reference: requestId }, 503)
   }
   const user = await currentUser(request, env)
-  if (!user) {
-    const guestAllowed = await checkAuthRateLimit(env.DB, request, 'login')
-    if (!guestAllowed) {
-      return jsonResponse({ ok: false, message: 'تعداد درخواست‌های رایگان از این اتصال زیاد شده است؛ کمی بعد دوباره تلاش کن.' }, 429)
-    }
+  const analysisAllowed = await checkAnalysisRateLimit(env.DB, request, user)
+  if (!analysisAllowed) {
+    return jsonResponse({ ok: false, code: 'ANALYSIS_RATE_LIMIT', message: 'سقف درخواست تحلیل برای امروز یا این ساعت تکمیل شده است. لطفاً بعداً تلاش کنید یا درخواست بررسی توسط مهندس را ثبت کنید.' }, 429)
   }
   // BeatAPI is the configured OpenAI-compatible provider for this project.
   // Accept the preferred BEATAPI_API_KEY name and the older OPENAI_API_KEY
