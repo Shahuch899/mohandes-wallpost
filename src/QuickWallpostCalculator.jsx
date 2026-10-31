@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { DEFAULT_WALLPOST_RULES } from './engineering/wallpostRules.js'
+import EngineeringReviewPanel from './EngineeringReviewPanel.jsx'
 
 const MAX_FILE_BYTES = 15 * 1024 * 1024
 const allowedTypes = new Set(['application/pdf', 'image/jpeg', 'image/png', 'image/webp'])
@@ -23,12 +25,12 @@ function invoiceDecimal(value, digits = 2) {
 }
 
 const initialMaterialItems = [
-  { id: 'column-channel', name: 'ناودانی منقطع کنار ستون', kind: 'profile', lengthCm: '30', webCm: '15.5', flangeCm: '5', thicknessMm: '2', quantity: '', unitPrice: '' },
-  { id: 'ceiling-channel', name: 'ناودانی منقطع زیر سقف', kind: 'profile', lengthCm: '20', webCm: '15.5', flangeCm: '5', thicknessMm: '2', quantity: '', unitPrice: '' },
-  { id: 'middle-post', name: 'وادار میانی', kind: 'profile', lengthCm: '300', webCm: '15.5', flangeCm: '5', thicknessMm: '2', quantity: '', unitPrice: '' },
-  { id: 'end-post', name: 'وادار انتهایی', kind: 'profile', lengthCm: '300', webCm: '15.5', flangeCm: '5', thicknessMm: '2', quantity: '', unitPrice: '' },
+  { id: 'column-channel', name: 'ناودانی منقطع کنار ستون (بال نمونه ۷ cm)', kind: 'profile', lengthCm: String(DEFAULT_WALLPOST_RULES.columnConnection.interruptedChannelLengthCm), webCm: String(DEFAULT_WALLPOST_RULES.columnConnection.webCmFor15CmWall), flangeCm: String(DEFAULT_WALLPOST_RULES.columnConnection.flangeCm), thicknessMm: String(DEFAULT_WALLPOST_RULES.columnConnection.sheetThicknessMm), quantity: '', unitPrice: '' },
+  { id: 'ceiling-channel', name: 'ناودانی منقطع زیر تیر (بال نمونه ۷ cm)', kind: 'profile', lengthCm: String(DEFAULT_WALLPOST_RULES.underBeamConnection.interruptedChannelLengthCm), webCm: String(DEFAULT_WALLPOST_RULES.underBeamConnection.webCmFor15CmWall), flangeCm: String(DEFAULT_WALLPOST_RULES.underBeamConnection.flangeCm), thicknessMm: String(DEFAULT_WALLPOST_RULES.columnConnection.sheetThicknessMm), quantity: '', unitPrice: '' },
+  { id: 'middle-post', name: 'وادار میانی H', kind: 'profile', lengthCm: String(DEFAULT_WALLPOST_RULES.verticalProfiles.exampleHeightCm), webCm: String(DEFAULT_WALLPOST_RULES.verticalProfiles.webCmFor15CmWall), flangeCm: String(DEFAULT_WALLPOST_RULES.verticalProfiles.flangeCm), thicknessMm: '2', quantity: '', unitPrice: '' },
+  { id: 'end-post', name: 'وادار انتهایی U', kind: 'profile', lengthCm: String(DEFAULT_WALLPOST_RULES.verticalProfiles.exampleHeightCm), webCm: String(DEFAULT_WALLPOST_RULES.verticalProfiles.webCmFor15CmWall), flangeCm: String(DEFAULT_WALLPOST_RULES.verticalProfiles.flangeCm), thicknessMm: '2', quantity: '', unitPrice: '' },
   { id: 'horizontal-post', name: 'وادار افقی (طول نمونه)', kind: 'profile', lengthCm: '100', webCm: '15.5', flangeCm: '5', thicknessMm: '2', quantity: '', unitPrice: '' },
-  { id: 'base-plate', name: 'صفحه اتصال ۱۰×۲۰ سانتی‌متر', kind: 'plate', lengthCm: '20', webCm: '10', flangeCm: '0', thicknessMm: '4', quantity: '', unitPrice: '' },
+  { id: 'base-plate', name: 'صفحه اتصال ۱۰×۲۰ سانتی‌متر', kind: 'plate', lengthCm: String(DEFAULT_WALLPOST_RULES.basePlate.lengthCm), webCm: String(DEFAULT_WALLPOST_RULES.basePlate.widthCm), flangeCm: '0', thicknessMm: String(DEFAULT_WALLPOST_RULES.basePlate.thicknessMm), quantity: '', unitPrice: '' },
 ]
 
 function itemWeightKg(item) {
@@ -59,6 +61,7 @@ export default function QuickWallpostCalculator({ onOpenAccount }) {
   const [previewUrl, setPreviewUrl] = useState('')
   useEffect(() => () => { if (previewUrl) URL.revokeObjectURL(previewUrl) }, [previewUrl])
   const [wallHeight, setWallHeight] = useState('3')
+  const [clearWallHeightMeters, setClearWallHeightMeters] = useState('')
   const [exteriorWallThicknessCm, setExteriorWallThicknessCm] = useState('15')
   const [interiorWallThicknessCm, setInteriorWallThicknessCm] = useState('10')
   const [editingHeight, setEditingHeight] = useState(false)
@@ -280,6 +283,11 @@ export default function QuickWallpostCalculator({ onOpenAccount }) {
               ))}</ul>
             </section>
           )}
+          <EngineeringReviewPanel
+            wallRecommendations={Array.isArray(result.wallpostRecommendations) ? result.wallpostRecommendations : []}
+            clearWallHeightMeters={clearWallHeightMeters}
+            onClearWallHeightChange={setClearWallHeightMeters}
+          />
           <div className="quick-result-meta">
             <span><strong>ضخامت خارجی انتخاب‌شده:</strong> {result.wallThicknessAssessment?.exteriorSelectedCm ?? exteriorWallThicknessCm} سانتی‌متر</span>
             <span><strong>ضخامت داخلی انتخاب‌شده:</strong> {result.wallThicknessAssessment?.interiorSelectedCm ?? interiorWallThicknessCm} سانتی‌متر</span>
@@ -371,7 +379,7 @@ export default function QuickWallpostCalculator({ onOpenAccount }) {
               <span>وزن کل نظری: <strong>{invoiceDecimal(materialTotals.weight, 2)} کیلوگرم</strong></span>
               <span>جمع اقلام قیمت‌گذاری‌شده: <strong>{invoiceMoney(materialTotals.amount)} تومان</strong></span>
             </div>
-            <p className="material-estimator-note">پیش‌فرض مقاطع برای جان ۱۵٫۵ سانتی‌متر و بال ۵ سانتی‌متر است و باید متناسب با هر دیوار اصلاح شود. طول وادار افقی نمونهٔ ۱ متری است. خم، پرت ورق، سوراخ‌کاری، پیچ، رول‌بولت، EPS و سایر متعلقات محاسبه نشده‌اند. مبلغ نهایی تا زمان تکمیل تعداد و قیمت‌های دستی قابل اتکا نیست.</p>
+            <p className="material-estimator-note">پیش‌فرض جان مقاطع برای دیوار ۱۵ سانتی‌متری ۱۵٫۵ سانتی‌متر است. بال ناودانی منقطع در شرایط مربوط به فاصله EPS برابر نمونه ۷ سانتی‌متر و بال پروفیل‌های H/U برابر نمونه ۵ سانتی‌متر در نظر گرفته شده است؛ همه ابعاد قابل ویرایش‌اند. طول عضو افقی نمونهٔ ۱ متری است. خم، پرت ورق، سوراخ‌کاری، پیچ، رول‌بولت، EPS و سایر متعلقات محاسبه نشده‌اند. مبلغ نهایی تا زمان تکمیل تعداد و قیمت‌های دستی قابل اتکا نیست.</p>
           </section>
           <p className="quick-safety-note">این نتیجه بررسی اولیه هوش مصنوعی است، نه نقشه اجرایی تأییدشده. پیش از خرید مصالح یا اجرا، ابعاد و جانمایی باید کنترل شوند.</p>
           <button className="primary-button no-print" type="button" onClick={() => window.print()}>چاپ فاکتور فروش (یک صفحه)</button>
