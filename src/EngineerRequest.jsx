@@ -1,6 +1,7 @@
 import { createPortal } from 'react-dom'
 import { useMemo, useState } from 'react'
 import { SITE_CONFIG, hasSiteValue } from './config/site.ts'
+import { trackSiteEvent } from './config/analytics.js'
 
 const MAX_FILE_SIZE = 15 * 1024 * 1024
 const ACCEPTED_TYPES = new Set([
@@ -351,7 +352,7 @@ export default function EngineerRequest() {
         <p className="engineer-share-hint">در گوشی، فهرست اشتراک‌گذاری باز می‌شود؛ واتساپ، تلگرام یا روبیکا را انتخاب کن و ارسال را داخل همان برنامه تأیید کن.</p>
 
         {whatsappHref && <>
-          <a className="engineer-whatsapp-button" href={whatsappHref} target="_blank" rel="noopener noreferrer">
+          <a className="engineer-whatsapp-button" href={whatsappHref} target="_blank" rel="noopener noreferrer" onClick={() => trackSiteEvent('whatsapp_click')}>
             باز کردن واتساپ و ارسال متن درخواست
           </a>
           <p className="engineer-share-hint">اگر واتساپ را جداگانه باز کردید، فایل نقشه را هم به پیام پیوست کنید.</p>
