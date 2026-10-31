@@ -80,6 +80,24 @@ export async function onRequest({ request, env, next }) {
       )
     }
 
+    if (method === 'OPTIONS') {
+      const siteOrigin = allowedSiteOrigin(env)
+      const requestOrigin = request.headers.get('Origin')
+      const requestedMethod = request.headers.get('Access-Control-Request-Method')
+      if (!siteOrigin || requestOrigin !== siteOrigin || !allowedMethods?.includes(requestedMethod)) {
+        return withSecurityHeaders(jsonError(403, 'ORIGIN_REJECTED', 'مبدأ درخواست معتبر نیست.'), request, env)
+      }
+      return withSecurityHeaders(new Response(null, {
+        status: 204,
+        headers: {
+          'Access-Control-Allow-Methods': allowedMethods.join(', '),
+          'Access-Control-Allow-Headers': 'Content-Type',
+          'Access-Control-Max-Age': '600',
+          'Cache-Control': 'no-store',
+        },
+      }), request, env)
+    }
+
     if (allowedMethods && !allowedMethods.includes(method)) {
       return withSecurityHeaders(
         jsonError(405, 'METHOD_NOT_ALLOWED', 'روش ارسال درخواست برای این مسیر پشتیبانی نمی‌شود.', {
