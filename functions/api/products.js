@@ -135,7 +135,7 @@ export async function onRequestGet() {
     products: catalog,
   }, {
     headers: {
-      'Cache-Control': 'public, max-age=300, s-maxage=300',
+      'Cache-Control': 'public, max-age=60, stale-while-revalidate=600',
     },
   })
 }
