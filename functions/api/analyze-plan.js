@@ -238,14 +238,8 @@ export async function onRequestPost({ request, env }) {
     })
   }
 
-  // Try the free model first, then only the explicitly supported fallback IDs.
-  // Paid fallback models can incur charges if the free model is unavailable.
-  const modelsToTry = [
-    'gpt-6.1-sol-free',
-    'gpt-5.6-sol',
-    'gpt-6.1-sol',
-    'gpt-6-luna',
-  ]
+  // Use only the configured free model. Never fall back to a billable model.
+  const modelsToTry = ['gpt-6.1-sol-free']
   let upstream
   let selectedModel = ''
   let lastStatus = 0
@@ -290,6 +284,14 @@ export async function onRequestPost({ request, env }) {
   }
   try {
     const data = await upstream.json()
+    const usage = data?.usage || {}
+    console.info('AI_USAGE', {
+      requestId,
+      model: selectedModel,
+      inputTokens: Number(usage.input_tokens || usage.prompt_tokens || 0),
+      outputTokens: Number(usage.output_tokens || usage.completion_tokens || 0),
+      totalTokens: Number(usage.total_tokens || 0),
+    })
     const text = extractOutputText(data)
     if (!text) return jsonResponse({ ok: false, message: 'پاسخ تحلیل خالی بود؛ تصویر واضح‌تری بارگذاری کن.' }, 502)
     const analysis = parseAnalysis(text)
