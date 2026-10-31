@@ -6,6 +6,7 @@ import QuickWallpostCalculator from './QuickWallpostCalculator.jsx'
 import WallpostRegulations from './WallpostRegulations.jsx'
 import ProductPricing from './ProductPricing.jsx'
 import EngineerRequest from './EngineerRequest.jsx'
+import PublicWebsite from './PublicWebsite.jsx'
 
 const STORAGE_KEY = 'mohandes-wallpost-projects'
 const DB_NAME = 'mohandes-wallpost-files'
@@ -869,6 +870,25 @@ async function openSavedFile(file) {
   }
   if (authEnabled && !authUser && authPanelOpen) {
     return <AuthScreen mode={authMode} setMode={(mode) => { setAuthMode(mode); setAuthMessage('') }} form={authForm} setForm={setAuthForm} message={authMessage} busy={authBusy} onSubmit={submitAuth} onCancel={() => setAuthPanelOpen(false)} />
+  }
+
+  if (!selected) {
+    const openAccount = () => {
+      if (authEnabled && !authUser) {
+        setAuthMode('login')
+        setAuthPanelOpen(true)
+        return
+      }
+      navigateTo('مدیریت پروژه‌ها')
+    }
+
+    return (
+      <PublicWebsite
+        onNavigate={navigateTo}
+        onAccount={openAccount}
+        userEmail={authUser?.email || ''}
+      />
+    )
   }
 
   return (
