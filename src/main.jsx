@@ -9,7 +9,7 @@ if (analyticsToken && !document.querySelector('script[data-mw-cf-analytics]')) {
   analyticsScript.src = 'https://static.cloudflareinsights.com/beacon.min.js'
   analyticsScript.defer = true
   analyticsScript.dataset.mwCfAnalytics = 'true'
-  analyticsScript.setAttribute('data-cf-beacon', JSON.stringify({ token: analyticsToken }))
+  analyticsScript.setAttribute('data-cf-beacon', JSON.stringify({ token: analyticsToken, spa: true }))
   document.head.appendChild(analyticsScript)
 }
 
