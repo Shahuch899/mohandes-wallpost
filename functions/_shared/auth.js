@@ -223,7 +223,11 @@ export async function checkAssistantRateLimit(db, request, user) {
   if (!ipHourlyAllowed) return false
   const ipDailyAllowed = await checkOneRateLimit(db, `assistant:ip-day:${ip}`, 86400, dailyLimit)
   if (!ipDailyAllowed) return false
-  if (user?.id) return checkOneRateLimit(db, `assistant:user-day:${user.id}`, 86400, dailyLimit)
+  if (user?.id) {
+    const userHourlyAllowed = await checkOneRateLimit(db, `assistant:user-hour:${user.id}`, 3600, hourlyLimit)
+    if (!userHourlyAllowed) return false
+    return checkOneRateLimit(db, `assistant:user-day:${user.id}`, 86400, dailyLimit)
+  }
   return true
 }
 
