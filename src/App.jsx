@@ -243,6 +243,13 @@ export default function App() {
   const [authUser, setAuthUser] = useState(null)
   const [analysisTurnstileToken, setAnalysisTurnstileToken] = useState('')
   const [authLoading, setAuthLoading] = useState(authEnabled)
+  const [authMode, setAuthMode] = useState('register')
+  const [authPanelOpen, setAuthPanelOpen] = useState(false)
+  const [authForm, setAuthForm] = useState({ email: '', password: '' })
+  const [authMessage, setAuthMessage] = useState('')
+  const [authBusy, setAuthBusy] = useState(false)
+  const [userStorageReady, setUserStorageReady] = useState(!authEnabled)
+  const [selected, setSelected] = useState(null)
   useEffect(() => {
     if (selected !== 'تحلیل هوشمند نقشه' || !authUser || !TURNSTILE_SITE_KEY) return undefined
     let disposed = false
@@ -278,13 +285,6 @@ export default function App() {
     }
   }, [selected, authUser])
 
-  const [authMode, setAuthMode] = useState('register')
-  const [authPanelOpen, setAuthPanelOpen] = useState(false)
-  const [authForm, setAuthForm] = useState({ email: '', password: '' })
-  const [authMessage, setAuthMessage] = useState('')
-  const [authBusy, setAuthBusy] = useState(false)
-  const [userStorageReady, setUserStorageReady] = useState(!authEnabled)
-  const [selected, setSelected] = useState(null)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [projects, setProjects] = useState(() => authEnabled ? [] : loadProjects())
   const [form, setForm] = useState(emptyForm)
