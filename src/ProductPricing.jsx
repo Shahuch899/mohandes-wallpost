@@ -72,7 +72,7 @@ export default function ProductPricing() {
     'قیمت نهایی پس از تأیید کارشناس اعلام می‌شود.',
   ].join('\n')
   const invoiceWhatsAppHref = hasSiteValue(SITE_CONFIG.contact.whatsapp)
-    ? `https://wa.me/${String(SITE_CONFIG.contact.whatsapp).replace(/\\D/g, '')}?text=${encodeURIComponent(invoiceWhatsAppText)}`
+    ? `https://wa.me/${String(SITE_CONFIG.contact.whatsapp).replace(/\D/g, '')}?text=${encodeURIComponent(invoiceWhatsAppText)}`
     : ''
 
   function addProduct(product) {
