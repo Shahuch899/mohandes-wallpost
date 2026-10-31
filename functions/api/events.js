@@ -1,4 +1,4 @@
-import { hasDatabase, isSameOrigin, jsonResponse, readJsonBody } from '../_shared/auth.js'
+import { checkSiteEventRateLimit, hasDatabase, isSameOrigin, jsonResponse, readJsonBody } from '../_shared/auth.js'
 
 const ALLOWED_EVENTS = new Set([
   'quote_add',
@@ -13,6 +13,10 @@ export async function onRequestPost({ request, env }) {
   }
   if (!hasDatabase(env)) {
     return jsonResponse({ ok: false, code: 'SERVICE_UNAVAILABLE', message: 'ثبت رویداد در حال حاضر در دسترس نیست.' }, 503)
+  }
+
+  if (!(await checkSiteEventRateLimit(env.DB, request))) {
+    return jsonResponse({ ok: false, code: 'EVENT_RATE_LIMIT', message: 'تعداد درخواست‌ها بیش از حد مجاز است.' }, 429)
   }
 
   const parsed = await readJsonBody(request, 2048)
