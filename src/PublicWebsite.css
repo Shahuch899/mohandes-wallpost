@@ -281,3 +281,111 @@
     animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important;
   }
 }
+
+
+/* Product catalogue skin inside the public-facing site */
+.mw-public-site .product-pricing-heading {
+  border-color: rgba(240,184,68,.24);
+  background: linear-gradient(120deg, rgba(48,42,29,.72), rgba(26,38,52,.90) 70%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.07);
+}
+.mw-public-site .product-pricing-heading h2,
+.mw-public-site .customer-invoice-heading h3 { color: #edf2f7; }
+.mw-public-site .product-pricing-heading p { color: #aab8c7; }
+.mw-public-site .pricing-eyebrow {
+  background: rgba(240,184,68,.14);
+  color: #f4cc7d;
+  border: 1px solid rgba(240,184,68,.19);
+}
+.mw-public-site .customer-coating-option,
+.mw-public-site .customer-invoice-panel,
+.mw-public-site .customer-product-card {
+  color: #eaf0f6;
+  border-color: rgba(190,207,224,.16);
+  background: linear-gradient(145deg, rgba(28,41,55,.91), rgba(16,26,38,.95));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.045), 0 13px 30px rgba(0,0,0,.14);
+}
+.mw-public-site .customer-coating-option strong,
+.mw-public-site .customer-product-card h3,
+.mw-public-site .customer-product-price,
+.mw-public-site .customer-invoice-empty strong { color: #eaf0f6; }
+.mw-public-site .customer-coating-option small,
+.mw-public-site .customer-product-dimensions,
+.mw-public-site .customer-invoice-empty p { color: #a2b1c0; }
+.mw-public-site .customer-product-card { border-radius: 15px; }
+.mw-public-site .customer-product-card:hover { border-color: rgba(240,184,68,.42); }
+.mw-public-site .customer-product-category,
+.mw-public-site .customer-wall-tag {
+  color: #f1cd83;
+  background: rgba(240,184,68,.10);
+  border: 1px solid rgba(240,184,68,.15);
+}
+.mw-public-site .customer-product-toolbar .customer-filter-button {
+  color: #c4d0dc;
+  border-color: rgba(190,207,224,.19);
+  background: rgba(255,255,255,.035);
+}
+.mw-public-site .customer-product-toolbar .customer-filter-button.is-active {
+  color: #1b222a;
+  border-color: #e5b44d;
+  background: linear-gradient(135deg, #ffe4aa, #e9ae43);
+}
+.mw-public-site .customer-product-price-label,
+.mw-public-site .customer-product-card small { color: #a4b2c1; }
+.mw-public-site .customer-add-button,
+.mw-public-site .customer-print-button {
+  color: #1c232b;
+  border-color: transparent;
+  background: linear-gradient(135deg, #ffe4aa, #e9ae43);
+  font-weight: 800;
+}
+.mw-public-site .customer-pending-label { color: #c4af80; }
+.mw-public-site .customer-invoice-panel { border-radius: 17px; }
+.mw-public-site .customer-clear-button,
+.mw-public-site .customer-remove-button {
+  color: #d3dde7;
+  border-color: rgba(190,207,224,.2);
+  background: rgba(255,255,255,.045);
+}
+.mw-public-site .customer-details-grid label { color: #d9e2eb; }
+.mw-public-site .customer-details-grid input,
+.mw-public-site .customer-invoice-table input {
+  color: #edf2f7;
+  border-color: rgba(190,207,224,.20);
+  background: rgba(8,14,21,.56);
+}
+.mw-public-site .customer-invoice-table {
+  color: #e6edf4;
+  background: rgba(10,17,25,.42);
+}
+.mw-public-site .customer-invoice-table th {
+  color: #f2d18d;
+  border-color: rgba(190,207,224,.14);
+  background: rgba(240,184,68,.12);
+}
+.mw-public-site .customer-invoice-table td {
+  color: #d5dee8;
+  border-color: rgba(190,207,224,.13);
+}
+.mw-public-site .customer-invoice-table tbody tr:nth-child(even) { background: rgba(255,255,255,.025); }
+.mw-public-site .customer-invoice-table td small { color: #9daebd; }
+.mw-public-site .customer-invoice-total {
+  color: #f1d18b;
+  border-color: rgba(190,207,224,.14);
+}
+.mw-public-site .customer-invoice-empty {
+  color: #dce5ed;
+  border-color: rgba(190,207,224,.16);
+  background: rgba(255,255,255,.025);
+}
+.mw-public-site .customer-catalog-message {
+  color: #f3d89e;
+  border-color: rgba(240,184,68,.22);
+  background: rgba(240,184,68,.08);
+}
+.mw-public-site .product-pricing .form-message,
+.mw-public-site .product-pricing .pricing-disclaimer {
+  color: #c8d3de;
+  background: rgba(255,255,255,.035);
+  border-color: rgba(190,207,224,.17);
+}
