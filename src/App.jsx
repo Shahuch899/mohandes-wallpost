@@ -3,6 +3,7 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import './App.css'
 import './EliteDesignSystem.css'
 import { trackSiteEvent } from './config/analytics.js'
+import { fetchWithTimeout } from './config/fetch.js'
 const QuickWallpostCalculator = lazy(() => import('./QuickWallpostCalculator.jsx'))
 const WallpostRegulations = lazy(() => import('./WallpostRegulations.jsx'))
 const ProductPricing = lazy(() => import('./ProductPricing.jsx'))
@@ -332,7 +333,7 @@ export default function App() {
       return undefined
     }
     let cancelled = false
-    fetch('/api/auth/me', { credentials: 'same-origin', cache: 'no-store' })
+    fetchWithTimeout('/api/auth/me', { credentials: 'same-origin', cache: 'no-store' })
       .then(async (response) => {
         const data = await response.json().catch(() => ({}))
         if (!cancelled && response.ok && data.ok && data.user) setAuthUser(data.user)
@@ -382,7 +383,7 @@ export default function App() {
 
         // D1 stores project metadata; drawing blobs remain in the existing browser IndexedDB store.
         try {
-          const response = await fetch('/api/projects', {
+          const response = await fetchWithTimeout('/api/projects', {
             credentials: 'same-origin',
             cache: 'no-store',
           })
@@ -414,7 +415,7 @@ export default function App() {
           // Preserve and migrate existing local projects without deleting their browser copies.
           for (const project of localOnlyProjects) {
             try {
-              const saveResponse = await fetch('/api/projects', {
+              const saveResponse = await fetchWithTimeout('/api/projects', {
                 method: 'POST',
                 credentials: 'same-origin',
                 headers: { 'Content-Type': 'application/json' },
@@ -484,12 +485,12 @@ export default function App() {
     setAuthBusy(true)
     setAuthMessage('')
     try {
-      const response = await fetch(`/api/auth/${authMode}`, {
+      const response = await fetchWithTimeout(`/api/auth/${authMode}`, {
         method: 'POST',
         credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password: authForm.password }),
-      })
+      }, 60000)
       const data = await response.json().catch(() => ({}))
       if (!response.ok || !data.ok || !data.user) {
         setAuthMessage(data.message || 'درخواست انجام نشد؛ دوباره امتحان کن.')
@@ -509,7 +510,7 @@ export default function App() {
 
   async function logout() {
     try {
-      await fetch('/api/auth/logout', {
+      await fetchWithTimeout('/api/auth/logout', {
         method: 'POST',
         credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
@@ -628,7 +629,7 @@ export default function App() {
       let projectSyncMessage = 'پروژه و فایل‌های انتخاب‌شده در همین مرورگر ذخیره شدند.'
       if (authEnabled && authUser?.id) {
         try {
-          const response = await fetch('/api/projects', {
+          const response = await fetchWithTimeout('/api/projects', {
             method: 'POST',
             credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json' },
@@ -667,7 +668,7 @@ export default function App() {
 
     try {
       if (authEnabled && authUser?.id) {
-        const response = await fetch('/api/projects?id=' + encodeURIComponent(project.id), {
+        const response = await fetchWithTimeout('/api/projects?id=' + encodeURIComponent(project.id), {
           method: 'DELETE',
           credentials: 'same-origin',
         })
@@ -855,11 +856,11 @@ async function openSavedFile(file) {
       }
       const base64 = btoa(binary)
 
-      const response = await fetch('/api/analyze-plan', {
+      const response = await fetchWithTimeout('/api/analyze-plan', {
         method: 'POST',
         credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
-        signal: AbortSignal.timeout(60000),
+        
         body: JSON.stringify({
           turnstileToken: analysisTurnstileToken,
           fileName: currentAnalysisFile.name,
