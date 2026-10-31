@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
-import { isSameOrigin, isValidIranianMobile, normalizeIranianMobile, checkAuthRateLimit, checkAnalysisRateLimit, isLoginRateLimited, recordFailedLogin } from '../functions/_shared/auth.js'
+import { isSameOrigin, isValidIranianMobile, normalizeIranianMobile, checkAnalysisRateLimit, isLoginRateLimited, recordFailedLogin, clearLoginRateLimit } from '../functions/_shared/auth.js'
 
 assert.equal(normalizeIranianMobile('۰۹۱۲۳۴۵۶۷۸۹'), '09123456789')
 assert.equal(normalizeIranianMobile('+989123456789'), '09123456789')
@@ -61,6 +61,8 @@ for (let attempt = 0; attempt < 5; attempt += 1) {
   assert.equal(await recordFailedLogin(db, loginRequest, 'owner@example.test'), true)
 }
 assert.equal(await isLoginRateLimited(db, loginRequest, 'owner@example.test'), true)
+await clearLoginRateLimit(db, loginRequest, 'owner@example.test')
+assert.equal(await isLoginRateLimited(db, loginRequest, 'owner@example.test'), false)
 
 const authSource = await readFile(new URL('../functions/api/admin/overview.js', import.meta.url), 'utf8')
 const projectSource = await readFile(new URL('../functions/api/projects.js', import.meta.url), 'utf8')
