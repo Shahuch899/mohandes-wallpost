@@ -144,250 +144,120 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
+  const portfolio = Array.isArray(SITE_CONFIG.trust.portfolio) ? SITE_CONFIG.trust.portfolio : []
+
   return (
-    <div className="mw-public-site" dir="rtl">
+    <div className="mw-public-site mw-home-simple" dir="rtl">
       <a className="mw-skip-link" href="#mw-main">رفتن به محتوای اصلی</a>
       <header className="mw-site-header">
         <a className="mw-brand" href="#mw-home" aria-label="مهندس وال‌پست، صفحه اصلی">
           <span className="mw-brand-mark" aria-hidden="true">و</span>
           <span className="mw-brand-name">
             <strong>مهندس وال‌پست</strong>
-            <small>دستیار تخصصی مهندسی وال‌پست</small>
+            <small>فروش و اجرای تخصصی وال‌پست</small>
           </span>
         </a>
         <nav className="mw-site-nav" aria-label="ناوبری وب‌سایت">
-          <a href="#mw-services">خدمات</a>
-          <a href="#mw-products">محصولات</a>
-          <a href="#mw-technical">دانش فنی</a>
-          <a href="#mw-contact">تماس</a>
+          <a href="#mw-portfolio">نمونه‌کارها و پوسترها</a>
+          <a href="#mw-prices">قیمت مصالح</a>
+          <a href="#mw-about">درباره ما</a>
+          <button type="button" onClick={() => goTo('قوانین و ضوابط وال‌پست')}>ضوابط و مقررات</button>
         </nav>
         <div className="mw-header-actions">
           <button type="button" className="mw-button mw-button-quiet" onClick={onAccount}>
-            {userEmail ? 'فضای مشتری' : 'ورود مشتریان'}
-          </button>
-          <button type="button" className="mw-button mw-button-primary mw-header-cta" onClick={() => goTo('محاسبات وال‌پست')}>
-            شروع محاسبه <span aria-hidden="true">←</span>
+            {userEmail ? 'حساب من' : 'ورود مشتریان'}
           </button>
         </div>
       </header>
 
-      <main id="mw-main">
-        <section className="mw-hero" id="mw-home">
-          <div className="mw-hero-content">
-            <span className="mw-eyebrow"><span /> راهکار تخصصی وال‌پست و اجزای غیرسازه‌ای</span>
-            <h1>از نقشه تا برآورد،<br /><em>با نگاه مهندسی</em></h1>
-            <p className="mw-hero-lead">
-              فروش و اجرای تخصصی وال‌پست، ابزارهای محاسبه و برآورد، معرفی محصولات و منابع فنی در یک فضای کاری یکپارچه.
-            </p>
-            <div className="mw-hero-actions">
-              <button type="button" className="mw-button mw-button-primary mw-button-large" onClick={() => goTo('محاسبات وال‌پست')}>
-                محاسبه و برآورد وال‌پست <span aria-hidden="true">↙</span>
-              </button>
-              <button type="button" className="mw-button mw-button-outline mw-button-large" onClick={() => goTo('محاسبه توسط مهندس')}>
-                ارسال نقشه برای بررسی
-              </button>
-            </div>
-            <div className="mw-hero-proof">
-              <span><i /> <a href="#mw-technical">طراحی بر اساس ضوابط پیوست ششم آیین‌نامه ۲۸۰۰</a></span>
-              <span><i /> بررسی و تأیید نهایی با مهندس مسئول</span>
+      <main id="mw-main" className="mw-home-main">
+        <section className="mw-home-banner" id="mw-home">
+          <div className="mw-home-banner-copy">
+            <span className="mw-eyebrow"><span /> مهندس وال‌پست</span>
+            <h1>فروش و اجرای تخصصی وال‌پست</h1>
+            <p>محصولات، قیمت مصالح و ابزار محاسبه وال‌پست؛ ساده و در دسترس.</p>
+            <div className="mw-home-banner-actions">
+              <button type="button" className="mw-button mw-button-primary" onClick={() => goTo('قیمت روز محصولات')}>مشاهده قیمت مصالح</button>
+              <button type="button" className="mw-button mw-button-outline" onClick={() => goTo('محاسبات وال‌پست')}>محاسبه وال‌پست</button>
             </div>
           </div>
-          <EngineeringIllustration />
-          <div className="mw-hero-bottomline">
-            <span>MOHANDES WALLPOST</span>
-            <span>ENGINEERING · FABRICATION · ESTIMATION</span>
+          <div className="mw-home-banner-art" aria-hidden="true">
+            <span className="mw-home-banner-line line-one" />
+            <span className="mw-home-banner-line line-two" />
+            <strong>WALLPOST</strong>
+            <small>ENGINEERING · STEEL · CONSTRUCTION</small>
           </div>
         </section>
 
-        <section className="mw-trust-strip" aria-label="زمینه‌های فعالیت">
-          <div><strong>مهندسی</strong><span>برآورد و بررسی فنی</span></div>
-          <div><strong>ساخت</strong><span>قطعات و اتصالات وال‌پست</span></div>
-          <div><strong>تأمین</strong><span>معرفی محصولات و قیمت</span></div>
-          <div><strong>اجرا</strong><span>خدمات تخصصی وال‌پست</span></div>
+        <section className="mw-home-shortcuts" aria-label="دسترسی سریع">
+          <button type="button" className="mw-home-shortcut" onClick={() => goTo('محاسبات وال‌پست')}>
+            <span className="mw-home-shortcut-icon">⌗</span>
+            <strong>محاسبه وال‌پست</strong>
+            <small>محاسبه دستی و برآورد مصالح</small>
+            <b>ورود به محاسبه ←</b>
+          </button>
+          <button type="button" className="mw-home-shortcut" onClick={() => goTo('تحلیل هوشمند نقشه')}>
+            <span className="mw-home-shortcut-icon">⌕</span>
+            <strong>تحلیل هوشمند نقشه</strong>
+            <small>ارسال نقشه برای تحلیل با هوش مصنوعی</small>
+            <b>شروع تحلیل ←</b>
+          </button>
+          <button type="button" className="mw-home-shortcut" onClick={() => goTo('قیمت روز محصولات')}>
+            <span className="mw-home-shortcut-icon">▤</span>
+            <strong>قیمت مصالح و سبد خرید</strong>
+            <small>انتخاب محصول و تعیین تعداد دلخواه</small>
+            <b>مشاهده محصولات ←</b>
+          </button>
         </section>
 
-        <section className="mw-section mw-services" id="mw-services">
-          <div className="mw-section-heading">
-            <div>
-              <span className="mw-section-kicker">خدمات ما</span>
-              <h2>ابزار و خدمات برای <em>تصمیم مهندسی بهتر</em></h2>
+        <section className="mw-home-portfolio" id="mw-portfolio">
+          <div className="mw-home-section-heading">
+            <div><span className="mw-section-kicker">ویترین مهندس وال‌پست</span><h2>نمونه‌کارها و پوسترهای تبلیغاتی</h2></div>
+            <span>گالری تصاویر</span>
+          </div>
+          {portfolio.length > 0 ? (
+            <div className="mw-home-portfolio-grid">
+              {portfolio.map((item) => (
+                <figure key={item.image}>
+                  <img src={item.image} alt={item.alt || item.caption || 'تصویر وال‌پست'} loading="lazy" />
+                  {item.caption && <figcaption>{item.caption}</figcaption>}
+                </figure>
+              ))}
             </div>
-            <p>مسیرهای اصلی خدمات و ابزارهای موجود را از همین‌جا باز کنید.</p>
-          </div>
-          <div className="mw-service-grid">
-            {services.map((service) => (
-              <button
-                type="button"
-                className="mw-service-card module-card"
-                key={service.number}
-                onClick={() => goTo(service.target)}
-              >
-                <div className="mw-service-card-head">
-                  <FeatureIcon>{service.icon}</FeatureIcon>
-                  <span>{service.number}</span>
-                </div>
-                <h3>{service.title}</h3>
-                <p>{service.description}</p>
-                <span className="mw-text-action">
-                  {service.action} <span aria-hidden="true">←</span>
-                </span>
-              </button>
-            ))}
-          </div>
-        </section>
-
-        <section className="mw-section mw-product-section" id="mw-products">
-          <div className="mw-section-heading">
-            <div>
-              <span className="mw-section-kicker">کاتالوگ و قیمت‌گذاری</span>
-              <h2>قطعات وال‌پست، <em>با مشخصات و قیمت</em></h2>
+          ) : (
+            <div className="mw-home-portfolio-empty">
+              <span>گالری تصاویر مهندس وال‌پست</span>
+              <strong>نمونه‌کارها و پوسترهای تبلیغاتی</strong>
+              <p>تصاویر واقعی پروژه‌ها و طرح‌های تبلیغاتی از بخش مدیریت قابل اضافه‌شدن هستند.</p>
             </div>
-            <p>فهرست و قیمت از API موجود محصولات دریافت می‌شود؛ قیمت‌های فاقد داده معتبر نمایش داده نمی‌شوند.</p>
-          </div>
-          <div className="mw-product-types">
-            {productTypes.map(([mark, title, detail]) => (
-              <article className="mw-product-type" key={mark}>
-                <span>{mark}</span>
-                <div><strong>{title}</strong><small>{detail}</small></div>
-              </article>
-            ))}
-          </div>
-          <Suspense fallback={<div className="mw-product-loading" role="status">در حال بارگذاری فهرست محصولات…</div>}><ProductPricing /></Suspense>
+          )}
         </section>
 
-        <section className="mw-engineering-band">
-          <div className="mw-band-copy">
-            <span className="mw-section-kicker">فضای کار مهندسی</span>
-            <h2>نقشه را بررسی کنید؛<br /><em>نتیجه را بازبینی کنید.</em></h2>
-            <p>
-              می‌توانید اطلاعات پروژه و فایل‌ها را ثبت کنید، از ابزارهای محاسباتی استفاده کنید و موارد مبهم نقشه را برای بررسی مهندس مشخص کنید.
-              نتایج تحلیل اولیه، جایگزین بازبینی و تأیید فنی نیستند.
-            </p>
-            <div className="mw-band-actions">
-              <button type="button" className="mw-button mw-button-primary" onClick={() => goTo(userEmail ? 'تحلیل هوشمند نقشه' : 'مدیریت پروژه‌ها')}>
-                {userEmail ? 'ورود به تحلیل نقشه' : 'ورود به فضای مشتری'}
-              </button>
-              <button type="button" className="mw-button mw-button-outline" onClick={() => goTo('محاسبات وال‌پست')}>محاسبه سریع بدون ثبت‌نام</button>
-            </div>
+        <section className="mw-home-prices" id="mw-prices">
+          <div className="mw-home-section-heading">
+            <div><span className="mw-section-kicker">فروش محصولات</span><h2>قیمت مصالح و محصولات وال‌پست</h2></div>
+            <p>تعداد هر کالا را وارد کنید و اقلام موردنیاز را به پیش‌فاکتور اضافه کنید.</p>
           </div>
-          <div className="mw-workflow-visual" aria-hidden="true">
-            <div className="mw-workflow-line" />
-            <div className="mw-workflow-step"><span>01</span><b>نقشه</b><small>PDF / تصویر</small></div>
-            <div className="mw-workflow-step"><span>02</span><b>بررسی</b><small>تشخیص و بازبینی</small></div>
-            <div className="mw-workflow-step"><span>03</span><b>برآورد</b><small>اقلام و هزینه</small></div>
-            <div className="mw-workflow-step"><span>04</span><b>تأیید</b><small>مهندس مسئول</small></div>
-          </div>
+          <Suspense fallback={<div className="mw-product-loading" role="status">در حال بارگذاری قیمت‌ها…</div>}>
+            <ProductPricing />
+          </Suspense>
         </section>
 
-        <section className="mw-section mw-technical" id="mw-technical">
-          <div className="mw-section-heading">
-            <div>
-              <span className="mw-section-kicker">مرجع فنی</span>
-              <h2>ضوابط، جزئیات و <em>منابع مهندسی</em></h2>
-            </div>
-            <p>مطالعه ضوابط و جزئیات باید با نسخه معتبر استاندارد و نقشه مصوب پروژه تطبیق داده شود.</p>
-          </div>
-          <div className="mw-technical-grid">
-            <article>
-              <FeatureIcon>§</FeatureIcon>
-              <h3>قوانین و ضوابط وال‌پست</h3>
-              <p>دسترسی به کتابخانه منابع و نکات فنی موجود در سامانه.</p>
-              <button type="button" className="mw-text-action" onClick={() => goTo('قوانین و ضوابط وال‌پست')}>بازکردن کتابخانه <span>←</span></button>
-            </article>
-            <article>
-              <FeatureIcon>⌁</FeatureIcon>
-              <h3>بازبینی مهندسی</h3>
-              <p>اطلاعات و نتایج اولیه را پیش از استفاده اجرایی با مهندس مسئول کنترل کنید.</p>
-              <button type="button" className="mw-text-action" onClick={() => goTo('محاسبه توسط مهندس')}>درخواست بررسی <span>←</span></button>
-            </article>
-            <article>
-              <FeatureIcon>▤</FeatureIcon>
-              <h3>سوابق پروژه</h3>
-              <p>برای نگهداری پروژه‌ها و فایل‌ها، از فضای مشتریان دائمی استفاده کنید.</p>
-              <button type="button" className="mw-text-action" onClick={onAccount}>ورود به حساب <span>←</span></button>
-            </article>
-          </div>
-        </section>
-
-        <section className="mw-section mw-faq" id="mw-faq">
-          <div className="mw-section-heading">
-            <div>
-              <span className="mw-section-kicker">پرسش‌های متداول</span>
-              <h2>پیش از شروع، <em>این نکات را بدانید</em></h2>
-            </div>
-          </div>
-          <div className="mw-faq-list">
-            {faqs.map((faq) => (
-              <details key={faq.question} onToggle={(event) => {
-                const summary = event.currentTarget.querySelector('summary')
-                if (summary) summary.setAttribute('aria-expanded', String(event.currentTarget.open))
-              }}>
-                <summary aria-expanded="false">{faq.question}<span aria-hidden="true">＋</span></summary>
-                <p>{faq.answer}</p>
-              </details>
-            ))}
-          </div>
-        </section>
-
-        <section className="mw-contact" id="mw-contact">
-          <div>
-            <span className="mw-section-kicker">ارتباط با ما</span>
-            <h2>برای فروش، اجرا یا <em>مشاوره وال‌پست</em></h2>
-            <p>به مدیریت مهندس شاهو چکاله</p>
-          </div>
-          <div className="mw-contact-locations">
-            {hasSiteValue(SITE_CONFIG.contact.officeAddress) && <article><span>دفتر</span><strong>{SITE_CONFIG.contact.officeAddress}</strong></article>}
-            {hasSiteValue(SITE_CONFIG.contact.workshopAddress) && <article><span>کارگاه</span><strong>{SITE_CONFIG.contact.workshopAddress}</strong></article>}
-            {hasSiteValue(SITE_CONFIG.contact.phone) && <article><span>تلفن</span><strong><a href={`tel:${SITE_CONFIG.contact.phone.replace(/[^+0-9]/g, '')}`}>{SITE_CONFIG.contact.phone}</a></strong></article>}
-            {hasSiteValue(SITE_CONFIG.contact.email) && <article><span>ایمیل</span><strong><a href={`mailto:${SITE_CONFIG.contact.email}`}>{SITE_CONFIG.contact.email}</a></strong></article>}
-            {hasSiteValue(SITE_CONFIG.contact.businessHours) && <article><span>ساعات کاری</span><strong>{SITE_CONFIG.contact.businessHours}</strong></article>}
-          </div>
-          <button type="button" className="mw-button mw-button-primary" onClick={() => { trackSiteEvent('contact_click'); goTo('محاسبه توسط مهندس') }}>ثبت درخواست و ارسال نقشه</button>
+        <section className="mw-home-about" id="mw-about">
+          <div><span className="mw-section-kicker">درباره مجموعه</span><h2>مهندس وال‌پست</h2><p>فروش و اجرای تخصصی وال‌پست، تأمین مقاطع و اتصالات و ارائه ابزارهای محاسبه و برآورد.</p></div>
+          <button type="button" className="mw-button mw-button-outline" onClick={() => goTo('محاسبه توسط مهندس')}>درخواست مشاوره و بررسی نقشه</button>
         </section>
       </main>
 
-      {(hasSiteValue(SITE_CONFIG.contact.phone) || hasSiteValue(SITE_CONFIG.contact.whatsapp)) && (
-        <div className="mw-floating-contact" aria-label="راه‌های ارتباطی سریع">
-          {hasSiteValue(SITE_CONFIG.contact.phone) && <a href={`tel:${SITE_CONFIG.contact.phone.replace(/[^+0-9]/g, '')}`} onClick={() => trackSiteEvent('contact_click')}>تماس</a>}
-          {hasSiteValue(SITE_CONFIG.contact.whatsapp) && <a href={`https://wa.me/${SITE_CONFIG.contact.whatsapp.replace(/\D/g, '')}`} target="_blank" rel="noopener noreferrer" onClick={() => trackSiteEvent('whatsapp_click')}>واتساپ</a>}
-        </div>
-      )}
-
-        {(SITE_CONFIG.trust.portfolio.length > 0 ||
-          SITE_CONFIG.trust.testimonials.length > 0 ||
-          hasSiteValue(SITE_CONFIG.engineer.name) ||
-          hasSiteValue(SITE_CONFIG.trust.deliveryCoverage) ||
-          hasSiteValue(SITE_CONFIG.trust.warranty) ||
-          SITE_CONFIG.trust.paymentMethods.length > 0) && (
-          <section className="mw-section mw-trust-details" aria-label="اطلاعات تکمیلی و اعتماد">
-            {hasSiteValue(SITE_CONFIG.engineer.name) && (
-              <article><h2>مهندس مسئول</h2><p>{SITE_CONFIG.engineer.name}</p>{hasSiteValue(SITE_CONFIG.engineer.registrationNumber) && <p>شماره نظام مهندسی: {SITE_CONFIG.engineer.registrationNumber}</p>}</article>
-            )}
-            {SITE_CONFIG.trust.portfolio.length > 0 && (
-              <article><h2>نمونه‌کارها</h2><div className="mw-portfolio-grid">{SITE_CONFIG.trust.portfolio.map((item) => <figure key={item.image}><img src={item.image} alt={item.alt || 'نمونه‌کار وال‌پست'} /><figcaption>{item.caption}</figcaption></figure>)}</div></article>
-            )}
-            {SITE_CONFIG.trust.testimonials.length > 0 && (
-              <article><h2>دیدگاه مشتریان</h2>{SITE_CONFIG.trust.testimonials.map((item, index) => <blockquote key={index}><p>{item.text}</p><cite>{item.author}</cite></blockquote>)}</article>
-            )}
-            {hasSiteValue(SITE_CONFIG.trust.deliveryCoverage) && <article><h2>محدوده ارسال</h2><p>{SITE_CONFIG.trust.deliveryCoverage}</p>{hasSiteValue(SITE_CONFIG.trust.deliveryTime) && <p>زمان تحویل: {SITE_CONFIG.trust.deliveryTime}</p>}</article>}
-            {hasSiteValue(SITE_CONFIG.trust.warranty) && <article><h2>گارانتی</h2><p>{SITE_CONFIG.trust.warranty}</p></article>}
-            {SITE_CONFIG.trust.paymentMethods.length > 0 && <article><h2>روش‌های پرداخت</h2><ul>{SITE_CONFIG.trust.paymentMethods.map((method) => <li key={method}>{method}</li>)}</ul></article>}
-          </section>
-        )}
-
-      <footer className="mw-site-footer">
-        <a className="mw-brand" href="#mw-home">
-          <span className="mw-brand-mark" aria-hidden="true">و</span>
-          <span className="mw-brand-name"><strong>مهندس وال‌پست</strong><small>فروش و اجرای تخصصی وال‌پست</small></span>
-        </a>
-        <p>اطلاعات، برآوردها و تصاویر فنی این وب‌سایت باید پیش از استفاده اجرایی با مشخصات پروژه و ضوابط معتبر کنترل شوند.</p>
+      <footer className="mw-site-footer mw-home-footer">
+        <a className="mw-brand" href="#mw-home"><span className="mw-brand-mark" aria-hidden="true">و</span><span className="mw-brand-name"><strong>مهندس وال‌پست</strong><small>فروش و اجرای تخصصی وال‌پست</small></span></a>
         <nav className="mw-footer-links" aria-label="پیوندهای تکمیلی">
-          <a href="/terms.html">قوانین و شرایط استفاده</a>
+          <button type="button" onClick={() => goTo('قوانین و ضوابط وال‌پست')}>ضوابط و مقررات</button>
+          <a href="/terms.html">شرایط استفاده</a>
           <a href="/privacy.html">حریم خصوصی</a>
-          <a href="#mw-technical">منابع فنی</a>
-          <a href="#mw-products">محصولات</a>
+          <a href="#mw-about">درباره ما</a>
         </nav>
-        <span>© {new Intl.DateTimeFormat('fa-IR-u-ca-persian', { year: 'numeric' }).format(new Date())} Mohandes Wallpost</span>
+        <span>© {new Intl.DateTimeFormat('fa-IR-u-ca-persian', { year: 'numeric' }).format(new Date())} مهندس وال‌پست</span>
       </footer>
     </div>
   )
