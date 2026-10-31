@@ -342,7 +342,7 @@ export default function App() {
         }
       })
       .catch(() => {
-        if (!cancelled) setAuthMessage('اتصال به سرویس حساب کاربری برقرار نشد. وضعیت انتشار آخرین نسخه را بررسی کن.')
+        if (!cancelled) setAuthMessage('در حال حاضر ارتباط با حساب کاربری برقرار نشد. لطفاً کمی بعد دوباره تلاش کنید.')
       })
       .finally(() => {
         if (!cancelled) setAuthLoading(false)
@@ -490,7 +490,7 @@ export default function App() {
         credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password: authForm.password }),
-      }, 60000)
+      })
       const data = await response.json().catch(() => ({}))
       if (!response.ok || !data.ok || !data.user) {
         setAuthMessage(data.message || 'درخواست انجام نشد؛ دوباره امتحان کن.')
@@ -875,7 +875,7 @@ async function openSavedFile(file) {
             floors: currentAnalysisProject.floors,
           },
         }),
-      })
+      }}, 60000)
       const data = await response.json().catch(() => ({}))
       if (!response.ok || !data.ok || !data.analysis) {
         setMessage(data.message || 'در حال حاضر تحلیل نقشه انجام نشد. لطفاً کمی بعد تلاش کنید.')
