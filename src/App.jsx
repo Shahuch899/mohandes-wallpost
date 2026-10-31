@@ -11,6 +11,7 @@ const AdminDashboard = lazy(() => import('./AdminDashboard.jsx'))
 
 const LazyFallback = () => <div className="work-panel" role="status" aria-live="polite">در حال بارگذاری بخش درخواستی…</div>
 
+const TURNSTILE_SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY || ''
 const STORAGE_KEY = 'mohandes-wallpost-projects'
 const DB_NAME = 'mohandes-wallpost-files'
 const STORE_NAME = 'attachments'
@@ -240,7 +241,43 @@ function AuthScreen({ mode, setMode, form, setForm, message, busy, onSubmit, onC
 export default function App() {
   const authEnabled = import.meta.env.PROD
   const [authUser, setAuthUser] = useState(null)
+  const [analysisTurnstileToken, setAnalysisTurnstileToken] = useState('')
   const [authLoading, setAuthLoading] = useState(authEnabled)
+  useEffect(() => {
+    if (selected !== 'تحلیل هوشمند نقشه' || !authUser || !TURNSTILE_SITE_KEY) return undefined
+    let disposed = false
+    let widgetId = null
+    let script = document.querySelector('script[data-mw-turnstile]')
+    const renderWidget = () => {
+      if (disposed || !window.turnstile || !document.getElementById('mw-account-turnstile') || widgetId !== null) return
+      widgetId = window.turnstile.render('#mw-account-turnstile', {
+        sitekey: TURNSTILE_SITE_KEY,
+        theme: 'light',
+        callback: (token) => setAnalysisTurnstileToken(token),
+        'expired-callback': () => setAnalysisTurnstileToken(''),
+        'error-callback': () => setAnalysisTurnstileToken(''),
+      })
+    }
+    if (!script) {
+      script = document.createElement('script')
+      script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
+      script.async = true
+      script.defer = true
+      script.dataset.mwTurnstile = 'true'
+      script.addEventListener('load', renderWidget, { once: true })
+      document.head.appendChild(script)
+    } else if (window.turnstile) {
+      renderWidget()
+    } else {
+      script.addEventListener('load', renderWidget, { once: true })
+    }
+    return () => {
+      disposed = true
+      if (widgetId !== null && window.turnstile) window.turnstile.remove(widgetId)
+      setAnalysisTurnstileToken('')
+    }
+  }, [selected, authUser])
+
   const [authMode, setAuthMode] = useState('register')
   const [authPanelOpen, setAuthPanelOpen] = useState(false)
   const [authForm, setAuthForm] = useState({ email: '', password: '' })
@@ -792,6 +829,10 @@ async function openSavedFile(file) {
 
   async function analyzeSelectedPlan() {
     if (!currentAnalysisProject || !currentAnalysisFile || analyzingPlan) return
+    if (!TURNSTILE_SITE_KEY || !analysisTurnstileToken) {
+      setMessage('برای تحلیل خودکار، تأیید امنیتی لازم است. لطفاً تأیید را انجام دهید یا درخواست بررسی توسط مهندس را ثبت کنید.')
+      return
+    }
 
     setAnalyzingPlan(true)
     setMessage('در حال ارسال نقشه برای تحلیل هوشمند؛ ممکن است کمی زمان ببرد...')
@@ -814,7 +855,9 @@ async function openSavedFile(file) {
         method: 'POST',
         credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
+        signal: AbortSignal.timeout(60000),
         body: JSON.stringify({
+          turnstileToken: analysisTurnstileToken,
           fileName: currentAnalysisFile.name,
           fileType: currentAnalysisFile.type,
           base64,
@@ -830,7 +873,7 @@ async function openSavedFile(file) {
       })
       const data = await response.json().catch(() => ({}))
       if (!response.ok || !data.ok || !data.analysis) {
-        setMessage(data.message || 'تحلیل نقشه انجام نشد. تنظیم کلید هوش مصنوعی و انتشار نسخه را بررسی کن.')
+        setMessage(data.message || 'در حال حاضر تحلیل نقشه انجام نشد. لطفاً کمی بعد تلاش کنید.')
         return
       }
 
@@ -858,7 +901,7 @@ async function openSavedFile(file) {
             uncertainties: Array.isArray(analysis.uncertainties) ? analysis.uncertainties.map((item) => String(item).slice(0, 500)).slice(0, 30) : [],
             scaleOrUnits: String(analysis.scaleOrUnits || 'از روی فایل قطعی نیست').slice(0, 200),
             analyzedAt: new Date().toLocaleString('fa-IR'),
-            model: data.model || 'gpt-4o-mini',
+            model: data.model || 'مدل ارائه‌دهنده',
             wallpostRecommendations: Array.isArray(analysis.wallpostRecommendations)
               ? analysis.wallpostRecommendations.slice(0, 30).map((item) => ({
                   wallLabel: String(item.wallLabel || '').slice(0, 200),
@@ -1389,10 +1432,15 @@ async function openSavedFile(file) {
                   >
                     بازکردن نقشه انتخاب‌شده
                   </button>
+                  {TURNSTILE_SITE_KEY ? (
+                    <div id="mw-account-turnstile" aria-label="تأیید امنیتی Cloudflare" />
+                  ) : (
+                    <p className="form-message" role="note">تحلیل خودکار پس از تنظیم تأیید امنیتی فعال می‌شود؛ می‌توانید درخواست بررسی توسط مهندس را ثبت کنید.</p>
+                  )}
                   <button
                     className="primary-button"
                     type="button"
-                    disabled={!currentAnalysisFile || analyzingPlan}
+                    disabled={!currentAnalysisFile || analyzingPlan || !analysisTurnstileToken}
                     onClick={analyzeSelectedPlan}
                   >
                     {analyzingPlan ? 'در حال تحلیل نقشه…' : 'تحلیل هوشمند نقشه'}
