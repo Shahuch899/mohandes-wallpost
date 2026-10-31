@@ -12,6 +12,7 @@ const SECURITY_HEADERS = {
 
 const API_METHODS = {
   '/api/products': ['GET', 'HEAD'],
+  '/api/events': ['POST'],
   '/api/projects': ['GET', 'POST', 'DELETE'],
   '/api/analyze-plan': ['POST'],
   '/api/auth/login': ['POST'],
