@@ -162,6 +162,7 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
           <a href="#mw-prices">قیمت مصالح</a>
           <a href="#mw-about">درباره ما</a>
           <button type="button" onClick={() => goTo('قوانین و ضوابط وال‌پست')}>ضوابط و مقررات</button>
+          <button type="button" onClick={() => goTo('دستیار هوشمند مهندسی')}>دستیار هوشمند AI</button>
         </nav>
         <div className="mw-header-actions">
           <button type="button" className="mw-button mw-button-quiet" onClick={onAccount}>
@@ -179,6 +180,7 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
             <div className="mw-home-banner-actions">
               <button type="button" className="mw-button mw-button-primary" onClick={() => goTo('قیمت روز محصولات')}>مشاهده قیمت مصالح</button>
               <button type="button" className="mw-button mw-button-outline" onClick={() => goTo('محاسبات وال‌پست')}>محاسبه وال‌پست</button>
+              <button type="button" className="mw-button mw-button-outline" onClick={() => goTo('دستیار هوشمند مهندسی')}>گفتگو با دستیار AI</button>
             </div>
           </div>
           <div className="mw-home-banner-art" aria-hidden="true">
@@ -207,6 +209,12 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
             <strong>قیمت مصالح و سبد خرید</strong>
             <small>انتخاب محصول و تعیین تعداد دلخواه</small>
             <b>مشاهده محصولات ←</b>
+          </button>
+          <button type="button" className="mw-home-shortcut" onClick={() => goTo('دستیار هوشمند مهندسی')}>
+            <span className="mw-home-shortcut-icon">✦</span>
+            <strong>دستیار هوشمند مهندسی</strong>
+            <small>پرسش فنی، بررسی تصویر و راهنمای ابزارها</small>
+            <b>شروع گفتگو ←</b>
           </button>
         </section>
 
