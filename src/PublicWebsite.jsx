@@ -1,5 +1,7 @@
-import ProductPricing from './ProductPricing.jsx'
+import { lazy, Suspense } from 'react'
 import './PublicWebsite.css'
+
+const ProductPricing = lazy(() => import('./ProductPricing.jsx'))
 
 const services = [
   {
@@ -236,7 +238,7 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
               </article>
             ))}
           </div>
-          <ProductPricing />
+          <Suspense fallback={<div className="mw-product-loading" role="status">در حال بارگذاری فهرست محصولات…</div>}><ProductPricing /></Suspense>
         </section>
 
         <section className="mw-engineering-band">
