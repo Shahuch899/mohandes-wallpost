@@ -199,6 +199,11 @@ export async function checkAuthRateLimit(db, request, action, identity = '') {
   return true
 }
 
+export async function checkSiteEventRateLimit(db, request) {
+  const ip = request.headers.get('CF-Connecting-IP') || 'unknown-ip'
+  return checkOneRateLimit(db, 'site-events:ip:' + ip, 3600, 60)
+}
+
 export async function checkAnalysisRateLimit(db, request, user) {
   const ip = request.headers.get('CF-Connecting-IP') || 'unknown-ip'
   const hourlyAllowed = await checkOneRateLimit(db, `analysis:ip-hour:${ip}`, 3600, 5)
