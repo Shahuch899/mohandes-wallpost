@@ -875,7 +875,7 @@ async function openSavedFile(file) {
             floors: currentAnalysisProject.floors,
           },
         }),
-      }}, 60000)
+      }, 60000)
       const data = await response.json().catch(() => ({}))
       if (!response.ok || !data.ok || !data.analysis) {
         setMessage(data.message || 'در حال حاضر تحلیل نقشه انجام نشد. لطفاً کمی بعد تلاش کنید.')
