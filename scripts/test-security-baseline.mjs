@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
-import { isSameOrigin, isValidIranianMobile, normalizeIranianMobile, checkAnalysisRateLimit, isLoginRateLimited, recordFailedLogin, clearLoginRateLimit } from '../functions/_shared/auth.js'
+import { isSameOrigin, isValidIranianMobile, normalizeIranianMobile, checkAnalysisRateLimit, checkAssistantRateLimit, isLoginRateLimited, recordFailedLogin, clearLoginRateLimit } from '../functions/_shared/auth.js'
 
 assert.equal(normalizeIranianMobile('۰۹۱۲۳۴۵۶۷۸۹'), '09123456789')
 assert.equal(normalizeIranianMobile('+989123456789'), '09123456789')
@@ -96,3 +96,25 @@ const memberRequest = new Request('https://example.test/api/analyze-plan', {
   headers: { Origin: 'https://example.test', 'CF-Connecting-IP': '203.0.113.99' },
 })
 assert.equal(await checkAnalysisRateLimit(db, memberRequest, { id: 'user-123' }), false)
+
+const guestAssistantRequest = new Request('https://example.test/api/assistant', {
+  method: 'POST',
+  headers: { Origin: 'https://example.test', 'CF-Connecting-IP': '203.0.113.201' },
+})
+for (let attempt = 0; attempt < 4; attempt += 1) {
+  assert.equal(await checkAssistantRateLimit(db, guestAssistantRequest, null), true)
+}
+assert.equal(await checkAssistantRateLimit(db, guestAssistantRequest, null), false)
+
+for (let attempt = 0; attempt < 12; attempt += 1) {
+  const memberAssistantRequest = new Request('https://example.test/api/assistant', {
+    method: 'POST',
+    headers: { Origin: 'https://example.test', 'CF-Connecting-IP': `203.0.114.${attempt + 1}` },
+  })
+  assert.equal(await checkAssistantRateLimit(db, memberAssistantRequest, { id: 'assistant-user-1' }), true)
+}
+const memberAssistantLimitRequest = new Request('https://example.test/api/assistant', {
+  method: 'POST',
+  headers: { Origin: 'https://example.test', 'CF-Connecting-IP': '203.0.114.99' },
+})
+assert.equal(await checkAssistantRateLimit(db, memberAssistantLimitRequest, { id: 'assistant-user-1' }), false)
