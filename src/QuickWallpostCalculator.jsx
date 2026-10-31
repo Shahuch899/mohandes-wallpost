@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { DEFAULT_WALLPOST_RULES } from './engineering/wallpostRules.js'
 import EngineeringReviewPanel from './EngineeringReviewPanel.jsx'
 import { SITE_CONFIG, hasSiteValue } from './config/site.ts'
 
 const MAX_FILE_BYTES = 15 * 1024 * 1024
+const TURNSTILE_SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY || ''
 const allowedTypes = new Set(['application/pdf', 'image/jpeg', 'image/png', 'image/webp'])
 
 function invoiceNumber(value) {
@@ -61,6 +62,43 @@ export default function QuickWallpostCalculator({ onOpenAccount }) {
   const [file, setFile] = useState(null)
   const [previewUrl, setPreviewUrl] = useState('')
   useEffect(() => () => { if (previewUrl) URL.revokeObjectURL(previewUrl) }, [previewUrl])
+
+  useEffect(() => {
+    if (!TURNSTILE_SITE_KEY) return undefined
+    let disposed = false
+    let script = document.querySelector('script[data-mw-turnstile]')
+    const renderWidget = () => {
+      if (disposed || !window.turnstile || !document.getElementById('mw-turnstile-widget')) return
+      if (turnstileWidgetId.current !== null) return
+      turnstileWidgetId.current = window.turnstile.render('#mw-turnstile-widget', {
+        sitekey: TURNSTILE_SITE_KEY,
+        theme: 'light',
+        callback: (token) => setTurnstileToken(token),
+        'expired-callback': () => setTurnstileToken(''),
+        'error-callback': () => setTurnstileToken(''),
+      })
+    }
+    if (!script) {
+      script = document.createElement('script')
+      script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
+      script.async = true
+      script.defer = true
+      script.dataset.mwTurnstile = 'true'
+      script.addEventListener('load', renderWidget, { once: true })
+      document.head.appendChild(script)
+    } else if (window.turnstile) {
+      renderWidget()
+    } else {
+      script.addEventListener('load', renderWidget, { once: true })
+    }
+    return () => {
+      disposed = true
+      if (turnstileWidgetId.current !== null && window.turnstile) {
+        window.turnstile.remove(turnstileWidgetId.current)
+        turnstileWidgetId.current = null
+      }
+    }
+  }, [])
   const [wallHeight, setWallHeight] = useState('3')
   const [clearWallHeightMeters, setClearWallHeightMeters] = useState('')
   const [exteriorWallThicknessCm, setExteriorWallThicknessCm] = useState('15')
@@ -69,6 +107,8 @@ export default function QuickWallpostCalculator({ onOpenAccount }) {
   const [notes, setNotes] = useState('')
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
+  const [turnstileToken, setTurnstileToken] = useState('')
+  const turnstileWidgetId = useRef(null)
   const [result, setResult] = useState(null)
   const [materialItems, setMaterialItems] = useState(initialMaterialItems)
   const [invoiceNo, setInvoiceNo] = useState('FACT-001')
@@ -154,12 +194,17 @@ export default function QuickWallpostCalculator({ onOpenAccount }) {
         ? { ...item, lengthCm: String(Math.round(height * 100)) }
         : item
     ))
+    if (!TURNSTILE_SITE_KEY || !turnstileToken) {
+      setMessage('برای تحلیل خودکار، تأیید امنیتی لازم است. در صورت در دسترس نبودن آن، درخواست بررسی توسط مهندس را ثبت کنید.')
+      return
+    }
     setBusy(true)
     setMessage('نقشه در حال بررسی است؛ ممکن است کمی زمان ببرد…')
     setResult(null)
     try {
       const formData = new FormData()
       formData.append('file', file, file.name)
+      formData.append('turnstileToken', turnstileToken)
       formData.append('drawingType', 'تشخیص خودکار')
       formData.append('notes', notes.trim())
       formData.append('wallHeight', String(height))
@@ -186,6 +231,8 @@ export default function QuickWallpostCalculator({ onOpenAccount }) {
       setMessage(`ارتباط با مسیر /api/analyze-plan برقرار نشد. ${error instanceof Error && error.message ? `جزئیات: ${error.message}. ` : ''}یک تصویر JPG/PNG زیر ۱ مگابایت را امتحان کن؛ اگر همین خطا ماند، باید انتشار Cloudflare Pages و گزارش خطای Function بررسی شود.`)
     } finally {
       setBusy(false)
+      setTurnstileToken('')
+      if (turnstileWidgetId.current !== null && window.turnstile) window.turnstile.reset(turnstileWidgetId.current)
     }
   }
 
