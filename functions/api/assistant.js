@@ -171,7 +171,7 @@ function runReviewTool(args) {
   }
 }
 
-async function executeTool(name, args, request) {
+async function executeTool(name, args, request, user) {
   if (name === 'get_wallpost_parameters') return WALLPOST_RULES
   if (name === 'evaluate_wallpost_review') return runReviewTool(args)
   if (name === 'get_regulations_references') {
@@ -232,6 +232,17 @@ async function executeTool(name, args, request) {
   if (name === 'open_site_module') {
     const allowed = new Set(['محاسبات وال‌پست', 'قیمت روز محصولات', 'قوانین و ضوابط وال‌پست', 'محاسبه توسط مهندس', 'تحلیل هوشمند نقشه'])
     if (!allowed.has(args.section)) return { available: false, message: 'این بخش شناخته نشد.' }
+    if (args.section === 'تحلیل هوشمند نقشه' && !user?.id) {
+      return {
+        available: false,
+        requiresLogin: true,
+        message: 'برای بارگذاری و تحلیل نقشه باید وارد حساب کاربری شوی. برای شروع بدون ورود می‌توانی درخواست بررسی مهندس را ثبت کنی.',
+        suggestedAction: {
+          section: 'محاسبه توسط مهندس',
+          reason: 'ثبت درخواست بررسی نقشه بدون نیاز به ورود به حساب کاربری',
+        },
+      }
+    }
     return { suggestedAction: { section: args.section, reason: String(args.reason || '').slice(0, 240) } }
   }
   return { available: false, message: 'ابزار در دسترس نیست.' }
@@ -319,7 +330,7 @@ export async function onRequestPost({ request, env }) {
     for (const call of toolCalls) {
       const toolName = String(call?.name || call?.function?.name || '')
       const args = parseToolArguments(call?.arguments || call?.function?.arguments)
-      const toolResult = await executeTool(toolName, args, request)
+      const toolResult = await executeTool(toolName, args, request, user)
       if (toolResult?.suggestedAction) suggestedAction = toolResult.suggestedAction
       toolResults.push({ tool: toolName, result: toolResult })
     }
