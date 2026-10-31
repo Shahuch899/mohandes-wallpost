@@ -6,6 +6,7 @@ on:
       - master
     paths:
       - 'src/App.jsx'
+      - 'src/main.jsx'
       - 'src/App.css'
       - 'src/ProductPricing.jsx'
       - 'src/ProductPricing.css'
