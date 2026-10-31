@@ -35,7 +35,7 @@ jobs:
         run: |
           npm install --no-save playwright
           npx playwright install --with-deps chromium
-      - name: Check that all priced products print on one A4 page
+      - name: Check that all priced products print clearly across one or two A4 pages
         env:
           BASE_URL: https://mohandes-wallpost.pages.dev
         run: node scripts/check-invoice-print.mjs
