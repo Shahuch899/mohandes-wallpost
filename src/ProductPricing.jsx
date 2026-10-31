@@ -110,7 +110,7 @@ export default function ProductPricing() {
     trackSiteEvent('quote_add', { productId: product.id })
     setQuantities((current) => ({
       ...current,
-      [product.id]: Math.min(999, Number(current[product.id] || 0) + 1),
+      [product.id]: Math.min(999, Number(current[product.id] || 0) || 1),
     }))
   }
 
