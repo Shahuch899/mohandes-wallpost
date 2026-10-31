@@ -44,7 +44,7 @@ const faqs = [
   },
   {
     question: 'چه فایل‌هایی برای بررسی نقشه پذیرفته می‌شوند؟',
-    answer: 'در مسیر فعلی پروژه، فایل‌های PDF، JPG، JPEG، PNG و WebP تا سقف ۱۵ مگابایت برای هر فایل پشتیبانی می‌شوند.',
+    answer: 'فایل‌های PDF، JPG، JPEG، PNG و WebP تا سقف ۱۵ مگابایت برای هر فایل پذیرفته می‌شوند.',
   },
   {
     question: 'آیا خروجی محاسبات جایگزین طراحی و تأیید مهندس است؟',
@@ -198,7 +198,7 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
               <span className="mw-section-kicker">خدمات ما</span>
               <h2>ابزار و خدمات برای <em>تصمیم مهندسی بهتر</em></h2>
             </div>
-            <p>مسیرهای اصلی خدمات و ابزارهای موجود را از همین‌جا باز کن.</p>
+            <p>مسیرهای اصلی خدمات و ابزارهای موجود را از همین‌جا باز کنید.</p>
           </div>
           <div className="mw-service-grid">
             {services.map((service) => (
@@ -244,9 +244,9 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
         <section className="mw-engineering-band">
           <div className="mw-band-copy">
             <span className="mw-section-kicker">فضای کار مهندسی</span>
-            <h2>نقشه را بررسی کن؛<br /><em>نتیجه را بازبینی کن.</em></h2>
+            <h2>نقشه را بررسی کنید؛<br /><em>نتیجه را بازبینی کنید.</em></h2>
             <p>
-              می‌توانی اطلاعات پروژه و فایل‌ها را ثبت کنی، از ابزارهای محاسباتی استفاده کنی و موارد مبهم نقشه را برای بررسی مهندس مشخص کنی.
+              می‌توانید اطلاعات پروژه و فایل‌ها را ثبت کنید، از ابزارهای محاسباتی استفاده کنید و موارد مبهم نقشه را برای بررسی مهندس مشخص کنید.
               نتایج تحلیل اولیه، جایگزین بازبینی و تأیید فنی نیستند.
             </p>
             <div className="mw-band-actions">
@@ -289,7 +289,7 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
             <article>
               <FeatureIcon>▤</FeatureIcon>
               <h3>سوابق پروژه</h3>
-              <p>برای نگهداری پروژه‌ها و فایل‌ها، از فضای مشتریان دائمی استفاده کن.</p>
+              <p>برای نگهداری پروژه‌ها و فایل‌ها، از فضای مشتریان دائمی استفاده کنید.</p>
               <button type="button" className="mw-text-action" onClick={onAccount}>ورود به حساب <span>←</span></button>
             </article>
           </div>
