@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { SITE_CONFIG, hasSiteValue } from './config/site.ts'
 import { createPortal } from 'react-dom'
 
 function formatToman(value) {
