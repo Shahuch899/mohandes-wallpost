@@ -134,6 +134,7 @@ export default function ProductPricing() {
   function setQuantity(productId, value) {
     const quantity = Math.max(0, Math.min(999, Math.floor(Number(value) || 0)))
     setQuantities((current) => ({ ...current, [productId]: quantity }))
+    if (quantity === 0) setDiscounts((current) => ({ ...current, [productId]: 0 }))
   }
 
   function setItemDiscount(productId, value) {
@@ -272,7 +273,7 @@ export default function ProductPricing() {
           <button
             type="button"
             className="customer-clear-button"
-            onClick={() => setQuantities({})}
+            onClick={() => { setQuantities({}); setDiscounts({}) }}
             disabled={invoiceItems.length === 0}
           >
             پاک کردن فاکتور
