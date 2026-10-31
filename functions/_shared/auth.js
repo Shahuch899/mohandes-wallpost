@@ -24,7 +24,7 @@ export function normalizeIranianMobile(value) {
 }
 
 export function isValidIranianMobile(value) {
-  return /^09\\d{9}$/.test(normalizeIranianMobile(value))
+  return /^09\d{9}$/.test(normalizeIranianMobile(value))
 }
 
 export function hasDatabase(env) {
