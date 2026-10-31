@@ -6,7 +6,6 @@ import App from './App.jsx'
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('/sw.js').catch((error) => {
-      console.warn('Offline app shell could not be registered:', error)
     })
   })
 }
@@ -22,7 +21,6 @@ class AppErrorBoundary extends Component {
   }
 
   componentDidCatch(error, info) {
-    console.error('Application render failed:', error, info)
   }
 
   render() {
