@@ -54,8 +54,9 @@ jobs:
                 if (!bundle.includes('ضدزنگ') || !bundle.includes('۱۵٬۰۰۰')) throw new Error('Live frontend bundle does not contain the anti-rust option and rate');
                 if (!bundle.includes('محاسبه توسط مهندس') || !bundle.includes('بارگذاری نقشه') || !bundle.includes('روبیکا') || !bundle.includes('wa.me')) throw new Error('Live frontend bundle does not include the manual engineer request and messaging options');
                 if (!bundle.includes('فهرست اقلام و برآورد قیمت') || !bundle.includes('چاپ / ذخیره برآورد به PDF') || !bundle.includes('دانلود متن فهرست') || !bundle.includes('t.me/share/url')) throw new Error('Live frontend bundle does not include the engineer itemized estimate and sharing outputs');
+                if (!bundle.includes('دستیار هوشمند مهندسی') || !bundle.includes('گفتار فارسی') || !bundle.includes('/api/assistant')) throw new Error('Live frontend bundle does not include the unified engineering assistant and voice controls');
                 console.log('Live product API OK; products:', data.products.length, 'priced products:', priced.length, 'anti-rust priced products:', pricedWithAntiRust.length);
-                console.log('Live frontend bundle includes the invoice, anti-rust option, and manual engineer request form.');
+                console.log('Live frontend bundle includes the invoice, anti-rust option, manual engineer request form, and unified engineering assistant.');
               "; then
                 echo "Live homepage, latest customer invoice UI, and product-price API are responding successfully."
                 exit 0
