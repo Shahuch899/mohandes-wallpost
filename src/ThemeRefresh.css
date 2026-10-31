@@ -1,0 +1,275 @@
+/* Mohandes Wallpost — clear, practical steel-blue visual refresh.
+   CSS-only presentation layer: no application logic, routes, data or storage changes. */
+:root {
+  color-scheme: light;
+  --mw-bg: #f3f6f9;
+  --mw-bg-soft: #e9eef3;
+  --mw-panel: #ffffff;
+  --mw-panel-strong: #ffffff;
+  --mw-border: #dce4eb;
+  --mw-text: #202b36;
+  --mw-muted: #647384;
+  --mw-amber: #527a9b;
+  --mw-orange: #527a9b;
+  --mw-silver: #d9e2e9;
+  --mw-shadow: 0 8px 26px rgba(31, 52, 70, .07);
+  font-family: 'Vazirmatn', Tahoma, sans-serif;
+}
+html, body {
+  min-width: 320px;
+  color: #263442;
+  background: #f3f6f9;
+  color-scheme: light;
+}
+body {
+  background: #f3f6f9 !important;
+  background-attachment: initial !important;
+}
+#root {
+  width: 100% !important;
+  max-width: none !important;
+  min-height: 100svh;
+  margin: 0;
+  text-align: start !important;
+  border: 0 !important;
+}
+.app {
+  color: #263442;
+  background: #f3f6f9 !important;
+}
+.app::before { display: none !important; }
+
+/* Main application shell */
+.sidebar {
+  background: #202c38 !important;
+  border-color: #344454 !important;
+  box-shadow: 5px 0 18px rgba(20, 37, 52, .08) !important;
+  backdrop-filter: none !important;
+}
+.brand { border-bottom-color: rgba(255,255,255,.12) !important; }
+.brand-logo {
+  color: #fff !important;
+  background: #527a9b !important;
+  box-shadow: none !important;
+}
+.brand h2, .topbar h1 { color: #243342 !important; }
+.brand span, .sidebar-bottom small, .menu-label { color: #bdc9d4 !important; }
+.menu-item { color: #d6e0e8 !important; border-radius: 9px !important; }
+.menu-item:hover, .menu-item.active {
+  color: #fff !important;
+  background: #527a9b !important;
+  box-shadow: none !important;
+}
+.main { color: #263442 !important; background: transparent !important; }
+.breadcrumb { color: #68798a !important; }
+.user-badge {
+  color: #263442 !important; background: #fff !important;
+  border: 1px solid #dce4eb !important; box-shadow: none !important; backdrop-filter: none !important;
+}
+.user-badge strong { color: #263442 !important; }
+.user-badge span { color: #718092 !important; }
+.user-avatar { color: #fff !important; background: #527a9b !important; }
+.welcome {
+  color: #fff !important;
+  background: linear-gradient(115deg, #263746, #3d5d78) !important;
+  border: 0 !important; border-radius: 16px !important;
+  box-shadow: 0 10px 26px rgba(35, 57, 75, .12) !important;
+  backdrop-filter: none !important;
+}
+.welcome::before, .welcome::after { display: none !important; }
+.welcome h2 { color: #fff !important; }
+.welcome p { color: #e1eaf1 !important; }
+.eyebrow, .version-tag {
+  color: #365a77 !important; background: #e8f0f6 !important;
+  border: 1px solid #cfdeea !important;
+}
+.section-heading h2, .homepage-pricing-intro h2 { color: #263442 !important; }
+.section-heading p, .homepage-pricing-intro p { color: #68798a !important; }
+.module-card, .work-panel, .homepage-pricing-block, .regulations-resource, .regulations-point,
+.project-card, .project-item, .analysis-card, .analysis-workspace, .dimension-worksheet,
+.invoice-preview, .pricing-card, .product-card {
+  color: #263442 !important;
+  background: #fff !important;
+  border: 1px solid #dce4eb !important;
+  border-radius: 13px !important;
+  box-shadow: 0 5px 18px rgba(31, 52, 70, .055) !important;
+  backdrop-filter: none !important;
+}
+.module-card { transition: border-color .15s ease, box-shadow .15s ease !important; }
+.module-card:hover {
+  border-color: #9db5c9 !important;
+  box-shadow: 0 8px 22px rgba(31,52,70,.09) !important;
+  transform: none !important;
+}
+.module-card h3, .module-card p, .module-number { color: #334657 !important; }
+.module-icon {
+  color: #416783 !important; background: #edf3f7 !important;
+  border: 1px solid #d9e4ec !important; box-shadow: none !important;
+}
+.card-action { color: #416783 !important; border-top-color: #e4eaf0 !important; }
+.primary-button, .mw-button-primary {
+  color: #fff !important; background: #527a9b !important;
+  border: 1px solid #527a9b !important; box-shadow: none !important;
+}
+.primary-button:hover, .mw-button-primary:hover { background: #416783 !important; }
+.secondary-button, .close-button {
+  color: #40566a !important; background: #fff !important;
+  border: 1px solid #cbd7e1 !important;
+}
+.secondary-button:hover, .close-button:hover { background: #edf3f7 !important; border-color: #9eb4c7 !important; }
+.main input:not([type="checkbox"]):not([type="radio"]), .main select, .main textarea,
+.work-panel input, .work-panel select, .work-panel textarea {
+  color: #263442 !important; background: #fff !important;
+  border: 1px solid #cbd7e1 !important; border-radius: 9px !important;
+}
+.main input::placeholder, .main textarea::placeholder,
+.work-panel input::placeholder, .work-panel textarea::placeholder { color: #8997a5 !important; }
+.main input:focus, .main select:focus, .main textarea:focus,
+.work-panel input:focus, .work-panel select:focus, .work-panel textarea:focus {
+  border-color: #527a9b !important; box-shadow: 0 0 0 3px rgba(82,122,155,.13) !important;
+}
+.main label, .work-panel label { color: #405264 !important; }
+.form-message {
+  color: #34495c !important; background: #edf3f7 !important;
+  border: 1px solid #d4e0e9 !important;
+}
+.form-message strong { color: #416783 !important; }
+.regulations-intro h2, .regulations-section-title, .regulations-resource h4, .regulations-point h4 { color: #263442 !important; }
+.regulations-intro p, .regulations-resource p, .regulations-point p, .regulations-resource small { color: #617284 !important; }
+.regulations-resource a { color: #416783 !important; }
+.regulations-warning { color: #70592e !important; background: #fbf5e8 !important; border: 1px solid #eadbb9 !important; }
+.regulations-warning p { color: #786844 !important; }
+footer { color: #748292 !important; border-top-color: #dce4eb !important; }
+footer span:first-child { color: #34495c !important; }
+
+/* Public company website */
+.mw-public-site {
+  --mw-ink: #263442 !important;
+  --mw-muted: #657587 !important;
+  --mw-line: #dce4eb !important;
+  --mw-accent: #527a9b !important;
+  --mw-accent-soft: #dce9f2 !important;
+  --mw-panel: #fff !important;
+  color: #263442 !important;
+  background: #f4f6f8 !important;
+}
+.mw-site-header { border-bottom-color: #dce4eb !important; }
+.mw-brand-mark { color: #fff !important; background: #527a9b !important; box-shadow: none !important; border-radius: 10px !important; }
+.mw-brand-name strong { color: #263442 !important; }
+.mw-brand-name small, .mw-site-nav a { color: #647587 !important; }
+.mw-site-nav a:hover { color: #416783 !important; }
+.mw-button { border-radius: 9px !important; box-shadow: none !important; }
+.mw-button-primary { color: #fff !important; background: #527a9b !important; }
+.mw-button-primary:hover { background: #416783 !important; }
+.mw-button-quiet, .mw-button-outline { color: #40566a !important; background: #fff !important; border-color: #cbd7e1 !important; }
+.mw-button-quiet:hover, .mw-button-outline:hover { background: #edf3f7 !important; border-color: #9eb4c7 !important; }
+.mw-hero::before { border-color: #e0e7ed !important; background: #fff !important; box-shadow: none !important; }
+.mw-hero h1, .mw-section-heading h2, .mw-band-copy h2, .mw-contact h2 { color: #263442 !important; }
+.mw-hero h1 em, .mw-section-heading h2 em, .mw-band-copy h2 em, .mw-contact h2 em {
+  color: #527a9b !important; background: none !important; -webkit-text-fill-color: currentColor !important;
+}
+.mw-hero-lead, .mw-section-heading > p, .mw-band-copy p { color: #637487 !important; }
+.mw-eyebrow, .mw-section-kicker { color: #416783 !important; }
+.mw-eyebrow { background: #eaf1f6 !important; border-color: #d4e1ea !important; }
+.mw-eyebrow span, .mw-hero-proof i, .mw-art-dot { background: #527a9b !important; box-shadow: none !important; }
+.mw-hero-art {
+  border: 1px solid #cdd9e2 !important; border-radius: 17px !important;
+  background: linear-gradient(145deg, #e9eff4, #d7e1e9) !important; box-shadow: none !important;
+}
+.mw-art-grid { opacity: .28 !important; }
+.mw-art-orbit { border-color: rgba(65,103,131,.22) !important; }
+.mw-art-orbit-two { border-color: rgba(65,103,131,.2) !important; }
+.mw-art-caption, .mw-hero-bottomline { color: #5e7183 !important; }
+.mw-hero-proof { color: #617284 !important; }
+.mw-trust-strip, .mw-service-card, .mw-product-type, .mw-technical-grid article {
+  color: #263442 !important; background: #fff !important; border: 1px solid #dce4eb !important;
+  border-radius: 13px !important; box-shadow: none !important; backdrop-filter: none !important;
+}
+.mw-trust-strip div { border-color: #e5ebf0 !important; }
+.mw-trust-strip strong, .mw-service-card h3, .mw-technical-grid h3, .mw-product-type strong { color: #2d4051 !important; }
+.mw-trust-strip span, .mw-service-card p, .mw-technical-grid p, .mw-product-type small { color: #68798a !important; }
+.mw-service-card:hover { transform: none !important; border-color: #a8bdce !important; box-shadow: 0 6px 18px rgba(31,52,70,.06) !important; }
+.mw-feature-icon, .mw-product-type > span {
+  color: #416783 !important; background: #edf3f7 !important; border-color: #d9e4ec !important;
+}
+.mw-text-action { color: #416783 !important; }
+.mw-engineering-band {
+  color: #fff !important; background: linear-gradient(120deg,#263746,#3d5d78) !important;
+  border: 0 !important; border-radius: 16px !important; box-shadow: none !important;
+}
+.mw-engineering-band .mw-section-kicker, .mw-engineering-band .mw-band-copy h2 { color: #fff !important; }
+.mw-engineering-band .mw-band-copy p { color: #e0e8ef !important; }
+.mw-workflow-step { background: rgba(255,255,255,.1) !important; border-color: rgba(255,255,255,.24) !important; box-shadow: none !important; }
+.mw-workflow-step span { color: #c9dceb !important; }
+.mw-workflow-step b { color: #fff !important; }
+.mw-workflow-step small { color: #d4e0e9 !important; }
+.mw-workflow-line { background: rgba(255,255,255,.4) !important; }
+.mw-faq-list { border-color: #dce4eb !important; }
+.mw-contact { color: #263442 !important; }
+.mw-contact p, .mw-contact small { color: #647587 !important; }
+.mw-public-site input, .mw-public-site select, .mw-public-site textarea {
+  color: #263442 !important; background: #fff !important; border-color: #cbd7e1 !important;
+}
+.mw-public-site input::placeholder, .mw-public-site textarea::placeholder { color: #8997a5 !important; }
+
+/* Product pricing and admin panels */
+.product-pricing, .mw-admin-dashboard { color: #263442 !important; }
+.mw-admin-heading, .mw-admin-stats article, .mw-admin-panel {
+  color: #263442 !important; background: #fff !important; border: 1px solid #dce4eb !important;
+  border-radius: 13px !important; box-shadow: none !important;
+}
+.mw-admin-kicker, .mw-admin-panel-heading > span { color: #527a9b !important; }
+.mw-admin-heading h2, .mw-admin-panel-heading h3, .mw-admin-table-wrap td strong { color: #263442 !important; }
+.mw-admin-heading p, .mw-admin-panel-heading p, .mw-admin-stats span, .mw-admin-stats small,
+.mw-admin-updated { color: #68798a !important; }
+.mw-admin-refresh { color: #416783 !important; background: #edf3f7 !important; border-color: #d1dfe9 !important; }
+.mw-admin-stats strong { color: #416783 !important; }
+.mw-admin-table-wrap th { color: #365a77 !important; background: #edf3f7 !important; }
+.mw-admin-table-wrap td { color: #405264 !important; }
+.mw-admin-table-wrap th, .mw-admin-table-wrap td { border-bottom-color: #e5ebf0 !important; }
+.mw-admin-unavailable span { color: #617284 !important; background: #f5f7f9 !important; border-color: #dce4eb !important; }
+.mw-admin-notice { color: #70592e !important; background: #fbf5e8 !important; border-right-color: #c4a365 !important; }
+.mw-admin-error { color: #9b3d35 !important; background: #fff2f0 !important; }
+.mw-admin-state { color: #617284 !important; background: #f7f9fb !important; border-color: #dce4eb !important; }
+.customer-product-table-wrap { background: #fff !important; border-color: #dce4eb !important; }
+.customer-product-table th { color: #365a77 !important; background: #edf3f7 !important; }
+.customer-product-table td { color: #34495c !important; }
+.customer-product-table th, .customer-product-table td { border-bottom-color: #e2e9ef !important; }
+.customer-table-quantity button { color: #365a77 !important; background: #f4f7f9 !important; border-color: #cbd7e1 !important; }
+.customer-price-updated, .customer-invoice-disclaimer, .customer-price-terms { color: #68798a !important; }
+.customer-mobile-invoice-bar { color: #263442 !important; background: rgba(255,255,255,.98) !important; border-color: #cbd7e1 !important; box-shadow: 0 5px 20px rgba(31,52,70,.12) !important; }
+.customer-mobile-invoice-bar button { color: #fff !important; background: #527a9b !important; }
+
+@media (max-width: 900px) {
+  .mw-site-header, .mw-hero, .mw-trust-strip, .mw-section, .mw-engineering-band {
+    width: min(100% - 32px, 720px) !important;
+  }
+  .mw-site-header { min-height: 72px !important; }
+  .mw-hero { min-height: auto !important; padding: 32px 0 44px !important; }
+}
+@media (max-width: 650px) {
+  .sidebar { background: #202c38 !important; }
+  .main { padding: 18px 14px !important; }
+  .welcome { padding: 22px 18px !important; min-height: 190px !important; }
+  .mw-site-header, .mw-hero, .mw-trust-strip, .mw-section, .mw-engineering-band {
+    width: calc(100% - 28px) !important;
+  }
+  .mw-site-header { gap: 10px !important; }
+  .mw-brand-mark { width: 40px !important; height: 40px !important; }
+  .mw-hero { display: flex !important; flex-direction: column !important; align-items: stretch !important; gap: 18px !important; }
+  .mw-hero-content { padding: 10px 0 !important; }
+  .mw-hero-art { min-height: 260px !important; width: 100% !important; }
+  .mw-hero h1 { font-size: clamp(29px, 8vw, 39px) !important; line-height: 1.55 !important; }
+  .mw-section { padding: 42px 0 !important; }
+  .mw-section-heading { display: block !important; }
+  .mw-section-heading > p { margin-top: 12px !important; }
+  .mw-trust-strip { grid-template-columns: repeat(2,minmax(0,1fr)) !important; }
+  .mw-trust-strip div { padding: 14px !important; }
+  .mw-service-grid, .mw-technical-grid { grid-template-columns: 1fr !important; }
+  .mw-product-types { grid-template-columns: repeat(2,minmax(0,1fr)) !important; }
+  .mw-engineering-band { grid-template-columns: 1fr !important; padding: 26px 18px !important; }
+  .mw-workflow-visual { padding: 8px !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
+}
