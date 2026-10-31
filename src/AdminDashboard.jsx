@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { fetchWithTimeout } from './config/fetch.js'
 import './AdminDashboard.css'
 
 function fa(value) {
@@ -30,7 +31,7 @@ export default function AdminDashboard() {
     setLoading(true)
     setError('')
     try {
-      const response = await fetch('/api/admin/overview', {
+      const response = await fetchWithTimeout('/api/admin/overview', {
         credentials: 'same-origin',
         cache: 'no-store',
       })
