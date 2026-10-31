@@ -193,7 +193,11 @@ export default function EngineerRequest() {
       setEstimateMessageType('error')
       return
     }
+    document.body.classList.add('mw-print-engineer-estimate')
+    const cleanup = () => document.body.classList.remove('mw-print-engineer-estimate')
+    window.addEventListener('afterprint', cleanup, { once: true })
     window.print()
+    window.setTimeout(cleanup, 60000)
   }
 
   function handleFileChange(event) {
