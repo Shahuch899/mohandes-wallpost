@@ -351,7 +351,7 @@ export default function ProductPricing() {
             <span>امضای خریدار</span>
             <span>امضای فروشنده</span>
           </div>
-          <footer className="customer-print-footer">مهندس وال‌پست · پیش‌فاکتور غیرقطعی تا زمان تأیید سفارش</footer>
+          <footer className="customer-print-footer">مهندس وال‌پست · اعتبار {new Intl.NumberFormat('fa-IR').format(SITE_CONFIG.pricing.validityDays)} روز · قیمت نهایی پس از تأیید کارشناس · {SITE_CONFIG.pricing.shippingAndInstallationMessage}</footer>
         </section>
         </div>,
         document.body
