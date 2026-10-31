@@ -915,11 +915,16 @@ async function openSavedFile(file) {
         <nav id="primary-navigation" className={`sidebar-nav ${mobileMenuOpen ? 'is-open' : ''}`} aria-label="منوی اصلی">
           <div className="menu-label">منوی اصلی</div>
           <button type="button" className={`menu-item ${!selected ? 'active' : ''}`} aria-current={!selected ? 'page' : undefined} onClick={() => navigateTo(null)}>
-            <span aria-hidden="true">▦</span> داشبورد
+            <span aria-hidden="true">▦</span> صفحه اصلی
           </button>
           <button type="button" className={`menu-item ${selected === 'مدیریت پروژه‌ها' ? 'active' : ''}`} aria-current={selected === 'مدیریت پروژه‌ها' ? 'page' : undefined} onClick={() => navigateTo('مدیریت پروژه‌ها')}>
             <span aria-hidden="true">▤</span> پروژه‌های من
           </button>
+          {authUser && (
+            <button type="button" className={`menu-item ${selected === 'تحلیل هوشمند نقشه' ? 'active' : ''}`} aria-current={selected === 'تحلیل هوشمند نقشه' ? 'page' : undefined} onClick={() => navigateTo('تحلیل هوشمند نقشه')}>
+              <span aria-hidden="true">⌕</span> تحلیل هوشمند نقشه
+            </button>
+          )}
           <button type="button" className={`menu-item ${selected === 'محاسبات وال‌پست' ? 'active' : ''}`} aria-current={selected === 'محاسبات وال‌پست' ? 'page' : undefined} onClick={() => navigateTo('محاسبات وال‌پست')}>
             <span aria-hidden="true">⌗</span> محاسبات وال‌پست
           </button>
