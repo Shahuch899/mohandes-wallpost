@@ -252,6 +252,17 @@ export default function App() {
   const [userStorageReady, setUserStorageReady] = useState(!authEnabled)
   const [selected, setSelected] = useState(null)
   useEffect(() => {
+    const privatePanel = Boolean(authUser || selected)
+    let robots = document.querySelector('meta[name="robots"]')
+    if (!robots) {
+      robots = document.createElement('meta')
+      robots.name = 'robots'
+      document.head.appendChild(robots)
+    }
+    robots.content = privatePanel ? 'noindex,nofollow' : 'index,follow'
+  }, [authUser, selected])
+
+  useEffect(() => {
     if (selected !== 'تحلیل هوشمند نقشه' || !authUser || !TURNSTILE_SITE_KEY) return undefined
     let disposed = false
     let widgetId = null
