@@ -73,6 +73,7 @@ export async function onRequestPost({ request, env }) {
     return jsonResponse({ ok: false, code: 'ANALYSIS_UNAVAILABLE', message: 'در حال حاضر امکان تحلیل نقشه وجود ندارد. لطفاً کمی بعد تلاش کنید یا درخواست بررسی توسط مهندس را ثبت کنید.', reference: requestId }, 503)
   }
 
+  let turnstileToken = ''
   let fileName = ''
   let fileType = ''
   let base64 = ''
@@ -91,6 +92,7 @@ export async function onRequestPost({ request, env }) {
     } catch {
       return jsonResponse({ ok: false, message: 'بارگذاری فایل کامل نشد. اتصال اینترنت را بررسی کن و دوباره تلاش کن.' }, 400)
     }
+    turnstileToken = String(form.get('turnstileToken') || '')
     const uploadedFile = form.get('file')
     if (!uploadedFile || typeof uploadedFile.arrayBuffer !== 'function') {
       return jsonResponse({ ok: false, message: 'فایل نقشه به درخواست نرسیده است؛ دوباره فایل را انتخاب کن.' }, 400)
@@ -145,7 +147,32 @@ export async function onRequestPost({ request, env }) {
     } catch {
       return jsonResponse({ ok: false, message: 'اطلاعات ارسالی معتبر نیست.' }, 400)
     }
-    ;({ fileName = '', fileType = '', base64 = '', drawingType = 'تشخیص خودکار', notes = '', project = {}, wallHeight = 3, exteriorWallThicknessCm = 15, interiorWallThicknessCm = 10 } = body || {})
+    ;({ fileName = '', fileType = '', base64 = '', drawingType = 'تشخیص خودکار', notes = '', project = {}, wallHeight = 3, exteriorWallThicknessCm = 15, interiorWallThicknessCm = 10, turnstileToken = '' } = body || {})
+  }
+
+  if (!env.TURNSTILE_SECRET_KEY || typeof turnstileToken !== 'string' || turnstileToken.length < 10 || turnstileToken.length > 4096) {
+    return jsonResponse({ ok: false, code: 'SECURITY_CHECK_REQUIRED', message: 'برای تحلیل نقشه، تأیید امنیتی در دسترس نیست. لطفاً درخواست بررسی توسط مهندس را ثبت کنید.' }, 503)
+  }
+  try {
+    const verificationBody = new URLSearchParams({
+      secret: env.TURNSTILE_SECRET_KEY,
+      response: turnstileToken,
+    })
+    const verificationResponse = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: verificationBody,
+      signal: AbortSignal.timeout(10000),
+    })
+    const verification = await verificationResponse.json()
+    const expectedHostname = new URL(request.url).hostname
+    if (!verificationResponse.ok || !verification.success || verification.hostname !== expectedHostname) {
+      console.error('Turnstile verification rejected analysis request.', { requestId, hostname: verification?.hostname || '' })
+      return jsonResponse({ ok: false, code: 'SECURITY_CHECK_FAILED', message: 'تأیید امنیتی انجام نشد. صفحه را تازه‌سازی کنید و دوباره تلاش کنید.' }, 403)
+    }
+  } catch (error) {
+    console.error('Turnstile verification failed:', error, { requestId })
+    return jsonResponse({ ok: false, code: 'SECURITY_CHECK_UNAVAILABLE', message: 'تأیید امنیتی موقتاً در دسترس نیست. لطفاً کمی بعد دوباره تلاش کنید.' }, 503)
   }
 
   if (
