@@ -32,7 +32,7 @@ export default function ProductPricing() {
 
   useEffect(() => {
     let active = true
-    fetch('/api/products', { cache: 'no-store' })
+    fetch('/api/products', { signal: AbortSignal.timeout(10000) })
       .then(async (response) => {
         const data = await response.json().catch(() => ({}))
         if (!response.ok || !data.ok || !Array.isArray(data.products)) {
