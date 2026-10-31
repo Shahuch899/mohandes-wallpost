@@ -345,7 +345,7 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
       {(hasSiteValue(SITE_CONFIG.contact.phone) || hasSiteValue(SITE_CONFIG.contact.whatsapp)) && (
         <div className="mw-floating-contact" aria-label="راه‌های ارتباطی سریع">
           {hasSiteValue(SITE_CONFIG.contact.phone) && <a href={`tel:${SITE_CONFIG.contact.phone.replace(/[^+0-9]/g, '')}`}>تماس</a>}
-          {hasSiteValue(SITE_CONFIG.contact.whatsapp) && <a href={`https://wa.me/${SITE_CONFIG.contact.whatsapp.replace(/\\D/g, '')}`} target="_blank" rel="noopener noreferrer">واتساپ</a>}
+          {hasSiteValue(SITE_CONFIG.contact.whatsapp) && <a href={`https://wa.me/${SITE_CONFIG.contact.whatsapp.replace(/\D/g, '')}`} target="_blank" rel="noopener noreferrer">واتساپ</a>}
         </div>
       )}
 
