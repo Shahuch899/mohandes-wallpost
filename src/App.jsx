@@ -7,6 +7,7 @@ import WallpostRegulations from './WallpostRegulations.jsx'
 import ProductPricing from './ProductPricing.jsx'
 import EngineerRequest from './EngineerRequest.jsx'
 import PublicWebsite from './PublicWebsite.jsx'
+import AdminDashboard from './AdminDashboard.jsx'
 
 const STORAGE_KEY = 'mohandes-wallpost-projects'
 const DB_NAME = 'mohandes-wallpost-files'
@@ -1065,6 +1066,11 @@ async function openSavedFile(file) {
           <button type="button" className={`menu-item ${selected === 'محاسبه توسط مهندس' ? 'active' : ''}`} aria-current={selected === 'محاسبه توسط مهندس' ? 'page' : undefined} onClick={() => navigateTo('محاسبه توسط مهندس')}>
             <span aria-hidden="true">✉</span> محاسبه توسط مهندس
           </button>
+          {authUser?.role === 'admin' && (
+            <button type="button" className={`menu-item ${selected === 'پنل مدیریت' ? 'active' : ''}`} aria-current={selected === 'پنل مدیریت' ? 'page' : undefined} onClick={() => navigateTo('پنل مدیریت')}>
+              <span aria-hidden="true">⌘</span> پنل مدیریت
+            </button>
+          )}
         </nav>
 
         <div className="sidebar-bottom">
@@ -1090,6 +1096,12 @@ async function openSavedFile(file) {
             </div>
           </div>
         </header>
+
+        {selected === 'پنل مدیریت' && (
+          authUser?.role === 'admin'
+            ? <AdminDashboard />
+            : <section className="work-panel"><h2>دسترسی مدیر لازم است</h2><p>این بخش فقط برای حسابی که نقش مدیر آن در D1 تأیید شده باشد قابل دسترسی است.</p></section>
+        )}
 
         {!selected && (
           <>
