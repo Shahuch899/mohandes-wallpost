@@ -122,7 +122,19 @@ function EngineeringIllustration() {
 }
 
 function FeatureIcon({ children }) {
-  return <span className="mw-feature-icon" aria-hidden="true">{children}</span>
+  const paths = {
+    '⌗': <><path d="M8 3 6 21M18 3l-2 18M3 9h18M2 15h18" /></>,
+    '▥': <><rect x="4" y="4" width="16" height="16" rx="2" /><path d="M9 4v16M15 4v16" /></>,
+    '◫': <><rect x="4" y="3" width="16" height="18" rx="2" /><path d="M12 3v18" /></>,
+    '§': <><path d="M16 5a4 4 0 0 0-4-2H9a4 4 0 0 0 0 8h6a4 4 0 0 1 0 8h-3a4 4 0 0 1-4-2M12 1v22" /></>,
+    '⌁': <><path d="M3 8h18M3 16h18M7 4v16M17 4v16" /></>,
+    '▤': <><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5" /></>,
+    '↔': <><path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4" /></>,
+    '＋': <><path d="M12 5v14M5 12h14" /></>,
+    '←': <><path d="M19 12H5M12 5l-7 7 7 7" /></>,
+    '↙': <><path d="M19 5 5 19M5 9v10h10" /></>,
+  }
+  return <span className="mw-feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" focusable="false">{paths[children] || <><circle cx="12" cy="12" r="8" /><path d="M12 8v8M8 12h8" /></>}</svg></span>
 }
 
 export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
