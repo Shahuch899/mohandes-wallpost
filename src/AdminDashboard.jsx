@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { fetchWithTimeout } from './config/fetch.js'
 import './AdminDashboard.css'
 
 function fa(value) {
