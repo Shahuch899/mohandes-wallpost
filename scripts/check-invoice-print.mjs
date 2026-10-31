@@ -37,7 +37,7 @@ try {
 
   if (!ready) throw new Error('The latest isolated-print CSS was not detected on the live site after waiting for deployment.')
 
-  await page.locator('.customer-product-card').first().waitFor({ state: 'visible' })
+  await page.locator('.customer-product-table-wrap').waitFor({ state: 'visible' })
   const addButtons = page.locator('.customer-product-table .customer-add-button')
   const productCount = await addButtons.count()
   if (productCount < 15) throw new Error(`Expected at least 15 priced products; found ${productCount}.`)
