@@ -153,6 +153,38 @@ async function checkOneRateLimit(db, key, windowSeconds, maxAttempts) {
   return true
 }
 
+export async function isLoginRateLimited(db, request, identity) {
+  const ip = request.headers.get('CF-Connecting-IP') || 'unknown-ip'
+  const now = Math.floor(Date.now() / 1000)
+  const keys = ['login:ip:' + ip, 'login:ip-email:' + ip + ':' + identity]
+  for (const key of keys) {
+    const bucket = await sha256Hex(key)
+    const row = await db.prepare(
+      'SELECT window_started_at, attempts, blocked_until FROM auth_rate_limits WHERE bucket = ?1 LIMIT 1',
+    ).bind(bucket).first()
+    if (!row) continue
+    if (Number(row.blocked_until || 0) > now) return true
+    if (now - Number(row.window_started_at || 0) < 900 && Number(row.attempts || 0) >= 5) return true
+  }
+  return false
+}
+
+export async function recordFailedLogin(db, request, identity) {
+  const ip = request.headers.get('CF-Connecting-IP') || 'unknown-ip'
+  const ipAllowed = await checkOneRateLimit(db, 'login:ip:' + ip, 900, 5)
+  const identityAllowed = await checkOneRateLimit(db, 'login:ip-email:' + ip + ':' + identity, 900, 5)
+  return ipAllowed && identityAllowed
+}
+
+export async function clearLoginRateLimit(db, request, identity) {
+  const ip = request.headers.get('CF-Connecting-IP') || 'unknown-ip'
+  const keys = ['login:ip:' + ip, 'login:ip-email:' + ip + ':' + identity]
+  for (const key of keys) {
+    const bucket = await sha256Hex(key)
+    await db.prepare('DELETE FROM auth_rate_limits WHERE bucket = ?1').bind(bucket).run()
+  }
+}
+
 export async function checkAuthRateLimit(db, request, action, identity = '') {
   const ip = request.headers.get('CF-Connecting-IP') || 'unknown-ip'
   if (action === 'register') {
