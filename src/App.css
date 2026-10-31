@@ -3131,3 +3131,313 @@ footer span:first-child {
   .engineer-estimate-actions { grid-template-columns: 1fr; }
   .engineer-estimate-messenger-links { grid-template-columns: 1fr; }
 }
+
+
+/* Final customer invoice template: reference-led layout with natural A4 pagination. */
+@media print {
+  @page { size: A4 portrait; margin: 8mm; }
+  html, body {
+    width: 100% !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    background: #fff !important;
+  }
+  body * { visibility: hidden !important; }
+  body > .customer-print-document,
+  body > .customer-print-document * { visibility: visible !important; }
+  #root {
+    --customer-invoice-print-isolated: ready !important;
+    position: absolute !important;
+    top: 0 !important;
+    left: 0 !important;
+    width: 0 !important;
+    height: 0 !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    border: 0 !important;
+  }
+  body > .customer-print-document {
+    --customer-invoice-print-readable: ready !important;
+    display: block !important;
+    position: static !important;
+    inset: auto !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-sizing: border-box !important;
+    overflow: visible !important;
+    color: #17191d !important;
+    background: #fff !important;
+    direction: rtl !important;
+    font-family: Tahoma, Arial, sans-serif !important;
+    font-size: 8pt !important;
+    line-height: 1.55 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  body > .customer-print-document .customer-print-page {
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    min-height: 0 !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    page-break-after: auto !important;
+    break-after: auto !important;
+  }
+  body > .customer-print-document .customer-print-letterhead {
+    display: grid !important;
+    justify-items: center !important;
+    gap: 2px !important;
+    margin: 0 0 7px !important;
+    padding: 0 0 7px !important;
+    border-bottom: 2px solid #d5bd00 !important;
+    text-align: center !important;
+  }
+  body > .customer-print-document .customer-print-logo {
+    display: grid !important;
+    place-items: center !important;
+    width: 42px !important;
+    height: 40px !important;
+    margin: 0 auto !important;
+  }
+  body > .customer-print-document .customer-print-logo svg {
+    display: block !important;
+    width: 38px !important;
+    height: 36px !important;
+  }
+  body > .customer-print-document .customer-print-letterhead > strong {
+    color: #17191d !important;
+    font-size: 15pt !important;
+    font-weight: 900 !important;
+    line-height: 1.35 !important;
+  }
+  body > .customer-print-document .customer-print-manager {
+    color: #454545 !important;
+    font-size: 7pt !important;
+  }
+  body > .customer-print-document .customer-print-contactline {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    justify-content: space-between !important;
+    gap: 4px 12px !important;
+    width: 100% !important;
+    margin-top: 3px !important;
+    padding-top: 4px !important;
+    border-top: 1px solid #dedede !important;
+    color: #303030 !important;
+    font-size: 7pt !important;
+    text-align: right !important;
+  }
+  body > .customer-print-document .customer-print-ribbon {
+    display: grid !important;
+    grid-template-columns: 1fr 1.5fr 1fr !important;
+    align-items: center !important;
+    gap: 6px !important;
+    margin: 0 0 8px !important;
+    padding: 6px 8px !important;
+    border-top: 1px solid #d5bd00 !important;
+    border-bottom: 1px solid #d5bd00 !important;
+    background: #f8ee9b !important;
+    color: #282500 !important;
+  }
+  body > .customer-print-document .customer-print-ribbon > strong {
+    font-size: 12pt !important;
+    font-weight: 900 !important;
+    text-align: center !important;
+  }
+  body > .customer-print-document .customer-print-ribbon > span {
+    font-size: 7pt !important;
+    font-weight: 700 !important;
+  }
+  body > .customer-print-document .customer-print-ribbon > span:last-child { text-align: left !important; }
+  body > .customer-print-document .customer-print-meta {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 8px !important;
+    margin: 0 0 8px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    font-size: 7.5pt !important;
+    line-height: 1.6 !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+  body > .customer-print-document .customer-print-meta section {
+    min-width: 0 !important;
+    padding: 6px 8px !important;
+    border: 1px solid #bdbdbd !important;
+    background: #fff !important;
+  }
+  body > .customer-print-document .customer-print-meta h4,
+  body > .customer-print-document .customer-print-summary h4,
+  body > .customer-print-document .customer-print-description h4 {
+    margin: 0 0 4px !important;
+    padding-bottom: 3px !important;
+    border-bottom: 1px solid #d6c44c !important;
+    color: #292929 !important;
+    font-size: 8pt !important;
+    font-weight: 900 !important;
+  }
+  body > .customer-print-document .customer-print-meta p {
+    margin: 1px 0 !important;
+    overflow-wrap: anywhere !important;
+  }
+  body > .customer-print-document .customer-print-meta b { font-weight: 800 !important; }
+  body > .customer-print-document .customer-print-table {
+    display: table !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    table-layout: fixed !important;
+    border-collapse: collapse !important;
+    margin: 0 !important;
+    font-size: 7pt !important;
+    break-inside: auto !important;
+    page-break-inside: auto !important;
+  }
+  body > .customer-print-document .customer-print-table thead {
+    display: table-header-group !important;
+  }
+  body > .customer-print-document .customer-print-table tbody {
+    display: table-row-group !important;
+  }
+  body > .customer-print-document .customer-print-table tr {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+  body > .customer-print-document .customer-print-table th,
+  body > .customer-print-document .customer-print-table td {
+    padding: 4px 3px !important;
+    border: 1px solid #5f5f5f !important;
+    color: #17191d !important;
+    vertical-align: middle !important;
+    line-height: 1.4 !important;
+    overflow-wrap: anywhere !important;
+    text-align: center !important;
+  }
+  body > .customer-print-document .customer-print-table th {
+    background: #e7d200 !important;
+    color: #242100 !important;
+    font-size: 7pt !important;
+    font-weight: 900 !important;
+  }
+  body > .customer-print-document .customer-print-table th:nth-child(1) { width: 5% !important; }
+  body > .customer-print-document .customer-print-table th:nth-child(2) { width: 31% !important; text-align: right !important; }
+  body > .customer-print-document .customer-print-table th:nth-child(3) { width: 8% !important; }
+  body > .customer-print-document .customer-print-table th:nth-child(4) { width: 7% !important; }
+  body > .customer-print-document .customer-print-table th:nth-child(5) { width: 17% !important; }
+  body > .customer-print-document .customer-print-table th:nth-child(6) { width: 13% !important; }
+  body > .customer-print-document .customer-print-table th:nth-child(7) { width: 19% !important; }
+  body > .customer-print-document .customer-print-table td:nth-child(2) { text-align: right !important; }
+  body > .customer-print-document .customer-print-table td strong { font-weight: 800 !important; }
+  body > .customer-print-document .customer-print-table td small {
+    display: block !important;
+    margin-top: 1px !important;
+    color: #555 !important;
+    font-size: 6.5pt !important;
+    line-height: 1.3 !important;
+  }
+  body > .customer-print-document .customer-print-bottom-grid {
+    display: grid !important;
+    grid-template-columns: 1fr 1.2fr !important;
+    gap: 9px !important;
+    margin-top: 9px !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+  body > .customer-print-document .customer-print-summary,
+  body > .customer-print-document .customer-print-description {
+    min-width: 0 !important;
+    padding: 7px 8px !important;
+    border: 1px solid #777 !important;
+    background: #fff !important;
+  }
+  body > .customer-print-document .customer-print-summary > div {
+    display: flex !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+    margin: 3px 0 !important;
+    font-size: 7pt !important;
+  }
+  body > .customer-print-document .customer-print-summary-final {
+    margin-top: 5px !important;
+    padding-top: 5px !important;
+    border-top: 1px solid #b8a600 !important;
+    font-weight: 900 !important;
+  }
+  body > .customer-print-document .customer-print-description p {
+    margin: 3px 0 5px !important;
+    min-height: 24px !important;
+    white-space: pre-wrap !important;
+    overflow-wrap: anywhere !important;
+    font-size: 7pt !important;
+  }
+  body > .customer-print-document .customer-print-description small {
+    display: block !important;
+    padding-top: 4px !important;
+    border-top: 1px dashed #aaa !important;
+    color: #444 !important;
+    font-size: 6.5pt !important;
+  }
+  body > .customer-print-document .customer-print-payable {
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    gap: 10px !important;
+    margin-top: 8px !important;
+    padding: 9px 11px !important;
+    border: 1.5px solid #8f7c00 !important;
+    background: #e7d200 !important;
+    color: #252100 !important;
+    font-size: 10pt !important;
+    font-weight: 900 !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+  body > .customer-print-document .customer-print-payable strong {
+    font-size: 12pt !important;
+    white-space: nowrap !important;
+  }
+  body > .customer-print-document .customer-print-signatures {
+    display: flex !important;
+    justify-content: space-between !important;
+    gap: 12px !important;
+    min-height: 44px !important;
+    margin-top: 18px !important;
+    padding-top: 17px !important;
+    border-top: 1px solid #777 !important;
+    color: #252525 !important;
+    font-size: 7pt !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+  body > .customer-print-document .customer-print-footer {
+    display: grid !important;
+    gap: 2px !important;
+    margin-top: 10px !important;
+    padding: 5px 7px 0 !important;
+    border-top: 1px solid #aaa !important;
+    color: #555 !important;
+    text-align: center !important;
+    font-size: 6.5pt !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+  body > .customer-print-document .customer-print-footer i {
+    display: block !important;
+    height: 7px !important;
+    margin: 3px -7px 0 !important;
+    background: #e7d200 !important;
+  }
+}
