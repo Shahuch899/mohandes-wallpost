@@ -1,9 +1,6 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
-import { webcrypto } from 'node:crypto'
 import { isSameOrigin, isValidIranianMobile, normalizeIranianMobile, checkAuthRateLimit } from '../functions/_shared/auth.js'
-
-globalThis.crypto = webcrypto
 
 assert.equal(normalizeIranianMobile('۰۹۱۲۳۴۵۶۷۸۹'), '09123456789')
 assert.equal(normalizeIranianMobile('+989123456789'), '09123456789')
