@@ -31,11 +31,13 @@ function parseAnalysis(text) {
 }
 
 export async function onRequestPost({ request, env }) {
+  const requestId = crypto.randomUUID().slice(0, 8)
   if (!isSameOrigin(request)) {
     return jsonResponse({ ok: false, message: 'مبدأ درخواست معتبر نیست.' }, 403)
   }
   if (!hasDatabase(env)) {
-    return jsonResponse({ ok: false, message: 'پایگاه داده در دسترس نیست؛ اتصال حساب کاربری را بررسی کن.' }, 500)
+    console.error('Analysis unavailable: D1 binding is missing.', { requestId })
+    return jsonResponse({ ok: false, code: 'ANALYSIS_UNAVAILABLE', message: 'در حال حاضر امکان تحلیل نقشه وجود ندارد. لطفاً کمی بعد تلاش کنید یا درخواست بررسی توسط مهندس را ثبت کنید.', reference: requestId }, 503)
   }
   const user = await currentUser(request, env)
   if (!user) {
@@ -49,7 +51,8 @@ export async function onRequestPost({ request, env }) {
   // name so existing Cloudflare secrets do not have to be replaced immediately.
   const apiKey = env.BEATAPI_API_KEY || env.OPENAI_API_KEY
   if (!apiKey) {
-    return jsonResponse({ ok: false, message: 'کلید BEATAPI_API_KEY در محیط Cloudflare تنظیم نشده است. برای سازگاری، نام قدیمی OPENAI_API_KEY نیز پذیرفته می‌شود.' }, 503)
+    console.error('Analysis provider is not configured.', { requestId })
+    return jsonResponse({ ok: false, code: 'ANALYSIS_UNAVAILABLE', message: 'در حال حاضر امکان تحلیل نقشه وجود ندارد. لطفاً کمی بعد تلاش کنید یا درخواست بررسی توسط مهندس را ثبت کنید.', reference: requestId }, 503)
   }
 
   let fileName = ''
@@ -192,6 +195,7 @@ export async function onRequestPost({ request, env }) {
           Authorization: `Bearer ${apiKey}`,
           'Content-Type': 'application/json',
         },
+        signal: AbortSignal.timeout(60000),
         body: JSON.stringify({
           model,
           input: [{ role: 'user', content }],
@@ -215,11 +219,11 @@ export async function onRequestPost({ request, env }) {
   }
   if (!upstream.ok) {
     console.error('BeatAPI analysis returned status:', lastStatus, 'model:', selectedModel)
-    if (lastStatus === 401) return jsonResponse({ ok: false, message: 'کلید BeatAPI معتبر نیست یا غیرفعال شده است؛ کلید را در پنل BeatAPI بررسی کن.' }, 502)
-    if (lastStatus === 402) return jsonResponse({ ok: false, message: 'اعتبار حساب یا سقف مصرف کلید BeatAPI برای این درخواست کافی نیست.' }, 402)
-    if (lastStatus === 403) return jsonResponse({ ok: false, message: 'کلید BeatAPI اجازه استفاده از هیچ‌یک از مدل‌های جایگزین تنظیم‌شده را ندارد؛ مجوز مدل‌ها را بررسی کن.' }, 502)
-    if (lastStatus === 404) return jsonResponse({ ok: false, message: 'هیچ‌یک از شناسه‌های مدل تنظیم‌شده در BeatAPI پیدا نشد؛ فهرست مدل‌های فعال کلید را بررسی کن.' }, 502)
-    if (lastStatus === 429) return jsonResponse({ ok: false, message: 'اعتبار BeatAPI تمام شده یا محدودیت درخواست فعال است؛ موجودی و سقف مصرف را در پنل BeatAPI بررسی کن.' }, 429)
+    if (lastStatus === 401) return jsonResponse({ ok: false, code: 'ANALYSIS_PROVIDER_ERROR', message: 'سرویس تحلیل موقتاً در دسترس نیست. لطفاً کمی بعد تلاش کنید یا درخواست بررسی توسط مهندس را ثبت کنید.', reference: requestId }, 502)
+    if (lastStatus === 402) return jsonResponse({ ok: false, code: 'ANALYSIS_CAPACITY', message: 'ظرفیت سرویس تحلیل در حال حاضر کافی نیست. لطفاً کمی بعد تلاش کنید یا درخواست بررسی توسط مهندس را ثبت کنید.', reference: requestId }, 503)
+    if (lastStatus === 403) return jsonResponse({ ok: false, code: 'ANALYSIS_PROVIDER_ERROR', message: 'سرویس تحلیل موقتاً در دسترس نیست. لطفاً کمی بعد تلاش کنید یا درخواست بررسی توسط مهندس را ثبت کنید.', reference: requestId }, 502)
+    if (lastStatus === 404) return jsonResponse({ ok: false, code: 'ANALYSIS_PROVIDER_ERROR', message: 'سرویس تحلیل موقتاً در دسترس نیست. لطفاً کمی بعد تلاش کنید یا درخواست بررسی توسط مهندس را ثبت کنید.', reference: requestId }, 502)
+    if (lastStatus === 429) return jsonResponse({ ok: false, code: 'ANALYSIS_CAPACITY', message: 'ظرفیت سرویس تحلیل موقتاً تکمیل شده است. لطفاً کمی بعد تلاش کنید یا درخواست بررسی توسط مهندس را ثبت کنید.', reference: requestId }, 503)
     return jsonResponse({ ok: false, message: 'سرویس هوش مصنوعی نتوانست نقشه را تحلیل کند. کمی بعد دوباره تلاش کن.' }, 502)
   }
   try {
