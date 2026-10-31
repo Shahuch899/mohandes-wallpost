@@ -1154,7 +1154,7 @@ async function openSavedFile(file) {
           <section className="work-panel">
             <h2>ثبت پروژه و بارگذاری نقشه</h2>
             <p>اطلاعات ساختمان را وارد کن و نقشه‌های PDF یا عکس را به پروژه پیوست کن.</p>
-            {authEnabled && <p className="form-message" role="note">حساب کاربری ابری فعال است؛ اما اطلاعات پروژه‌ها و فایل‌های نقشه در این نسخه هنوز در مرورگر همین دستگاه نگهداری می‌شوند و به D1 یا فضای فایل ابری منتقل نشده‌اند.</p>}
+            {authEnabled && <p className="form-message" role="note">مشخصات پروژه‌ها با حساب کاربری در D1 همگام می‌شود؛ فایل‌های نقشه فعلاً در حافظه مرورگر همین دستگاه (IndexedDB) نگهداری می‌شوند و هنوز فضای فایل ابری ندارند.</p>}
 
             <form className="project-form" onSubmit={saveProject}>
               <label>
