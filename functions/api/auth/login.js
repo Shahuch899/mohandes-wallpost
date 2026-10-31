@@ -1,5 +1,7 @@
 import {
-  checkAuthRateLimit,
+  isLoginRateLimited,
+  recordFailedLogin,
+  clearLoginRateLimit,
   createSession,
   hasDatabase,
   isSameOrigin,
@@ -31,8 +33,9 @@ export async function onRequestPost({ request, env }) {
   }
 
   try {
-    const allowed = await checkAuthRateLimit(env.DB, request, 'login', email)
-    if (!allowed) return jsonResponse({ ok: false, message: 'تعداد تلاش‌ها زیاد است. کمی بعد دوباره امتحان کن.' }, 429)
+    if (await isLoginRateLimited(env.DB, request, email)) {
+      return jsonResponse({ ok: false, code: 'LOGIN_RATE_LIMIT', message: 'تعداد تلاش‌های ناموفق بیش از حد مجاز است. لطفاً ۱۵ دقیقه دیگر دوباره تلاش کنید.' }, 429)
+    }
 
     const user = await env.DB.prepare(
       'SELECT id, email, password_hash, password_salt, role, is_active FROM users WHERE email = ?1 LIMIT 1',
@@ -43,9 +46,11 @@ export async function onRequestPost({ request, env }) {
       : await verifyPassword(password, DUMMY_SALT, DUMMY_HASH)
 
     if (!user || !matches || Number(user.is_active) !== 1) {
+      await recordFailedLogin(env.DB, request, email)
       return jsonResponse({ ok: false, message: 'ایمیل یا رمز عبور نادرست است.' }, 401)
     }
 
+    await clearLoginRateLimit(env.DB, request, email)
     const session = await createSession(env.DB, user.id)
     return jsonResponse(
       { ok: true, user: { id: user.id, email: user.email, role: user.role } },
