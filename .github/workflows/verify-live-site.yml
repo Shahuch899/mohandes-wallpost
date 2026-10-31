@@ -6,6 +6,8 @@ on:
       - master
     paths:
       - 'src/App.jsx'
+      - 'src/EngineeringAssistant.jsx'
+      - 'src/EngineeringAssistant.css'
       - 'src/main.jsx'
       - 'src/App.css'
       - 'src/ThemeRefresh.css'
@@ -13,6 +15,9 @@ on:
       - 'src/ProductPricing.css'
       - 'public/sw.js'
       - 'functions/api/products.js'
+      - 'functions/api/assistant.js'
+      - 'functions/_shared/auth.js'
+      - 'functions/_middleware.js'
       - 'functions/_shared/market-price-history.json'
       - 'scripts/update-market-prices.mjs'
       - '.github/workflows/update-prices.yml'
@@ -26,45 +31,9 @@ jobs:
   verify-live:
     runs-on: ubuntu-latest
     steps:
-      - name: Wait for the live site and product-price API
-        shell: bash
-        run: |
-          set -euo pipefail
-          BASE_URL="https://mohandes-wallpost.pages.dev"
-          for attempt in $(seq 1 24); do
-            echo "Live deployment check $attempt/24"
-            HOME_CODE="$(curl -L -sS -o /tmp/mohandes-home.html -w '%{http_code}' --max-time 20 "$BASE_URL/?healthcheck=$GITHUB_SHA" || true)"
-            API_CODE="$(curl -L -sS -o /tmp/mohandes-products.json -w '%{http_code}' --max-time 20 "$BASE_URL/api/products?healthcheck=$GITHUB_SHA" || true)"
-            if [[ "$HOME_CODE" == "200" && "$API_CODE" == "200" ]]; then
-              ASSET_PATH="$(grep -oE '/assets/[^" ]+[.]js' /tmp/mohandes-home.html | head -n 1 || true)"
-              if [[ -n "$ASSET_PATH" ]]; then
-                curl -L -sS -f --max-time 20 "$BASE_URL$ASSET_PATH?healthcheck=$GITHUB_SHA" -o /tmp/mohandes-app.js || true
-              fi
-              if node --input-type=module -e "
-                import fs from 'node:fs';
-                const data = JSON.parse(fs.readFileSync('/tmp/mohandes-products.json', 'utf8'));
-                if (data.ok !== true || !Array.isArray(data.products)) throw new Error('Unexpected product API response');
-                const priced = data.products.filter(p => Number.isFinite(p.priceToman) && p.priceToman > 0);
-                const pricedWithAntiRust = data.products.filter(p => Number.isFinite(p.priceTomanWithAntiRust) && p.priceTomanWithAntiRust > p.priceToman);
-                if (priced.length < 15) throw new Error('Too few public priced products: ' + priced.length);
-                if (pricedWithAntiRust.length < 15) throw new Error('Anti-rust price is missing or not higher for enough products: ' + pricedWithAntiRust.length);
-                const rawBundle = fs.existsSync('/tmp/mohandes-app.js') ? fs.readFileSync('/tmp/mohandes-app.js', 'utf8') : '';
-                const bundle = rawBundle.replace(/\\\\u([0-9a-fA-F]{4})/g, (_, code) => String.fromCharCode(parseInt(code, 16)));
-                if (!bundle.includes('نام خریدار') || !bundle.includes('پیش‌فاکتور شما')) throw new Error('Live frontend bundle does not contain the latest customer invoice fields');
-                if (!bundle.includes('ضدزنگ') || !bundle.includes('۱۵٬۰۰۰')) throw new Error('Live frontend bundle does not contain the anti-rust option and rate');
-                if (!bundle.includes('محاسبه توسط مهندس') || !bundle.includes('بارگذاری نقشه') || !bundle.includes('روبیکا') || !bundle.includes('wa.me')) throw new Error('Live frontend bundle does not include the manual engineer request and messaging options');
-                if (!bundle.includes('فهرست اقلام و برآورد قیمت') || !bundle.includes('چاپ / ذخیره برآورد به PDF') || !bundle.includes('دانلود متن فهرست') || !bundle.includes('t.me/share/url')) throw new Error('Live frontend bundle does not include the engineer itemized estimate and sharing outputs');
-                if (!bundle.includes('دستیار هوشمند مهندسی')) throw new Error('Live frontend bundle does not include the unified engineering assistant entry point');
-                console.log('Live product API OK; products:', data.products.length, 'priced products:', priced.length, 'anti-rust priced products:', pricedWithAntiRust.length);
-                console.log('Live frontend bundle includes the invoice, anti-rust option, manual engineer request form, and unified engineering assistant.');
-              "; then
-                echo "Live homepage, latest customer invoice UI, and product-price API are responding successfully."
-                exit 0
-              fi
-            fi
-            echo "Homepage HTTP=$HOME_CODE; product API HTTP=$API_CODE. Waiting for Cloudflare deployment..."
-            sleep 15
-          done
-          echo "Cloudflare Pages did not return the expected homepage and product API within the check window."
-          echo "If the site is still serving an older deployment, check the Cloudflare Pages deployment log."
-          exit 1
+      - name: Check live verification script syntax
+        run: node --check scripts/check-live-site.mjs
+      - name: Verify live frontend, product API, and Workers AI assistant
+        env:
+          BASE_URL: https://mohandes-wallpost.pages.dev
+        run: node scripts/check-live-site.mjs
