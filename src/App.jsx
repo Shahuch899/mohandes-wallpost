@@ -488,8 +488,8 @@ export default function App() {
       setAuthForm({ email, password: '' })
       setAuthMessage('')
       setAuthPanelOpen(false)
-    } catch (error) {
-      setAuthMessage('ارتباط با سرور برقرار نشد. اتصال اینترنت و انتشار Cloudflare را بررسی کن.')
+    } catch {
+      setAuthMessage('در حال حاضر امکان ارتباط با حساب کاربری وجود ندارد. لطفاً کمی بعد دوباره تلاش کنید.')
     } finally {
       setAuthBusy(false)
     }
@@ -503,7 +503,8 @@ export default function App() {
         headers: { 'Content-Type': 'application/json' },
         body: '{}',
       })
-    } catch (error) {
+    } catch {
+      // Local logout continues even if the remote request is unavailable.
     }
     setAuthUser(null)
     setAuthForm({ email: '', password: '' })
@@ -629,10 +630,10 @@ export default function App() {
             }),
           })
           const data = await response.json().catch(() => ({}))
-          if (!response.ok || !data.ok) throw new Error(data.message || 'ذخیره مشخصات پروژه در D1 ناموفق بود.')
-          projectSyncMessage = 'مشخصات پروژه در پایگاه داده ابری ذخیره شد؛ فایل‌های نقشه فعلاً فقط در حافظه همین مرورگر نگهداری می‌شوند.'
+          if (!response.ok || !data.ok) throw new Error(data.message || 'ذخیره مشخصات پروژه ناموفق بود.')
+          projectSyncMessage = 'مشخصات پروژه در فضای ابری حساب ذخیره شد؛ فایل‌های نقشه فعلاً فقط در حافظه همین مرورگر نگهداری می‌شوند.'
         } catch (error) {
-          projectSyncMessage = 'پروژه و فایل‌ها در همین مرورگر ذخیره شدند؛ همگام‌سازی مشخصات با D1 انجام نشد. اتصال حساب و پایگاه داده را بررسی کن.'
+          projectSyncMessage = 'نسخه محلی پروژه حفظ شد، اما همگام‌سازی فضای ابری در حال حاضر انجام نشد. لطفاً کمی بعد دوباره تلاش کنید.'
         }
       }
 
@@ -906,7 +907,7 @@ async function openSavedFile(file) {
         },
       }))
       setMessage(`تحلیل اولیه تمام شد: ${detectedEntities.length.toLocaleString('fa-IR')} عنصر شناسایی‌شده به فهرست اضافه شد. همه موارد نیازمند بررسی مهندس هستند.`)
-    } catch (error) {
+    } catch {
       setMessage('در حال حاضر ارتباط با سرویس تحلیل برقرار نشد. لطفاً کمی بعد دوباره تلاش کنید یا درخواست بررسی توسط مهندس را ثبت کنید.')
     } finally {
       setAnalyzingPlan(false)
