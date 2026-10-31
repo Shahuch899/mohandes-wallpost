@@ -1,13 +1,15 @@
 
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import './App.css'
 import './EliteDesignSystem.css'
-import QuickWallpostCalculator from './QuickWallpostCalculator.jsx'
-import WallpostRegulations from './WallpostRegulations.jsx'
-import ProductPricing from './ProductPricing.jsx'
-import EngineerRequest from './EngineerRequest.jsx'
-import PublicWebsite from './PublicWebsite.jsx'
-import AdminDashboard from './AdminDashboard.jsx'
+const QuickWallpostCalculator = lazy(() => import('./QuickWallpostCalculator.jsx'))
+const WallpostRegulations = lazy(() => import('./WallpostRegulations.jsx'))
+const ProductPricing = lazy(() => import('./ProductPricing.jsx'))
+const EngineerRequest = lazy(() => import('./EngineerRequest.jsx'))
+const PublicWebsite = lazy(() => import('./PublicWebsite.jsx'))
+const AdminDashboard = lazy(() => import('./AdminDashboard.jsx'))
+
+const LazyFallback = () => <div className="work-panel" role="status" aria-live="polite">در حال بارگذاری بخش درخواستی…</div>
 
 const STORAGE_KEY = 'mohandes-wallpost-projects'
 const DB_NAME = 'mohandes-wallpost-files'
@@ -1012,11 +1014,13 @@ async function openSavedFile(file) {
     }
 
     return (
-      <PublicWebsite
-        onNavigate={navigateTo}
-        onAccount={openAccount}
-        userEmail={authUser?.email || ''}
-      />
+      <Suspense fallback={<LazyFallback />}>
+        <PublicWebsite
+          onNavigate={navigateTo}
+          onAccount={openAccount}
+          userEmail={authUser?.email || ''}
+        />
+      </Suspense>
     )
   }
 
@@ -1099,7 +1103,7 @@ async function openSavedFile(file) {
 
         {selected === 'پنل مدیریت' && (
           authUser?.role === 'admin'
-            ? <AdminDashboard />
+            ? <Suspense fallback={<LazyFallback />}><AdminDashboard /></Suspense>
             : <section className="work-panel"><h2>دسترسی مدیر لازم است</h2><p>این بخش فقط برای حسابی که نقش مدیر آن در D1 تأیید شده باشد قابل دسترسی است.</p></section>
         )}
 
@@ -1128,7 +1132,7 @@ async function openSavedFile(file) {
                 <h2>محصولات وال‌پست و محاسبهٔ قیمت</h2>
                 <p>ابعاد و وزن نظری محصولات را ببین و پس از تکمیل اتصال نرخ بازار، قیمت به‌روز هر محصول را دریافت کن.</p>
               </div>
-              <ProductPricing />
+              <Suspense fallback={<LazyFallback />}><ProductPricing /></Suspense>
             </section>
 
             <div className="section-heading">
@@ -1625,7 +1629,7 @@ async function openSavedFile(file) {
         {selected === 'محاسبات وال‌پست' && (
           <>
             <button className="close-button" onClick={() => setSelected(null)}>بازگشت به داشبورد ×</button>
-            <QuickWallpostCalculator onOpenAccount={() => { setAuthMode('register'); setAuthPanelOpen(true) }} />
+            <Suspense fallback={<LazyFallback />}><QuickWallpostCalculator onOpenAccount={() => { setAuthMode('register'); setAuthPanelOpen(true) }} /></Suspense>
           </>
         )}
 
@@ -1640,7 +1644,7 @@ async function openSavedFile(file) {
         {selected === 'قوانین و ضوابط وال‌پست' && (
           <>
             <button className="close-button" onClick={() => setSelected(null)}>بازگشت به داشبورد ×</button>
-            <WallpostRegulations />
+            <Suspense fallback={<LazyFallback />}><WallpostRegulations /></Suspense>
           </>
         )}
 
@@ -1654,7 +1658,7 @@ async function openSavedFile(file) {
         {selected === 'محاسبه توسط مهندس' && (
           <>
             <button className="close-button" onClick={() => setSelected(null)}>بازگشت به داشبورد ×</button>
-            <EngineerRequest />
+            <Suspense fallback={<LazyFallback />}><EngineerRequest /></Suspense>
           </>
         )}
 
