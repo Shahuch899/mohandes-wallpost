@@ -5,6 +5,7 @@ import './App.css'
 import './EliteDesignSystem.css'
 import './ThemeRefresh.css'
 import { trackSiteEvent } from './config/analytics.js'
+const EngineeringAssistant = lazy(() => import('./EngineeringAssistant.jsx'))
 const QuickWallpostCalculator = lazy(() => import('./QuickWallpostCalculator.jsx'))
 const WallpostRegulations = lazy(() => import('./WallpostRegulations.jsx'))
 const ProductPricing = lazy(() => import('./ProductPricing.jsx'))
@@ -170,8 +171,9 @@ function parseDimensionNumber(value) {
 }
 
 const modules = [
-  { number: '01', icon: '▦', title: 'مدیریت پروژه‌ها', description: 'ثبت مشخصات ساختمان و بارگذاری نقشه‌ها' },
-  { number: '02', icon: '▤', title: 'محاسبات وال‌پست', description: 'جانمایی اعضا، برآورد مصالح و صدور فاکتور' },
+  { number: '01', icon: '✦', title: 'دستیار هوشمند مهندسی', description: 'گفتگوی فارسی، تحلیل تصویر، راهنمای فنی و دسترسی یکپارچه به ابزارها' },
+  { number: '02', icon: '▦', title: 'مدیریت پروژه‌ها', description: 'ثبت مشخصات ساختمان و بارگذاری نقشه‌ها' },
+  { number: '03', icon: '▤', title: 'محاسبات وال‌پست', description: 'جانمایی اعضا، برآورد مصالح و صدور فاکتور' },
   { number: '03', icon: '✓', title: 'کنترل ضوابط', description: 'بررسی موارد فنی پیش از تأیید نهایی' },
   { number: '04', icon: '§', title: 'قوانین و ضوابط وال‌پست', description: 'کتابخانه استاندارد ۲۸۰۰، منابع PDF و نکات اجرایی' },
   { number: '05', icon: '٪', title: 'قیمت روز محصولات', description: 'میانگین پنج‌روزه ورق، فرمول هزینه‌ها و قیمت فروش محصولات' },
@@ -1097,6 +1099,9 @@ async function openSavedFile(file) {
           <button type="button" className={`menu-item ${!selected ? 'active' : ''}`} aria-current={!selected ? 'page' : undefined} onClick={() => navigateTo(null)}>
             <span aria-hidden="true">▦</span> صفحه اصلی
           </button>
+          <button type="button" className={`menu-item ${selected === 'دستیار هوشمند مهندسی' ? 'active' : ''}`} aria-current={selected === 'دستیار هوشمند مهندسی' ? 'page' : undefined} onClick={() => navigateTo('دستیار هوشمند مهندسی')}>
+            <span aria-hidden="true">✦</span> دستیار هوشمند مهندسی
+          </button>
           <button type="button" className={`menu-item ${selected === 'مدیریت پروژه‌ها' ? 'active' : ''}`} aria-current={selected === 'مدیریت پروژه‌ها' ? 'page' : undefined} onClick={() => navigateTo('مدیریت پروژه‌ها')}>
             <span aria-hidden="true">▤</span> پروژه‌های من
           </button>
@@ -1147,6 +1152,10 @@ async function openSavedFile(file) {
             </div>
           </div>
         </header>
+
+        {selected === 'دستیار هوشمند مهندسی' && (
+          <Suspense fallback={<LazyFallback />}><EngineeringAssistant onNavigate={navigateTo} /></Suspense>
+        )}
 
         {selected === 'پنل مدیریت' && (
           authUser?.role === 'admin'
