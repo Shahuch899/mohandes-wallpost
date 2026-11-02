@@ -706,3 +706,20 @@ body, #root, .app, .main { min-height: 100vh !important; }
     background-image: none !important;
   }
 }
+
+
+/* Site-wide white canvas: keep all pages readable regardless of device theme. */
+html,
+body,
+#root,
+.app,
+.main,
+.mw-public-site,
+.mw-home-simple {
+  color-scheme: light !important;
+  color: #263442 !important;
+  background: #ffffff !important;
+}
+body {
+  background-color: #ffffff !important;
+}
