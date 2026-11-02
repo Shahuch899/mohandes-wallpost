@@ -21,7 +21,10 @@ try {
         serviceCards: document.querySelectorAll('.mw-home-service-card').length,
         quickQuestions: document.querySelectorAll('.mw-home-question-list button').length,
         faqItems: document.querySelectorAll('.mw-home-faq-item').length,
-        galleryCards: document.querySelectorAll('.mw-home-gallery-card').length,\n        hiddenProof: !document.querySelector('.mw-home-proof'),\n        phoneLink: document.querySelector('a[href=\"tel:+989149458870\"]')?.textContent?.trim(),\n        officeAddress: document.body.innerText.includes('پیرانشهر، خیابان قدس، ساختمان ریزیدنس'),\n        workshopAddress: document.body.innerText.includes('بالاتر از پمپ‌بنزین پاشایی'),
+        galleryCards: document.querySelectorAll('.mw-home-gallery-card').length,
+        hiddenProof: !document.querySelector('.mw-home-proof'),\n        phoneLink: document.querySelector('a[href=\"tel:+989149458870\"]')?.textContent?.trim(),
+        officeAddress: document.body.innerText.includes('پیرانشهر، خیابان قدس، ساختمان ریزیدنس'),
+        workshopAddress: document.body.innerText.includes('بالاتر از پمپ‌بنزین پاشایی'),
         moreOptionsRemoved: !document.querySelector('.mw-home-options'),
         heroActions: document.querySelectorAll('.mw-home-actions button').length,
       }))
