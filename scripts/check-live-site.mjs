@@ -6,7 +6,7 @@ const maxAttempts = 24
 const waitMilliseconds = 15_000
 
 async function readResponse(url, options) {
-  const response = await fetch(url, { cache: 'no-store', ...options })
+  const response = await fetch(url, { cache: 'no-store', signal: options?.signal || AbortSignal.timeout(60_000), ...options })
   return response
 }
 
