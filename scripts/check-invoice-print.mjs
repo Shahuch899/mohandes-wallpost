@@ -37,13 +37,41 @@ try {
         await page.setViewportSize({ width, height: 900 })
         await page.reload({ waitUntil: 'domcontentloaded' })
         await page.locator('.mw-home-hero').waitFor({ state: 'visible' })
-        const layout = await page.evaluate(() => ({
-          viewport: document.documentElement.clientWidth,
-          content: document.documentElement.scrollWidth,
-          cardColumns: getComputedStyle(document.querySelector('.mw-home-service-grid')).gridTemplateColumns,
-          bodyFontSize: Number.parseFloat(getComputedStyle(document.querySelector('.mw-home-hero-copy > p')).fontSize),
-        }))
-        if (layout.content > layout.viewport + 1) throw new Error(`Homepage overflows at ${width}px: ${JSON.stringify(layout)}`)
+        const layout = await page.evaluate(() => {
+          const viewport = document.documentElement.clientWidth
+          const offenders = [...document.querySelectorAll('body *')]
+            .map((element) => {
+              const rect = element.getBoundingClientRect()
+              const style = getComputedStyle(element)
+              return {
+                tag: element.tagName.toLowerCase(),
+                className: typeof element.className === 'string' ? element.className : '',
+                id: element.id || '',
+                left: Math.round(rect.left),
+                right: Math.round(rect.right),
+                width: Math.round(rect.width),
+                scrollWidth: element.scrollWidth,
+                clientWidth: element.clientWidth,
+                overflowX: style.overflowX,
+                position: style.position,
+              }
+            })
+            .filter((item) => item.width > 0 && (item.right > viewport + 1 || item.left < -1 || item.scrollWidth > item.clientWidth + 1))
+            .sort((a, b) => Math.max(b.right - viewport, b.scrollWidth - b.clientWidth) - Math.max(a.right - viewport, a.scrollWidth - a.clientWidth))
+            .slice(0, 18)
+          return {
+            viewport,
+            content: document.documentElement.scrollWidth,
+            cardColumns: getComputedStyle(document.querySelector('.mw-home-service-grid')).gridTemplateColumns,
+            bodyFontSize: Number.parseFloat(getComputedStyle(document.querySelector('.mw-home-hero-copy > p')).fontSize),
+            offenders,
+          }
+        })
+        if (layout.content > layout.viewport + 1) {
+          await page.screenshot({ path: `/tmp/homepage-overflow-${width}.png`, fullPage: true })
+          console.log(`Homepage overflow diagnostics at ${width}px:`, JSON.stringify(layout))
+          throw new Error(`Homepage overflows at ${width}px: ${JSON.stringify(layout)}`)
+        }
         if (layout.bodyFontSize < 16) throw new Error(`Homepage body text is below 16px at ${width}px.`)
         if (width === 360) await page.screenshot({ path: '/tmp/homepage-redesign-mobile.png', fullPage: true })
         if (width === 768) await page.screenshot({ path: '/tmp/homepage-redesign-tablet.png', fullPage: true })
