@@ -69,8 +69,13 @@ try {
         })
         if (layout.content > layout.viewport + 1) {
           await page.screenshot({ path: `/tmp/homepage-overflow-${width}.png`, fullPage: true })
-          console.log(`Homepage overflow diagnostics at ${width}px:`, JSON.stringify(layout))
-          throw new Error(`Homepage overflows at ${width}px: ${JSON.stringify(layout)}`)
+          const rootWidths = await page.evaluate(() => ['html','body','#root','.mw-home-redesign','.mw-home-header','.mw-home-main','.mw-home-footer'].map(selector => {
+            const element = document.querySelector(selector)
+            if (!element) return { selector, missing: true }
+            const rect = element.getBoundingClientRect()
+            return { selector, left: Math.round(rect.left), right: Math.round(rect.right), width: Math.round(rect.width), scrollWidth: element.scrollWidth, clientWidth: element.clientWidth, overflowX: getComputedStyle(element).overflowX }
+          }))
+          throw new Error(`Homepage responsive check failed at ${width}px: ${JSON.stringify({ ...layout, rootWidths })}`)
         }
         if (layout.bodyFontSize < 16) throw new Error(`Homepage body text is below 16px at ${width}px.`)
         if (width === 360) await page.screenshot({ path: '/tmp/homepage-redesign-mobile.png', fullPage: true })
@@ -114,7 +119,7 @@ try {
       }
       console.log(`Latest print CSS not deployed yet (${attempt}/24; isolated: ${markers.isolated || 'missing'}, readable: ${markers.readable || 'missing'}, compact: ${JSON.stringify(compactPrint)})`)
     } catch (error) {
-      if (error?.message?.includes('Homepage overflows at')) throw error
+      if (error?.message?.includes('Homepage responsive check failed')) throw error
       console.log(`Waiting for the live pricing page and print styles (${attempt}/24): ${error?.message || error}`)
     }
     await new Promise(resolve => setTimeout(resolve, 10000))
