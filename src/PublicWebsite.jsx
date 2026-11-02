@@ -92,7 +92,7 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
       <a className="mw-skip-link" href="#mw-main">رفتن به محتوای اصلی</a>
 
       <header className="mw-site-header mw-home-header">
-        <a className="mw-brand" href="#mw-main" aria-label="مهندس وال‌پست، صفحهٔ اصلی">
+        <a className="mw-brand" href="#mw-main" >
           <span className="mw-brand-mark" aria-hidden="true">و</span>
           <span className="mw-brand-name"><strong>مهندس وال‌پست</strong><small>فروش و اجرای تخصصی وال‌پست</small></span>
         </a>
