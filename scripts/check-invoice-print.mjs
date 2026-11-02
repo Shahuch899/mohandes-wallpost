@@ -114,6 +114,7 @@ try {
       }
       console.log(`Latest print CSS not deployed yet (${attempt}/24; isolated: ${markers.isolated || 'missing'}, readable: ${markers.readable || 'missing'}, compact: ${JSON.stringify(compactPrint)})`)
     } catch (error) {
+      if (error?.message?.includes('Homepage overflows at')) throw error
       console.log(`Waiting for the live pricing page and print styles (${attempt}/24): ${error?.message || error}`)
     }
     await new Promise(resolve => setTimeout(resolve, 10000))
