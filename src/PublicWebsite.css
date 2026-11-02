@@ -532,3 +532,6 @@
  .mw-home-footer-main {grid-template-columns:repeat(2,minmax(0,1fr))}
  .mw-home-hero {gap:24px}
 }
+
+/* Keep all primary explanatory copy at or above the requested 16px */
+.mw-home-service-card p,.mw-home-steps p,.mw-home-faq-item p {font-size:16px}
