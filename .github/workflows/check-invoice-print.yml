@@ -11,6 +11,7 @@ on:
       - 'src/EngineerRequest.jsx'
       - 'src/PublicWebsite.jsx'
       - 'src/PublicWebsite.css'
+      - 'index.html'
       - 'scripts/check-invoice-print.mjs'
       - '.github/workflows/check-invoice-print.yml'
   workflow_dispatch:
@@ -48,8 +49,9 @@ jobs:
             /tmp/customer-invoice.pdf
             /tmp/customer-invoice-print.png
             /tmp/customer-invoice-page-count.txt
-            /tmp/homepage-white-desktop.png
-            /tmp/homepage-white-mobile.png
-            /tmp/internal-workspace-white.png
+            /tmp/homepage-redesign-desktop.png
+            /tmp/homepage-redesign-mobile.png
+            /tmp/homepage-redesign-tablet.png
+            /tmp/internal-workspace-existing-theme.png
             /tmp/assistant-white-workspace.png
           if-no-files-found: warn
