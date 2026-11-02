@@ -213,6 +213,17 @@ try {
     throw new Error(`Two-line engineer estimate printed to ${estimatePageCount} pages instead of one A4 page.`)
   }
   console.log('PASS: estimate row calculations, 900,000 toman total, customer WhatsApp and Telegram content, and one-page A4 quote.')
+
+  await page.emulateMedia({ media: 'screen' })
+  await page.getByRole('button', { name: /بازگشت به داشبورد/ }).click()
+  await page.getByRole('button', { name: 'گفتگو با دستیار مهندسی' }).click()
+  await page.locator('.mw-assistant-page').waitFor({ state: 'visible' })
+  await page.getByLabel('متن پیام').waitFor({ state: 'visible' })
+  if (!(await page.locator('.mw-assistant-tool-button').isVisible())) {
+    throw new Error('The engineering assistant image attachment control is not visible.')
+  }
+  await page.screenshot({ path: '/tmp/assistant-white-workspace.png', fullPage: true })
+  console.log('PASS: engineering assistant opens from the homepage and exposes the chat composer and plan-image attachment control.')
 } finally {
   await browser.close()
 }
