@@ -73,13 +73,27 @@ try {
   }
 
   if (!ready) throw new Error('The pricing page or latest isolated-print CSS was not detected on the live site after waiting.')
-  const addButtons = page.locator('.customer-product-table .customer-add-button')
-  const productCount = await addButtons.count()
-  if (productCount < 15) throw new Error(`Expected at least 15 priced products; found ${productCount}.`)
+  const filterButtons = page.locator('.customer-product-toolbar button')
+  const filterCount = await filterButtons.count()
+  if (filterCount < 4) throw new Error(`Expected all four product groups; found ${filterCount}.`)
 
-  for (let index = 0; index < productCount; index++) {
-    await addButtons.nth(index).click()
+  const expectedProducts = new Set()
+  for (let groupIndex = 0; groupIndex < filterCount; groupIndex++) {
+    await filterButtons.nth(groupIndex).click()
+    const productRows = page.locator('.customer-product-table tbody tr')
+    const rowCount = await productRows.count()
+    for (let rowIndex = 0; rowIndex < rowCount; rowIndex++) {
+      const row = productRows.nth(rowIndex)
+      const productIdentity = (await row.innerText()).trim()
+      if (!expectedProducts.has(productIdentity)) {
+        await row.locator('.customer-add-button').click()
+        expectedProducts.add(productIdentity)
+      }
+    }
   }
+
+  const productCount = expectedProducts.size
+  if (productCount < 15) throw new Error(`Expected at least 15 priced products across all groups; found ${productCount}.`)
 
   const invoiceRows = await page.locator('.customer-print-table tbody tr').count()
   if (invoiceRows !== productCount) {
