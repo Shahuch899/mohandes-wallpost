@@ -15,9 +15,45 @@ try {
     checkUrl.searchParams.set('printcheck', `${attempt}-${Date.now()}`)
     await page.goto(checkUrl.toString(), { waitUntil: 'domcontentloaded', timeout: 90000 }).catch(() => {})
     try {
+      await page.locator('.mw-home-content').waitFor({ state: 'visible', timeout: 15000 })
+      const homepageAppearance = await page.evaluate(() => ({
+        background: getComputedStyle(document.querySelector('.mw-public-site')).backgroundColor,
+        actionCount: document.querySelectorAll('.mw-home-actions button').length,
+        optionsClosed: !document.querySelector('.mw-home-options')?.open,
+      }))
+      if (homepageAppearance.background !== 'rgb(255, 255, 255)') {
+        throw new Error(`Homepage background is not white: ${homepageAppearance.background}`)
+      }
+      if (homepageAppearance.actionCount !== 2 || !homepageAppearance.optionsClosed) {
+        throw new Error(`Homepage is not minimal: ${JSON.stringify(homepageAppearance)}`)
+      }
+      await page.screenshot({ path: '/tmp/homepage-white-desktop.png', fullPage: true })
+
+      await page.setViewportSize({ width: 390, height: 844 })
+      await page.reload({ waitUntil: 'domcontentloaded' })
+      await page.locator('.mw-home-content').waitFor({ state: 'visible' })
+      const mobileWidth = await page.evaluate(() => ({
+        viewport: document.documentElement.clientWidth,
+        content: document.documentElement.scrollWidth,
+      }))
+      if (mobileWidth.content > mobileWidth.viewport + 1) {
+        throw new Error(`Mobile homepage has horizontal overflow: ${JSON.stringify(mobileWidth)}`)
+      }
+      await page.screenshot({ path: '/tmp/homepage-white-mobile.png', fullPage: true })
+      await page.setViewportSize({ width: 1440, height: 1000 })
+      await page.goto(checkUrl.toString(), { waitUntil: 'domcontentloaded' })
+
       await page.locator('.mw-home-options summary').click({ timeout: 10000 })
       await page.getByRole('button', { name: 'قیمت روز محصولات' }).click()
       await page.locator('.customer-product-table-wrap').waitFor({ state: 'visible', timeout: 15000 })
+      const workspaceAppearance = await page.evaluate(() => ({
+        sidebar: getComputedStyle(document.querySelector('.sidebar')).backgroundColor,
+        main: getComputedStyle(document.querySelector('.main')).backgroundColor,
+      }))
+      if (workspaceAppearance.sidebar !== 'rgb(255, 255, 255)' || workspaceAppearance.main !== 'rgb(255, 255, 255)') {
+        throw new Error(`Internal workspace is not white: ${JSON.stringify(workspaceAppearance)}`)
+      }
+      await page.screenshot({ path: '/tmp/internal-workspace-white.png', fullPage: true })
       await page.emulateMedia({ media: 'print' })
       const markers = await page.locator('#root').evaluate((element) => ({
         isolated: getComputedStyle(element).getPropertyValue('--customer-invoice-print-isolated').trim(),
