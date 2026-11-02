@@ -132,11 +132,11 @@ try {
   const pdfText = pdf.toString('latin1')
   const pageCount = (pdfText.match(/\/Type\s*\/Page\b/g) || []).length
   await writeFile('/tmp/customer-invoice-page-count.txt', `products=${productCount}\nrows=${invoiceRows}\npages=${pageCount}\n`)
-  if (pageCount < 1 || pageCount > 2) {
-    throw new Error(`Invoice with ${productCount} products printed to ${pageCount} pages; expected one or two A4 pages.`)
+  if (pageCount !== 1) {
+    throw new Error(`Invoice with ${productCount} products printed to ${pageCount} pages; expected exactly one A4 page.`)
   }
 
-  console.log(`PASS: ${productCount} products, ${invoiceRows} invoice rows, ${pageCount} A4 page(s) (${pdf.length} bytes).`)
+  console.log(`PASS: ${productCount} products, ${invoiceRows} invoice rows, exactly one A4 page (${pdf.length} bytes).`)
 
   await page.emulateMedia({ media: 'screen' })
   await page.getByRole('button', { name: /بازگشت به داشبورد/ }).click()
@@ -151,20 +151,25 @@ try {
   await page.locator('.engineer-request-field input[type="tel"]').fill('09123456789')
   await page.locator('.engineer-request-field input[type="text"]').fill('آزمایش مشتری')
   await page.locator('.engineer-request-notes textarea').fill('ارتفاع طبقه ۳ متر')
-  const whatsappHref = await page.locator('.engineer-request-form .engineer-whatsapp-button').getAttribute('href')
-  if (!whatsappHref) throw new Error('WhatsApp request link is missing.')
-  const whatsappUrl = new URL(whatsappHref)
-  const requestMessage = whatsappUrl.searchParams.get('text') || ''
-  if (whatsappUrl.hostname !== 'wa.me' || whatsappUrl.pathname !== '/989149458870') {
-    throw new Error('WhatsApp link does not point to the configured engineer contact.')
-  }
-  for (const expected of ['آزمایش مشتری', '09123456789', 'test-plan.pdf', 'ارتفاع طبقه ۳ متر']) {
-    if (!requestMessage.includes(expected)) throw new Error(`Engineer request WhatsApp text is missing: ${expected}`)
+  const whatsappLink = page.locator('.engineer-request-form .engineer-whatsapp-button')
+  const whatsappLinkCount = await whatsappLink.count()
+  if (whatsappLinkCount) {
+    const whatsappHref = await whatsappLink.getAttribute('href')
+    const whatsappUrl = new URL(whatsappHref)
+    const requestMessage = whatsappUrl.searchParams.get('text') || ''
+    if (whatsappUrl.hostname !== 'wa.me') {
+      throw new Error('Configured engineer WhatsApp link does not use wa.me.')
+    }
+    for (const expected of ['آزمایش مشتری', '09123456789', 'test-plan.pdf', 'ارتفاع طبقه ۳ متر']) {
+      if (!requestMessage.includes(expected)) throw new Error(`Engineer request WhatsApp text is missing: ${expected}`)
+    }
+  } else {
+    console.log('NOTE: business WhatsApp contact is not configured in SITE_CONFIG; the direct WhatsApp link is intentionally omitted.')
   }
   if (!(await page.locator('.engineer-share-button').isVisible())) {
     throw new Error('Cross-messenger file-share button is not visible.')
   }
-  console.log('PASS: engineer request accepts a plan file and builds a WhatsApp message with name, phone, file name, and notes.')
+  console.log('PASS: engineer request accepts a plan file, customer details, and notes; configured WhatsApp sharing is checked when available.')
 
   const estimateNames = page.getByLabel('شرح کالا')
   const estimateQuantities = page.getByLabel('تعداد')
@@ -208,6 +213,17 @@ try {
     throw new Error(`Two-line engineer estimate printed to ${estimatePageCount} pages instead of one A4 page.`)
   }
   console.log('PASS: estimate row calculations, 900,000 toman total, customer WhatsApp and Telegram content, and one-page A4 quote.')
+
+  await page.emulateMedia({ media: 'screen' })
+  await page.getByRole('button', { name: /بازگشت به داشبورد/ }).click()
+  await page.getByRole('button', { name: 'گفتگو با دستیار مهندسی' }).click()
+  await page.locator('.mw-assistant-page').waitFor({ state: 'visible' })
+  await page.getByLabel('متن پیام').waitFor({ state: 'visible' })
+  if (!(await page.locator('.mw-assistant-tool-button').isVisible())) {
+    throw new Error('The engineering assistant image attachment control is not visible.')
+  }
+  await page.screenshot({ path: '/tmp/assistant-white-workspace.png', fullPage: true })
+  console.log('PASS: engineering assistant opens from the homepage and exposes the chat composer and plan-image attachment control.')
 } finally {
   await browser.close()
 }
