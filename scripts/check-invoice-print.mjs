@@ -14,9 +14,46 @@ try {
     const checkUrl = new URL(baseUrl)
     checkUrl.searchParams.set('printcheck', `${attempt}-${Date.now()}`)
     await page.goto(checkUrl.toString(), { waitUntil: 'domcontentloaded', timeout: 90000 }).catch(() => {})
-    const requestCard = page.locator('.module-card').filter({ hasText: 'محاسبه توسط مهندس' }).first()
     try {
-      await requestCard.waitFor({ state: 'visible', timeout: 5000 })
+      await page.locator('.mw-home-content').waitFor({ state: 'visible', timeout: 15000 })
+      const homepageAppearance = await page.evaluate(() => ({
+        background: getComputedStyle(document.querySelector('.mw-public-site')).backgroundColor,
+        actionCount: document.querySelectorAll('.mw-home-actions button').length,
+        optionsClosed: !document.querySelector('.mw-home-options')?.open,
+      }))
+      if (homepageAppearance.background !== 'rgb(255, 255, 255)') {
+        throw new Error(`Homepage background is not white: ${homepageAppearance.background}`)
+      }
+      if (homepageAppearance.actionCount !== 2 || !homepageAppearance.optionsClosed) {
+        throw new Error(`Homepage is not minimal: ${JSON.stringify(homepageAppearance)}`)
+      }
+      await page.screenshot({ path: '/tmp/homepage-white-desktop.png', fullPage: true })
+
+      await page.setViewportSize({ width: 390, height: 844 })
+      await page.reload({ waitUntil: 'domcontentloaded' })
+      await page.locator('.mw-home-content').waitFor({ state: 'visible' })
+      const mobileWidth = await page.evaluate(() => ({
+        viewport: document.documentElement.clientWidth,
+        content: document.documentElement.scrollWidth,
+      }))
+      if (mobileWidth.content > mobileWidth.viewport + 1) {
+        throw new Error(`Mobile homepage has horizontal overflow: ${JSON.stringify(mobileWidth)}`)
+      }
+      await page.screenshot({ path: '/tmp/homepage-white-mobile.png', fullPage: true })
+      await page.setViewportSize({ width: 1440, height: 1000 })
+      await page.goto(checkUrl.toString(), { waitUntil: 'domcontentloaded' })
+
+      await page.locator('.mw-home-options summary').click({ timeout: 10000 })
+      await page.getByRole('button', { name: 'قیمت روز محصولات' }).click()
+      await page.locator('.customer-product-table-wrap').waitFor({ state: 'visible', timeout: 15000 })
+      const workspaceAppearance = await page.evaluate(() => ({
+        sidebar: getComputedStyle(document.querySelector('.sidebar')).backgroundColor,
+        main: getComputedStyle(document.querySelector('.main')).backgroundColor,
+      }))
+      if (workspaceAppearance.sidebar !== 'rgb(255, 255, 255)' || workspaceAppearance.main !== 'rgb(255, 255, 255)') {
+        throw new Error(`Internal workspace is not white: ${JSON.stringify(workspaceAppearance)}`)
+      }
+      await page.screenshot({ path: '/tmp/internal-workspace-white.png', fullPage: true })
       await page.emulateMedia({ media: 'print' })
       const markers = await page.locator('#root').evaluate((element) => ({
         isolated: getComputedStyle(element).getPropertyValue('--customer-invoice-print-isolated').trim(),
@@ -29,15 +66,13 @@ try {
         break
       }
       console.log(`Latest print CSS not deployed yet (${attempt}/24; isolated: ${markers.isolated || 'missing'}, readable: ${markers.readable || 'missing'})`)
-    } catch {
-      console.log(`Waiting for the latest Cloudflare deployment (${attempt}/24)`)
+    } catch (error) {
+      console.log(`Waiting for the live pricing page and print styles (${attempt}/24): ${error?.message || error}`)
     }
     await new Promise(resolve => setTimeout(resolve, 10000))
   }
 
-  if (!ready) throw new Error('The latest isolated-print CSS was not detected on the live site after waiting for deployment.')
-
-  await page.locator('.customer-product-table-wrap').waitFor({ state: 'visible' })
+  if (!ready) throw new Error('The pricing page or latest isolated-print CSS was not detected on the live site after waiting.')
   const addButtons = page.locator('.customer-product-table .customer-add-button')
   const productCount = await addButtons.count()
   if (productCount < 15) throw new Error(`Expected at least 15 priced products; found ${productCount}.`)
@@ -90,7 +125,9 @@ try {
   console.log(`PASS: ${productCount} products, ${invoiceRows} invoice rows, ${pageCount} A4 page(s) (${pdf.length} bytes).`)
 
   await page.emulateMedia({ media: 'screen' })
-  await page.locator('.module-card').filter({ hasText: 'محاسبه توسط مهندس' }).first().click()
+  await page.getByRole('button', { name: /بازگشت به داشبورد/ }).click()
+  await page.locator('.mw-home-options summary').click()
+  await page.getByRole('button', { name: 'درخواست بررسی توسط مهندس' }).click()
   await page.locator('.engineer-request').waitFor({ state: 'visible' })
   await page.locator('.engineer-upload-box input[type="file"]').setInputFiles({
     name: 'test-plan.pdf',

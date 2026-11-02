@@ -48,4 +48,7 @@ jobs:
             /tmp/customer-invoice.pdf
             /tmp/customer-invoice-print.png
             /tmp/customer-invoice-page-count.txt
+            /tmp/homepage-white-desktop.png
+            /tmp/homepage-white-mobile.png
+            /tmp/internal-workspace-white.png
           if-no-files-found: warn
