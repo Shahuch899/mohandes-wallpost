@@ -21,14 +21,18 @@ try {
         serviceCards: document.querySelectorAll('.mw-home-service-card').length,
         quickQuestions: document.querySelectorAll('.mw-home-question-list button').length,
         faqItems: document.querySelectorAll('.mw-home-faq-item').length,
-        hiddenProof: document.querySelector('.mw-home-proof')?.hidden === true,
+        galleryCards: document.querySelectorAll('.mw-home-gallery-card').length,
+        hiddenProof: !document.querySelector('.mw-home-proof'),
+        phoneLink: document.querySelector("a[href='tel:+989149458870']")?.textContent?.trim(),
+        officeAddress: document.body.innerText.includes('پیرانشهر، خیابان قدس، ساختمان ریزیدنس'),
+        workshopAddress: document.body.innerText.includes('بالاتر از پمپ‌بنزین پاشایی'),
         moreOptionsRemoved: !document.querySelector('.mw-home-options'),
         heroActions: document.querySelectorAll('.mw-home-actions button').length,
       }))
       if (homepageAppearance.serviceCards !== 6 || homepageAppearance.quickQuestions !== 3 || homepageAppearance.faqItems !== 6) {
         throw new Error(`Homepage sections are incomplete: ${JSON.stringify(homepageAppearance)}`)
       }
-      if (!homepageAppearance.hiddenProof || !homepageAppearance.moreOptionsRemoved || homepageAppearance.heroActions !== 2) {
+      if (homepageAppearance.galleryCards !== 9 || homepageAppearance.phoneLink !== '۰۹۱۴۹۴۵۸۸۷۰' || !homepageAppearance.officeAddress || !homepageAppearance.workshopAddress || !homepageAppearance.hiddenProof || !homepageAppearance.moreOptionsRemoved || homepageAppearance.heroActions !== 2) {
         throw new Error(`Homepage visibility rules are incorrect: ${JSON.stringify(homepageAppearance)}`)
       }
       await page.screenshot({ path: '/tmp/homepage-redesign-desktop.png', fullPage: true })
@@ -69,10 +73,43 @@ try {
         })
         if (layout.content > layout.viewport + 1) {
           await page.screenshot({ path: `/tmp/homepage-overflow-${width}.png`, fullPage: true })
-          console.log(`Homepage overflow diagnostics at ${width}px:`, JSON.stringify(layout))
-          throw new Error(`Homepage overflows at ${width}px: ${JSON.stringify(layout)}`)
+          const rootWidths = await page.evaluate(() => ['html','body','#root','.mw-home-redesign','.mw-home-header','.mw-home-main','.mw-home-footer'].map(selector => {
+            const element = document.querySelector(selector)
+            if (!element) return { selector, missing: true }
+            const rect = element.getBoundingClientRect()
+            return { selector, left: Math.round(rect.left), right: Math.round(rect.right), width: Math.round(rect.width), scrollWidth: element.scrollWidth, clientWidth: element.clientWidth, overflowX: getComputedStyle(element).overflowX }
+          }))
+          throw new Error(`Homepage responsive check failed at ${width}px: ${JSON.stringify({ ...layout, rootWidths })}`)
         }
         if (layout.bodyFontSize < 16) throw new Error(`Homepage body text is below 16px at ${width}px.`)
+        if (width === 360 || width === 768) {
+          const menuButton = page.locator('.mw-mobile-menu')
+          if (await menuButton.isVisible()) {
+            await menuButton.click()
+            const nav = page.locator('#mw-primary-nav')
+            await nav.waitFor({ state: 'visible' })
+            const navBounds = await nav.evaluate((element) => {
+              const rect = element.getBoundingClientRect()
+              return { left: Math.round(rect.left), right: Math.round(rect.right), width: Math.round(rect.width), scrollWidth: element.scrollWidth, clientWidth: element.clientWidth }
+            })
+            if (navBounds.left < -1 || navBounds.right > width + 1 || navBounds.scrollWidth > navBounds.clientWidth + 1) {
+              throw new Error(`Responsive navigation exceeds the viewport at ${width}px: ${JSON.stringify(navBounds)}`)
+            }
+            await menuButton.click()
+            if (await nav.isVisible()) throw new Error(`Responsive navigation did not close at ${width}px.`)
+          }
+        }
+        if (width === 360) {
+          const images = await page.locator('.mw-home-hero-photo img, .mw-home-gallery-card img').evaluateAll((nodes) => nodes.map((image) => ({ src: image.getAttribute('src'), complete: image.complete, naturalWidth: image.naturalWidth })))
+          const missingImages = images.filter((image) => !image.complete || image.naturalWidth === 0)
+          if (missingImages.length) throw new Error(`Homepage photo assets failed to load: ${JSON.stringify(missingImages)}`)
+          const videoSource = await page.locator('.mw-home-gallery-video source').getAttribute('src')
+          const videoStatus = await page.evaluate(async (src) => {
+            const response = await fetch(src, { method: 'HEAD', cache: 'no-store' })
+            return response.status
+          }, videoSource)
+          if (videoStatus !== 200) throw new Error(`Homepage sample video returned HTTP ${videoStatus}.`)
+        }
         if (width === 360) await page.screenshot({ path: '/tmp/homepage-redesign-mobile.png', fullPage: true })
         if (width === 768) await page.screenshot({ path: '/tmp/homepage-redesign-tablet.png', fullPage: true })
       }
@@ -114,7 +151,7 @@ try {
       }
       console.log(`Latest print CSS not deployed yet (${attempt}/24; isolated: ${markers.isolated || 'missing'}, readable: ${markers.readable || 'missing'}, compact: ${JSON.stringify(compactPrint)})`)
     } catch (error) {
-      if (error?.message?.includes('Homepage overflows at')) throw error
+      if (error?.message?.includes('Homepage responsive check failed')) throw error
       console.log(`Waiting for the live pricing page and print styles (${attempt}/24): ${error?.message || error}`)
     }
     await new Promise(resolve => setTimeout(resolve, 10000))

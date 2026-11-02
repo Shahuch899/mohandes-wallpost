@@ -7,6 +7,7 @@
 }
 
 .mw-public-site {
+  overflow-x: clip;
   --mw-home-text: #202a33;
   --mw-home-muted: #687783;
   --mw-home-line: #e7ebef;
@@ -541,3 +542,56 @@
 
 /* Full-bleed alternating section backgrounds must not widen the document on mobile. */
 .mw-home-redesign {overflow-x:clip}
+
+
+/* Real workshop and project photography */
+.mw-home-hero-photo {
+  position:relative;min-width:0;min-height:330px;margin:0;overflow:hidden;
+  border:1px solid #d6e0e8;border-radius:22px;background:#172b3d;
+  box-shadow:0 15px 38px rgba(23,43,61,.1);
+}
+.mw-home-hero-photo img {display:block;width:100%;height:380px;max-height:46vh;min-height:330px;object-fit:cover;object-position:center 42%}
+.mw-home-hero-photo figcaption {
+  position:absolute;inset:auto 0 0;display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:16px 19px;color:#fff;background:linear-gradient(0deg,rgba(15,30,42,.9),rgba(15,30,42,.05));
+  font-size:15px;font-weight:800
+}
+.mw-home-hero-photo figcaption small {color:#fff;font-size:13px}
+.mw-home-gallery {padding-top:44px}
+.mw-home-gallery-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.mw-home-gallery-card {
+  min-width:0;margin:0;overflow:hidden;border:1px solid #dce4eb;border-radius:15px;
+  background:#fff;box-shadow:0 7px 20px rgba(23,43,61,.055)
+}
+.mw-home-gallery-card img,.mw-home-gallery-card video {
+  display:block;width:100%;height:230px;object-fit:cover;background:#e9edf0
+}
+.mw-home-gallery-card figcaption {display:grid;gap:3px;padding:14px 16px}
+.mw-home-gallery-card figcaption strong {color:#1b3043;font-size:16px}
+.mw-home-gallery-card figcaption span {color:#526578;font-size:14px}
+.mw-home-gallery-video video {object-fit:contain;background:#172b3d}
+.mw-home-gallery-note {margin:18px auto 0;text-align:center;color:#526578;font-size:14px}
+.mw-home-footer-enamad {height:auto;min-height:90px;gap:5px}
+.mw-home-footer-enamad strong {font-size:13px;color:#fff}
+.mw-home-footer-enamad span {font-size:11px;line-height:1.7;color:#d0dbe3}
+.mw-home-footer-contact p {flex-wrap:wrap}
+.mw-home-footer-contact p span,.mw-home-footer-contact p a {min-width:0;overflow-wrap:anywhere}
+.mw-home-footer-contact p a {color:#fff;text-decoration:underline;text-underline-offset:3px;direction:ltr}
+.mw-home-redesign {width:100%;max-width:100%;min-width:0;overflow-x:clip}
+.mw-home-header,.mw-home-main,.mw-home-footer,.mw-home-footer-main,
+.mw-home-service-grid,.mw-home-steps,.mw-home-gallery-grid {min-width:0;max-width:100%}
+.mw-home-footer-main>div {min-width:0;overflow-wrap:anywhere}
+@media(max-width:767px) {
+  .mw-home-hero-photo,.mw-home-hero-photo img {min-height:230px;height:245px}
+  .mw-home-hero-photo figcaption {align-items:flex-start;flex-direction:column;gap:2px;padding:12px 14px}
+  .mw-home-gallery-grid {grid-template-columns:1fr;gap:13px}
+  .mw-home-gallery-card img,.mw-home-gallery-card video {height:235px}
+  .mw-home-gallery {padding-top:34px}
+}
+@media(min-width:768px) and (max-width:1050px) {
+  .mw-home-gallery-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+/* Clip full-bleed decorative backgrounds at the viewport boundary on all page roots. */
+html:has(.mw-home-redesign),body:has(.mw-home-redesign),#root:has(.mw-home-redesign) {
+  width:100%;max-width:100%;overflow-x:clip!important
+}
