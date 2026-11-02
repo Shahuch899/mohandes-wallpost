@@ -132,11 +132,11 @@ try {
   const pdfText = pdf.toString('latin1')
   const pageCount = (pdfText.match(/\/Type\s*\/Page\b/g) || []).length
   await writeFile('/tmp/customer-invoice-page-count.txt', `products=${productCount}\nrows=${invoiceRows}\npages=${pageCount}\n`)
-  if (pageCount < 1 || pageCount > 2) {
-    throw new Error(`Invoice with ${productCount} products printed to ${pageCount} pages; expected one or two A4 pages.`)
+  if (pageCount !== 1) {
+    throw new Error(`Invoice with ${productCount} products printed to ${pageCount} pages; expected exactly one A4 page.`)
   }
 
-  console.log(`PASS: ${productCount} products, ${invoiceRows} invoice rows, ${pageCount} A4 page(s) (${pdf.length} bytes).`)
+  console.log(`PASS: ${productCount} products, ${invoiceRows} invoice rows, exactly one A4 page (${pdf.length} bytes).`)
 
   await page.emulateMedia({ media: 'screen' })
   await page.getByRole('button', { name: /بازگشت به داشبورد/ }).click()
