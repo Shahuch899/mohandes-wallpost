@@ -44,7 +44,7 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
               <button type="button" onClick={() => goTo('قیمت روز محصولات')}>قیمت روز محصولات</button>
               <button type="button" onClick={() => goTo('قوانین و ضوابط وال‌پست')}>قوانین و ضوابط وال‌پست</button>
               <button type="button" onClick={() => goTo('محاسبه توسط مهندس')}>درخواست بررسی توسط مهندس</button>
-              <button type="button" onClick={() => goTo('تحلیل هوشمند نقشه')}>تحلیل هوشمند نقشه</button>
+              <button type="button" onClick={() => userEmail ? goTo('تحلیل هوشمند نقشه') : onAccount()}>تحلیل هوشمند نقشه</button>
               <button type="button" onClick={onAccount}>پروژه‌ها و حساب کاربری</button>
             </div>
           </details>
