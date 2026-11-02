@@ -122,24 +122,10 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
             </div>
             <div className="mw-home-hero-note"><span aria-hidden="true">✓</span> شروع محاسبهٔ سریع بدون نیاز به ثبت‌نام</div>
           </div>
-          <div className="mw-home-hero-visual" role="img" aria-label="طرح شماتیک وادار وال‌پست و اتصالات آن">
-            <span className="mw-visual-label">جزئیات شماتیک وال‌پست</span>
-            <svg viewBox="0 0 520 360" aria-hidden="true">
-              <defs><pattern id="mw-wall-grid" width="28" height="28" patternUnits="userSpaceOnUse"><path d="M28 0H0V28" fill="none" stroke="#c9d5df" strokeWidth="1" /></pattern><linearGradient id="mw-steel" x1="0" x2="1"><stop stopColor="#60788d"/><stop offset="1" stopColor="#243b50"/></linearGradient></defs>
-              <rect x="28" y="24" width="464" height="312" rx="18" fill="url(#mw-wall-grid)" opacity=".7"/>
-              <path d="M100 292V74h30v218M390 292V74h30v218" fill="none" stroke="#a7b5c0" strokeWidth="16" strokeLinecap="square"/>
-              <path d="M116 278V82h18v196" fill="none" stroke="url(#mw-steel)" strokeWidth="8"/>
-              <path d="M404 278V82h18v196" fill="none" stroke="url(#mw-steel)" strokeWidth="8"/>
-              <path d="M134 118H404M134 236H404" stroke="#d0b13c" strokeWidth="8" strokeLinecap="round"/>
-              <path d="M134 118l28 18-28 18M404 118l-28 18 28 18M134 236l28 18-28 18M404 236l-28 18 28 18" fill="none" stroke="#7e6a25" strokeWidth="5" strokeLinejoin="round"/>
-              <path d="M260 72V292" stroke="#263e52" strokeWidth="13"/>
-              <path d="M250 86h20v192h-20z" fill="none" stroke="#d9e2e9" strokeWidth="3"/>
-              <g fill="#fff" stroke="#263e52" strokeWidth="3"><circle cx="260" cy="105" r="5"/><circle cx="260" cy="145" r="5"/><circle cx="260" cy="185" r="5"/><circle cx="260" cy="225" r="5"/><circle cx="260" cy="265" r="5"/></g>
-              <path d="M72 312H448" stroke="#8a9ba9" strokeWidth="2" strokeDasharray="5 7"/>
-              <g fill="#263e52" fontSize="13" fontWeight="700"><text x="260" y="48" textAnchor="middle">وادار میانی H</text><text x="116" y="326" textAnchor="middle">اتصال انتهایی</text><text x="404" y="326" textAnchor="middle">اتصال انتهایی</text></g>
-            </svg>
-            <span className="mw-visual-caption">نمای مفهومی؛ جزئیات نهایی بر اساس نقشه و ضوابط پروژه تعیین می‌شود.</span>
-          </div>
+          <figure className="mw-home-hero-photo">
+            <img src="/images/workshop-assembly.webp" alt="قطعات و اتصالات وال‌پست در کارگاه ساخت" fetchPriority="high" />
+            <figcaption><span>ساخت و آماده‌سازی قطعات وال‌پست</span><small>تصویر واقعی کارگاه</small></figcaption>
+          </figure>
         </section>
 
         <section className="mw-home-section mw-home-services" aria-labelledby="mw-services-title">
@@ -181,9 +167,54 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
           </ol>
         </section>
 
-        <section className="mw-home-section mw-home-proof" hidden aria-hidden="true">
-          <div className="mw-home-section-heading"><span>تجربهٔ مشتریان</span><h2>نمونه پروژه‌ها و دیدگاه مشتریان</h2></div>
-          <div className="mw-home-proof-grid"><article><h3>نمونه پروژه</h3><p>پس از دریافت اطلاعات واقعی پروژه نمایش داده می‌شود.</p></article><article><h3>نظر مشتری</h3><p>پس از دریافت نظر و اجازهٔ انتشار نمایش داده می‌شود.</p></article></div>
+        <section className="mw-home-section mw-home-gallery" aria-labelledby="mw-gallery-title">
+          <div className="mw-home-section-heading">
+            <span>گالری تصاویر ارسالی</span>
+            <h2 id="mw-gallery-title">نمونه کارها، قطعات و جزئیات اجرایی</h2>
+            <p>تصاویر واقعی کارگاه، قطعات و نمونه سازه؛ این مجموعه در حال تکمیل است.</p>
+          </div>
+          <div className="mw-home-gallery-grid">
+            <figure className="mw-home-gallery-card">
+              <img src="/images/sample-building.webp" alt="نمای یک سازه فلزی چندطبقه در مرحله اجرا" loading="lazy" />
+              <figcaption><strong>نمونه سازه</strong><span>نمای کلی سازه فلزی</span></figcaption>
+            </figure>
+            <figure className="mw-home-gallery-card">
+              <img src="/images/wallpost-stock.webp" alt="مقاطع فولادی وال‌پست آماده در کارگاه" loading="lazy" />
+              <figcaption><strong>مقاطع آماده</strong><span>قطعات فولادی تولیدشده</span></figcaption>
+            </figure>
+            <figure className="mw-home-gallery-card">
+              <img src="/images/wallpost-sections.webp" alt="مقاطع و پروفیل‌های فولادی وال‌پست" loading="lazy" />
+              <figcaption><strong>پروفیل‌ها و مقاطع</strong><span>نمای نزدیک از مقاطع فولادی</span></figcaption>
+            </figure>
+            <figure className="mw-home-gallery-card">
+              <img src="/images/wallpost-fittings.webp" alt="تصویر قطعات اتصال و ورق‌های پانچ‌شده وال‌پست" loading="lazy" />
+              <figcaption><strong>قطعات اتصال</strong><span>نمونه شماتیک اتصالات</span></figcaption>
+            </figure>
+            <figure className="mw-home-gallery-card">
+              <img src="/images/workshop-frame.webp" alt="ساخت قطعه فولادی بزرگ در کارگاه" loading="lazy" />
+              <figcaption><strong>ساخت در کارگاه</strong><span>آماده‌سازی قطعات فلزی</span></figcaption>
+            </figure>
+            <figure className="mw-home-gallery-card">
+              <img src="/images/profile-measurement.webp" alt="اندازه‌گیری مقطع فولادی با متر" loading="lazy" />
+              <figcaption><strong>کنترل ابعاد</strong><span>اندازه‌گیری مقطع فولادی</span></figcaption>
+            </figure>
+            <figure className="mw-home-gallery-card">
+              <img src="/images/connection-measurement.webp" alt="اندازه‌گیری جزئیات اتصال فولادی" loading="lazy" />
+              <figcaption><strong>جزئیات اتصال</strong><span>کنترل ابعاد ورق و اتصال</span></figcaption>
+            </figure>
+            <figure className="mw-home-gallery-card">
+              <img src="/images/workshop-assembly.webp" alt="مونتاژ قطعات وال‌پست در فضای کارگاه" loading="lazy" />
+              <figcaption><strong>مونتاژ قطعات</strong><span>نمایی از کارگاه ساخت</span></figcaption>
+            </figure>
+            <figure className="mw-home-gallery-card mw-home-gallery-video">
+              <video controls playsInline preload="metadata" poster="/images/workshop-assembly.webp" aria-label="ویدئوی نمونه نصب اتصالات وال‌پست">
+                <source src="/media/wallpost-installation.mp4" type="video/mp4" />
+                مرورگر شما از پخش ویدئو پشتیبانی نمی‌کند.
+              </video>
+              <figcaption><strong>ویدئوی جزئیات اجرا</strong><span>ویدئوی ارسالی از محل اجرا</span></figcaption>
+            </figure>
+          </div>
+          <p className="mw-home-gallery-note">این تصاویر برای نمایش نمونه در صفحهٔ اصلی درج شده‌اند؛ مشخصات و شرح هر پروژه در صورت نیاز تکمیل می‌شود.</p>
         </section>
 
         <section className="mw-home-section mw-home-faq" aria-labelledby="mw-faq-title">
@@ -194,10 +225,16 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
 
       <footer className="mw-home-footer" id="mw-contact">
         <div className="mw-home-footer-main">
-          <div className="mw-home-footer-about"><h3>درباره ما</h3><a className="mw-brand" href="#mw-main"><span className="mw-brand-mark" aria-hidden="true">و</span><span className="mw-brand-name"><strong>مهندس وال‌پست</strong><small>فروش و اجرای تخصصی وال‌پست</small></span></a><p>سامانه‌ای برای محاسبه، برآورد، دسترسی به قیمت محصولات و راهنمایی مهندسی وال‌پست.</p><div className="mw-home-footer-enamad" aria-label="محل درج نماد اعتماد الکترونیکی">محل درج نماد اعتماد الکترونیکی</div></div>
+          <div className="mw-home-footer-about"><h3>درباره ما</h3><a className="mw-brand" href="#mw-main"><span className="mw-brand-mark" aria-hidden="true">و</span><span className="mw-brand-name"><strong>مهندس وال‌پست</strong><small>فروش و اجرای تخصصی وال‌پست</small></span></a><p>سامانه‌ای برای محاسبه، برآورد، دسترسی به قیمت محصولات و راهنمایی مهندسی وال‌پست.</p><div className="mw-home-footer-enamad" aria-label="جایگاه اطلاع‌رسانی نماد اعتماد الکترونیکی؛ نماد رسمی هنوز دریافت نشده است">
+              <strong>نماد اعتماد الکترونیکی</strong><span>در حال دریافت؛ نشان رسمی پس از اخذ درج می‌شود.</span>
+            </div></div>
           <div><h3>دسترسی سریع</h3><button onClick={() => goTo('محاسبات وال‌پست')}>محاسبهٔ وال‌پست</button><button onClick={() => goTo('دستیار هوشمند مهندسی')}>دستیار هوشمند</button><button onClick={openAnalysis}>تحلیل نقشه</button><button onClick={() => goTo('قیمت روز محصولات')}>قیمت روز محصولات</button><button onClick={onAccount}>پروژه‌ها و حساب کاربری</button></div>
           <div><h3>خدمات و راهنما</h3><button onClick={() => goTo('محاسبه توسط مهندس')}>درخواست بررسی مهندس</button><button onClick={() => goTo('قوانین و ضوابط وال‌پست')}>قوانین و ضوابط</button><a href="/terms.html">شرایط استفاده</a><a href="/privacy.html">حریم خصوصی</a></div>
-          <div className="mw-home-footer-contact"><h3>تماس با ما</h3><p><LineIcon name="phone" /> تلفن: <span>— جای درج شماره تماس —</span></p><p><LineIcon name="location" /> نشانی دفتر: <span>— جای درج نشانی —</span></p><p><LineIcon name="location" /> نشانی کارگاه: <span>— جای درج نشانی —</span></p></div>
+          <div className="mw-home-footer-contact"><h3>تماس با ما</h3>
+            <p><LineIcon name="phone" /> تلفن: <a href="tel:+989149458870" dir="ltr">۰۹۱۴۹۴۵۸۸۷۰</a></p>
+            <p><LineIcon name="location" /> دفتر: <span>پیرانشهر، خیابان قدس، ساختمان ریزیدنس</span></p>
+            <p><LineIcon name="location" /> کارگاه: <span>نقده، جادهٔ پیرانشهر به نقده، بالاتر از پمپ‌بنزین پاشایی</span></p>
+          </div>
         </div>
         <div className="mw-home-footer-bottom"><span>© مهندس وال‌پست</span><span>کلیهٔ حقوق محفوظ است.</span><a href="/privacy.html">حریم خصوصی</a><a href="/terms.html">شرایط استفاده</a></div>
       </footer>
