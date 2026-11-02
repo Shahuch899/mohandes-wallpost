@@ -391,7 +391,7 @@
 .mw-home-redesign .mw-home-services:before,.mw-home-redesign .mw-home-prices:before,
 .mw-home-redesign .mw-home-assistant:before,.mw-home-redesign .mw-home-process:before,
 .mw-home-redesign .mw-home-faq:before {
- content:"";position:absolute;inset:0 -100vw;z-index:-1;background:#fff
+ content:"";position:absolute;inset:0;z-index:-1;background:#fff
 }
 .mw-home-section-heading {text-align:center;margin:0 auto 30px}
 .mw-home-section-heading>span,.mw-home-assistant-copy>span {color:#806100;font-size:14px;font-weight:850}
