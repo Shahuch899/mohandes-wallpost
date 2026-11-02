@@ -60,12 +60,23 @@ try {
         readable: getComputedStyle(document.querySelector('.customer-print-document'))
           .getPropertyValue('--customer-invoice-print-readable').trim(),
       }))
+      const compactPrint = await page.locator('.customer-print-table').evaluate((element) => ({
+        marker: getComputedStyle(element).getPropertyValue('--customer-invoice-one-page').trim(),
+        fontSize: Number.parseFloat(getComputedStyle(element).fontSize),
+        cellPadding: Number.parseFloat(getComputedStyle(element.querySelector('td')).paddingTop),
+      }))
       await page.emulateMedia({ media: 'screen' })
-      if (markers.isolated === 'ready' && markers.readable === 'ready') {
+      if (
+        markers.isolated === 'ready' &&
+        markers.readable === 'ready' &&
+        compactPrint.marker === 'ready' &&
+        compactPrint.fontSize <= 9.2 &&
+        compactPrint.cellPadding <= 1.1
+      ) {
         ready = true
         break
       }
-      console.log(`Latest print CSS not deployed yet (${attempt}/24; isolated: ${markers.isolated || 'missing'}, readable: ${markers.readable || 'missing'})`)
+      console.log(`Latest print CSS not deployed yet (${attempt}/24; isolated: ${markers.isolated || 'missing'}, readable: ${markers.readable || 'missing'}, compact: ${JSON.stringify(compactPrint)})`)
     } catch (error) {
       console.log(`Waiting for the live pricing page and print styles (${attempt}/24): ${error?.message || error}`)
     }
