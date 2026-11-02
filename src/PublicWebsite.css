@@ -521,3 +521,14 @@
 @media(prefers-reduced-motion:reduce) {
  .mw-home-redesign *, .mw-home-redesign *:before, .mw-home-redesign *:after {scroll-behavior:auto !important;transition-duration:.01ms !important;animation-duration:.01ms !important}
 }
+
+@media (min-width:768px) and (max-width:900px) {
+ .mw-home-header {padding:0 18px}
+ .mw-mobile-menu {display:grid;place-items:center;width:42px;height:42px;border:1px solid #d4dee6;border-radius:10px;background:#fff;color:#243d52}
+ .mw-home-nav {display:none;position:absolute;top:calc(100% + 1px);right:0;left:0;padding:12px 22px 18px;background:#fff;border-bottom:1px solid #dce4eb;box-shadow:0 12px 18px rgba(23,43,61,.1);grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 16px}
+ .mw-home-nav.is-open {display:grid}
+ .mw-home-nav button {text-align:right;padding:12px 8px;border-bottom:1px solid #edf1f4}
+ .mw-home-service-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .mw-home-footer-main {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .mw-home-hero {gap:24px}
+}
