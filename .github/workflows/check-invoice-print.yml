@@ -51,4 +51,5 @@ jobs:
             /tmp/homepage-white-desktop.png
             /tmp/homepage-white-mobile.png
             /tmp/internal-workspace-white.png
+            /tmp/assistant-white-workspace.png
           if-no-files-found: warn
