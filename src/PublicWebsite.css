@@ -538,3 +538,6 @@
 
 /* Contrast correction for the footer copyright line (WCAG AA) */
 .mw-home-footer-bottom span:first-child {color:#d0dbe3 !important}
+
+/* Full-bleed alternating section backgrounds must not widen the document on mobile. */
+.mw-home-redesign {overflow-x:clip}
