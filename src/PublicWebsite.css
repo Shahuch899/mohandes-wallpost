@@ -7,6 +7,7 @@
 }
 
 .mw-public-site {
+  overflow-x: clip;
   --mw-home-text: #202a33;
   --mw-home-muted: #687783;
   --mw-home-line: #e7ebef;
