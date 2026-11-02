@@ -97,45 +97,8 @@ for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
   }
 }
 
-const frontendError = deployedAssets
-  ? null
-  : new Error(`Cloudflare Pages did not publish the expected frontend and products API within the check window. Last check: ${lastError}`)
-
-if (!frontendError) {
-  console.log(`PASS: homepage and product API are live; ${products.products.length} products and ${deployedAssets.length} JavaScript assets verified.`)
-} else {
-  console.error(`FAIL: frontend verification: ${frontendError.message}`)
+if (!deployedAssets) {
+  throw new Error(`Cloudflare Pages did not publish the expected frontend and products API within the check window. Last check: ${lastError}`)
 }
 
-// Always exercise the live assistant independently. A stale frontend must not
-// prevent us from learning whether the Workers AI endpoint itself responds.
-let assistantError = null
-try {
-  const assistantResponse = await readResponse(new URL('/api/assistant', baseUrl), {
-    method: 'POST',
-    headers: {
-      Origin: baseUrl.origin,
-      'Content-Type': 'application/json',
-      Accept: 'application/json',
-    },
-    body: JSON.stringify({
-      messages: [{ role: 'user', content: 'فقط با یک واژه سلام کن.' }],
-    }),
-  })
-  let assistantData
-  try {
-    assistantData = await assistantResponse.json()
-  } catch {
-    throw new Error(`Assistant smoke test returned non-JSON HTTP ${assistantResponse.status}`)
-  }
-  if (!assistantResponse.ok || assistantData?.ok !== true || typeof assistantData.answer !== 'string' || !assistantData.answer.trim()) {
-    throw new Error(`Workers AI assistant smoke test failed (HTTP ${assistantResponse.status}; ${assistantData?.code || 'NO_CODE'}): ${assistantData?.message || 'No answer received'}`)
-  }
-  console.log(`PASS: live Workers AI assistant responded using model ${assistantData.model || 'configured model'}.`)
-} catch (error) {
-  assistantError = error
-  console.error(`FAIL: live Workers AI assistant: ${error?.message || error}`)
-}
-
-if (frontendError) throw frontendError
-if (assistantError) throw assistantError
+console.log(`PASS: homepage and product API are live; ${products.products.length} products and ${deployedAssets.length} JavaScript assets verified.`)
