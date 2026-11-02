@@ -1723,6 +1723,10 @@ async function openSavedFile(file) {
           </>
         )}
 
+        <button type="button" className="mw-floating-assistant mw-app-floating-assistant" onClick={() => navigateTo('دستیار هوشمند مهندسی')} aria-label="بازکردن دستیار هوشمند">
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20 11.5a7.5 7.5 0 0 1-8 7.5 8.5 8.5 0 0 1-3.5-.8L4 20l1.4-3.6A7.1 7.1 0 0 1 4 11.5 7.5 7.5 0 0 1 12 4a7.5 7.5 0 0 1 8 7.5Z"/><path d="M8 11h8M8 14h5"/></svg>
+          <span>دستیار مهندسی</span>
+        </button>
         <footer>
           <span>مهندس وال‌پست</span>
           <span>ابزار مهندسی برای طراحی دقیق‌تر ساختمان</span>

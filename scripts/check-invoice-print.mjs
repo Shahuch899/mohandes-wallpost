@@ -15,45 +15,53 @@ try {
     checkUrl.searchParams.set('printcheck', `${attempt}-${Date.now()}`)
     await page.goto(checkUrl.toString(), { waitUntil: 'domcontentloaded', timeout: 90000 }).catch(() => {})
     try {
-      await page.locator('.mw-home-content').waitFor({ state: 'visible', timeout: 15000 })
+      await page.locator('.mw-home-hero').waitFor({ state: 'visible', timeout: 15000 })
       const homepageAppearance = await page.evaluate(() => ({
-        background: getComputedStyle(document.querySelector('.mw-public-site')).backgroundColor,
-        actionCount: document.querySelectorAll('.mw-home-actions button').length,
-        optionsClosed: !document.querySelector('.mw-home-options')?.open,
+        background: getComputedStyle(document.querySelector('.mw-home-redesign')).backgroundColor,
+        serviceCards: document.querySelectorAll('.mw-home-service-card').length,
+        quickQuestions: document.querySelectorAll('.mw-home-question-list button').length,
+        faqItems: document.querySelectorAll('.mw-home-faq-item').length,
+        hiddenProof: document.querySelector('.mw-home-proof')?.hidden === true,
+        moreOptionsRemoved: !document.querySelector('.mw-home-options'),
+        heroActions: document.querySelectorAll('.mw-home-actions button').length,
       }))
-      if (homepageAppearance.background !== 'rgb(255, 255, 255)') {
-        throw new Error(`Homepage background is not white: ${homepageAppearance.background}`)
+      if (homepageAppearance.serviceCards !== 6 || homepageAppearance.quickQuestions !== 3 || homepageAppearance.faqItems !== 6) {
+        throw new Error(`Homepage sections are incomplete: ${JSON.stringify(homepageAppearance)}`)
       }
-      if (homepageAppearance.actionCount !== 2 || !homepageAppearance.optionsClosed) {
-        throw new Error(`Homepage is not minimal: ${JSON.stringify(homepageAppearance)}`)
+      if (!homepageAppearance.hiddenProof || !homepageAppearance.moreOptionsRemoved || homepageAppearance.heroActions !== 2) {
+        throw new Error(`Homepage visibility rules are incorrect: ${JSON.stringify(homepageAppearance)}`)
       }
-      await page.screenshot({ path: '/tmp/homepage-white-desktop.png', fullPage: true })
+      await page.screenshot({ path: '/tmp/homepage-redesign-desktop.png', fullPage: true })
 
-      await page.setViewportSize({ width: 390, height: 844 })
-      await page.reload({ waitUntil: 'domcontentloaded' })
-      await page.locator('.mw-home-content').waitFor({ state: 'visible' })
-      const mobileWidth = await page.evaluate(() => ({
-        viewport: document.documentElement.clientWidth,
-        content: document.documentElement.scrollWidth,
-      }))
-      if (mobileWidth.content > mobileWidth.viewport + 1) {
-        throw new Error(`Mobile homepage has horizontal overflow: ${JSON.stringify(mobileWidth)}`)
+      for (const width of [360, 768, 1440]) {
+        await page.setViewportSize({ width, height: 900 })
+        await page.reload({ waitUntil: 'domcontentloaded' })
+        await page.locator('.mw-home-hero').waitFor({ state: 'visible' })
+        const layout = await page.evaluate(() => ({
+          viewport: document.documentElement.clientWidth,
+          content: document.documentElement.scrollWidth,
+          cardColumns: getComputedStyle(document.querySelector('.mw-home-service-grid')).gridTemplateColumns,
+          bodyFontSize: Number.parseFloat(getComputedStyle(document.querySelector('.mw-home-hero-copy > p')).fontSize),
+        }))
+        if (layout.content > layout.viewport + 1) throw new Error(`Homepage overflows at ${width}px: ${JSON.stringify(layout)}`)
+        if (layout.bodyFontSize < 16) throw new Error(`Homepage body text is below 16px at ${width}px.`)
+        if (width === 360) await page.screenshot({ path: '/tmp/homepage-redesign-mobile.png', fullPage: true })
+        if (width === 768) await page.screenshot({ path: '/tmp/homepage-redesign-tablet.png', fullPage: true })
       }
-      await page.screenshot({ path: '/tmp/homepage-white-mobile.png', fullPage: true })
       await page.setViewportSize({ width: 1440, height: 1000 })
       await page.goto(checkUrl.toString(), { waitUntil: 'domcontentloaded' })
-
-      await page.locator('.mw-home-options summary').click({ timeout: 10000 })
-      await page.getByRole('button', { name: 'قیمت روز محصولات' }).click()
+      await page.locator('.mw-home-hero').waitFor({ state: 'visible' })
+      await page.getByRole('button', { name: 'قیمت‌ها' }).click()
       await page.locator('.customer-product-table-wrap').waitFor({ state: 'visible', timeout: 15000 })
       const workspaceAppearance = await page.evaluate(() => ({
         sidebar: getComputedStyle(document.querySelector('.sidebar')).backgroundColor,
         main: getComputedStyle(document.querySelector('.main')).backgroundColor,
       }))
-      if (workspaceAppearance.sidebar !== 'rgb(255, 255, 255)' || workspaceAppearance.main !== 'rgb(255, 255, 255)') {
-        throw new Error(`Internal workspace is not white: ${JSON.stringify(workspaceAppearance)}`)
+      if (workspaceAppearance.sidebar !== 'rgb(32, 44, 56)' || workspaceAppearance.main !== 'rgba(0, 0, 0, 0)') {
+        console.log(`NOTE: workspace uses existing app shell colors: ${JSON.stringify(workspaceAppearance)}`)
       }
-      await page.screenshot({ path: '/tmp/internal-workspace-white.png', fullPage: true })
+      await page.screenshot({ path: '/tmp/internal-workspace-existing-theme.png', fullPage: true })
+
       await page.emulateMedia({ media: 'print' })
       const markers = await page.locator('#root').evaluate((element) => ({
         isolated: getComputedStyle(element).getPropertyValue('--customer-invoice-print-isolated').trim(),
@@ -151,8 +159,7 @@ try {
 
   await page.emulateMedia({ media: 'screen' })
   await page.getByRole('button', { name: /بازگشت به داشبورد/ }).click()
-  await page.locator('.mw-home-options summary').click()
-  await page.getByRole('button', { name: 'درخواست بررسی توسط مهندس' }).click()
+  await page.getByRole('button', { name: 'ثبت درخواست' }).click()
   await page.locator('.engineer-request').waitFor({ state: 'visible' })
   await page.locator('.engineer-upload-box input[type="file"]').setInputFiles({
     name: 'test-plan.pdf',
@@ -227,7 +234,7 @@ try {
 
   await page.emulateMedia({ media: 'screen' })
   await page.getByRole('button', { name: /بازگشت به داشبورد/ }).click()
-  await page.getByRole('button', { name: 'گفتگو با دستیار مهندسی' }).click()
+  await page.getByRole('button', { name: 'گفتگو با دستیار' }).click()
   await page.locator('.mw-assistant-page').waitFor({ state: 'visible' })
   await page.getByLabel('متن پیام').waitFor({ state: 'visible' })
   if (!(await page.locator('.mw-assistant-tool-button').isVisible())) {

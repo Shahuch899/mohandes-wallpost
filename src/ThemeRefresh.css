@@ -827,3 +827,8 @@ body,
     background: #ffffff !important;
   }
 }
+
+
+/* Persistent assistant shortcut inside existing work panels */
+.mw-app-floating-assistant {position:fixed !important;z-index:60 !important;left:22px !important;bottom:22px !important}
+@media(max-width:650px){.mw-app-floating-assistant{left:12px !important;bottom:12px !important}}

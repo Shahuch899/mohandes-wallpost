@@ -1,0 +1,50 @@
+name: Lighthouse mobile quality gate
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'src/PublicWebsite.jsx'
+      - 'src/PublicWebsite.css'
+      - 'src/ThemeRefresh.css'
+      - 'src/App.jsx'
+      - 'index.html'
+      - 'scripts/check-lighthouse.mjs'
+      - '.github/workflows/lighthouse.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lighthouse-mobile:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install project dependencies
+        run: npm ci
+      - name: Install Lighthouse and Chromium
+        run: |
+          npm install --no-save lighthouse playwright
+          npx playwright install --with-deps chromium
+      - name: Run Lighthouse mobile audit
+        env:
+          BASE_URL: https://mohandes-wallpost.pages.dev
+        run: |
+          CHROME_PATH="$(node -e "console.log(require('playwright').chromium.executablePath())")"
+          npx lighthouse "$BASE_URL" --chrome-path="$CHROME_PATH" --chrome-flags="--headless --no-sandbox" --form-factor=mobile --only-categories=performance,accessibility,seo --output=json --output-path=/tmp/lighthouse-mobile.json --quiet
+      - name: Enforce requested score thresholds
+        run: node scripts/check-lighthouse.mjs /tmp/lighthouse-mobile.json
+      - name: Upload Lighthouse report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse-mobile-report
+          path: /tmp/lighthouse-mobile.json
+          if-no-files-found: warn
