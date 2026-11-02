@@ -2862,54 +2862,54 @@ footer span:first-child {
 }
 
 
-/* Readability pass: use more of the A4 page while keeping all 19 catalogue items together. */
+/* Compact, legible single-page A4 invoice for the full 19-item catalogue. */
 @media print {
   .customer-print-document {
     --customer-invoice-print-readable: ready !important;
-    font-size: 8pt !important;
+    font-size: 7pt !important;
   }
   .customer-print-header {
-    gap: 10px !important;
-    margin-bottom: 7px !important;
-    padding-bottom: 7px !important;
+    gap: 6px !important;
+    margin-bottom: 4px !important;
+    padding-bottom: 4px !important;
   }
-  .customer-print-header strong { font-size: 13pt !important; }
-  .customer-print-header span { font-size: 8pt !important; }
-  .customer-print-title strong { font-size: 15pt !important; }
-  .customer-print-title span { font-size: 8pt !important; }
+  .customer-print-header strong { font-size: 11pt !important; }
+  .customer-print-header span { font-size: 7pt !important; }
+  .customer-print-title strong { font-size: 12pt !important; }
+  .customer-print-title span { font-size: 7pt !important; }
   .customer-print-meta {
-    gap: 4px 8px !important;
-    margin: 6px 0 8px !important;
-    padding: 7px 8px !important;
-    font-size: 7.5pt !important;
-    line-height: 1.65 !important;
+    gap: 2px 6px !important;
+    margin: 3px 0 4px !important;
+    padding: 4px 6px !important;
+    font-size: 6.5pt !important;
+    line-height: 1.35 !important;
   }
-  .customer-print-table { font-size: 8pt !important; }
-  .customer-print-table th { font-size: 7.5pt !important; }
+  .customer-print-table { font-size: 7pt !important; }
+  .customer-print-table th { font-size: 6.5pt !important; }
   .customer-print-table th,
   .customer-print-table td {
-    padding: 3px 4px !important;
-    line-height: 1.5 !important;
+    padding: 2px 3px !important;
+    line-height: 1.25 !important;
   }
   .customer-print-table td small {
-    font-size: 7pt !important;
-    line-height: 1.4 !important;
+    font-size: 6pt !important;
+    line-height: 1.2 !important;
   }
   .customer-print-grand-total {
-    margin: 8px 0 7px auto !important;
-    padding: 8px 10px !important;
-    font-size: 9.5pt !important;
-  }
-  .customer-print-grand-total strong { font-size: 10.5pt !important; }
-  .customer-print-signatures {
-    margin-top: 14px !important;
-    padding-top: 10px !important;
+    margin: 4px 0 3px auto !important;
+    padding: 5px 8px !important;
     font-size: 8pt !important;
   }
-  .customer-print-footer {
-    margin-top: 9px !important;
+  .customer-print-grand-total strong { font-size: 9pt !important; }
+  .customer-print-signatures {
+    margin-top: 7px !important;
     padding-top: 5px !important;
     font-size: 7pt !important;
+  }
+  .customer-print-footer {
+    margin-top: 5px !important;
+    padding-top: 3px !important;
+    font-size: 5.8pt !important;
   }
 }
 
