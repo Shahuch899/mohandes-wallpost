@@ -249,7 +249,7 @@ export async function onRequestPost({ request, env }) {
     }))
     analysis.wallSummary = analysis.wallSummary && typeof analysis.wallSummary === 'object' ? analysis.wallSummary : {}
     const wallSummary = analysis.wallSummary
-    const safeCount = (value) => Number.isFinite(Number(value)) && Number(value) >= 0 ? Math.min(10000, Math.round(Number(value))) : null
+    const safeCount = (value) => value !== null && value !== undefined && value !== '' && Number.isFinite(Number(value)) && Number(value) >= 0 ? Math.min(10000, Math.round(Number(value))) : null
     wallSummary.wallSegments = (Array.isArray(wallSummary.wallSegments) ? wallSummary.wallSegments : []).slice(0, 80).map((wall, index) => ({
       label: typeof wall?.label === 'string' ? wall.label.slice(0, 120) : `دیوار ${index + 1}`,
       lengthMeters: Number.isFinite(Number(wall?.lengthMeters)) && Number(wall.lengthMeters) > 0 ? Number(wall.lengthMeters) : null,
