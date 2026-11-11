@@ -42,7 +42,7 @@ const questions = [
 const faqs = [
   ['برای محاسبهٔ وال‌پست چه اطلاعاتی لازم است؟', 'ابعاد و طول دیوارها، ارتفاع طبقه، ضخامت دیوار و محل ستون‌ها یا بازشوها به برآورد دقیق‌تر کمک می‌کند. هرجا اطلاعات کافی نباشد، نتیجه باید توسط مهندس بررسی شود.'],
   ['آیا برای یک محاسبه باید ثبت‌نام کنم؟', 'خیر؛ برای استفاده از محاسبهٔ سریع می‌توانی بدون ساخت حساب شروع کنی. حساب کاربری برای نگهداری پروژه‌ها و استفادهٔ مکرر در نظر گرفته شده است.'],
-  ['آیا می‌توانم نقشهٔ PDF یا تصویر ارسال کنم؟', 'بله؛ در بخش مدیریت پروژه‌ها می‌توانی نقشه را بارگذاری کنی. دسترسی به پرونده‌ها و تحلیل نقشه از مسیرهای فعلی سایت انجام می‌شود.'],
+  ['آیا می‌توانم نقشهٔ PDF یا تصویر ارسال کنم؟', 'بله؛ در بخش مدیریت پروژه‌ها می‌توانی نقشه را بارگذاری کنی. برای تحلیل نقشه، از بخش تحلیل هوشمند یا درخواست بررسی مهندس استفاده کنید.'],
   ['قیمت محصولات هر چند وقت به‌روزرسانی می‌شود؟', 'تاریخ آخرین به‌روزرسانی کنار جدول قیمت نمایش داده می‌شود. قیمت‌ها بر اساس دادهٔ موجود سامانه‌اند و پیش از سفارش باید تأیید شوند.'],
   ['آیا نتیجهٔ دستیار هوش مصنوعی تأیید نهایی مهندسی است؟', 'خیر؛ پاسخ‌ها و تحلیل‌های هوش مصنوعی راهنمای اولیه‌اند و جایگزین کنترل نقشه، ضوابط و تأیید مهندس مسئول نیستند.'],
   ['چطور درخواست بررسی توسط مهندس ثبت کنم؟', 'از کارت «درخواست بررسی توسط مهندس» وارد بخش مربوط شو و اطلاعات و فایل‌های موردنیاز پروژه را ثبت کن.'],
@@ -71,9 +71,9 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
     return () => { active = false }
   }, [])
 
-  function goTo(target) {
+  function goTo(target, prompt = '') {
     setMenuOpen(false)
-    onNavigate(target)
+    onNavigate(target, prompt)
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
@@ -143,7 +143,7 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
         </section>
 
         <section id="mw-prices" className="mw-home-section mw-home-prices" aria-labelledby="mw-prices-title">
-          <div className="mw-home-section-heading mw-home-row-heading"><div><span>کاتالوگ فروش</span><h2 id="mw-prices-title">قیمت روز محصولات</h2><p>قیمت‌ها مستقیماً از همان سرویس قیمت محصولات سایت دریافت می‌شوند.</p></div><button type="button" className="mw-home-outline-link" onClick={() => goTo('قیمت روز محصولات')}>مشاهدهٔ همهٔ قیمت‌ها<LineIcon name="arrow" /></button></div>
+          <div className="mw-home-section-heading mw-home-row-heading"><div><span>کاتالوگ فروش</span><h2 id="mw-prices-title">قیمت روز محصولات</h2><p>قیمت‌های ثبت‌شدهٔ محصولات را مشاهده کنید؛ مبلغ نهایی پیش از سفارش تأیید می‌شود.</p></div><button type="button" className="mw-home-outline-link" onClick={() => goTo('قیمت روز محصولات')}>مشاهدهٔ همهٔ قیمت‌ها<LineIcon name="arrow" /></button></div>
           {priceState === 'loading' && <p className="mw-home-price-message" role="status">در حال دریافت قیمت‌های ثبت‌شده…</p>}
           {priceState === 'error' && <p className="mw-home-price-message" role="alert">دریافت قیمت‌ها در حال حاضر ممکن نیست؛ برای تلاش دوباره وارد صفحهٔ قیمت‌ها شو.</p>}
           {priceState === 'empty' && <p className="mw-home-price-message">فعلاً قیمت تأییدشده‌ای برای نمایش در صفحهٔ اول وجود ندارد.</p>}
@@ -155,7 +155,7 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
 
         <section className="mw-home-section mw-home-assistant" aria-labelledby="mw-assistant-title">
           <div className="mw-home-assistant-copy"><span>پاسخ‌گوی مهندسی</span><h2 id="mw-assistant-title">سؤالت را از دستیار هوشمند بپرس</h2><p>یکی از پرسش‌های زیر را انتخاب کن تا گفتگوی دستیار واقعی سایت باز شود.</p><button type="button" className="mw-home-primary" onClick={() => goTo('دستیار هوشمند مهندسی')}>ورود به گفتگوی دستیار</button></div>
-          <div className="mw-home-question-list">{questions.map((question) => <button type="button" key={question} onClick={() => goTo('دستیار هوشمند مهندسی')}><span>{question}</span><LineIcon name="arrow" /></button>)}</div>
+          <div className="mw-home-question-list">{questions.map((question) => <button type="button" key={question} onClick={() => goTo('دستیار هوشمند مهندسی', question)}><span>{question}</span><LineIcon name="arrow" /></button>)}</div>
         </section>
 
         <section className="mw-home-section mw-home-process" aria-labelledby="mw-process-title">
@@ -188,7 +188,7 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
             </figure>
             <figure className="mw-home-gallery-card">
               <img src="/images/wallpost-fittings.webp" alt="تصویر قطعات اتصال و ورق‌های پانچ‌شده وال‌پست" loading="lazy" />
-              <figcaption><strong>قطعات اتصال</strong><span>نمونه شماتیک اتصالات</span></figcaption>
+              <figcaption><strong>قطعات اتصال</strong><span>جزئیات قطعات و اتصالات</span></figcaption>
             </figure>
             <figure className="mw-home-gallery-card">
               <img src="/images/workshop-frame.webp" alt="ساخت قطعه فولادی بزرگ در کارگاه" loading="lazy" />
@@ -214,10 +214,10 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
               <figcaption><strong>ویدئوی جزئیات اجرا</strong><span>ویدئوی ارسالی از محل اجرا</span></figcaption>
             </figure>
           </div>
-          <p className="mw-home-gallery-note">این تصاویر برای نمایش نمونه در صفحهٔ اصلی درج شده‌اند؛ مشخصات و شرح هر پروژه در صورت نیاز تکمیل می‌شود.</p>
+          <p className="mw-home-gallery-note">تصاویر کارگاه و قطعات؛ اطلاعات هر پروژه پس از تأیید جزئیات تکمیل می‌شود.</p>
         </section>
 
-        <section className="mw-home-section mw-home-faq" aria-labelledby="mw-faq-title">
+        <section className="mw-home-section mw-home-trust" aria-labelledby="mw-trust-title"><div className="mw-home-section-heading"><span>اعتماد و سوابق</span><h2 id="mw-trust-title">خدمات مهندسی و نمونه‌پروژه‌ها</h2><p>جزئیات فنی و گزارش‌ها پس از بررسی و تأیید مهندس مسئول ارائه می‌شوند.</p></div><div className="mw-home-trust-grid"><article><strong>ضوابط فنی</strong><p>بررسی با توجه به استاندارد ۲۸۰۰ و مقررات ملی ساختمان؛ جزئیات نهایی بر اساس نقشه و شرایط پروژه کنترل می‌شود.</p></article><article><strong>گزارش مهندسی</strong><p>امکان ارائه گزارش بررسی با مهر و امضای مهندس مسئول، پس از انجام کنترل و تأیید ایشان.</p></article><article><strong>نمونه‌پروژه ۱</strong><p>شهر: <span>................</span> · متراژ: <span>................</span></p></article><article><strong>نمونه‌پروژه ۲</strong><p>شهر: <span>................</span> · متراژ: <span>................</span></p></article><article><strong>نمونه‌پروژه ۳</strong><p>شهر: <span>................</span> · متراژ: <span>................</span></p></article></div></section>\n\n        <section className="mw-home-section mw-home-faq" aria-labelledby="mw-faq-title">
           <div className="mw-home-section-heading"><span>پاسخ پرسش‌های رایج</span><h2 id="mw-faq-title">سؤالات متداول</h2></div>
           <div className="mw-home-faq-list">{faqs.map(([question, answer], index) => <details key={question} className="mw-home-faq-item" open={openFaq === index} onToggle={(event) => { if (event.currentTarget.open) setOpenFaq(index); else if (openFaq === index) setOpenFaq(-1) }}><summary>{question}<span aria-hidden="true">＋</span></summary><p>{answer}</p></details>)}</div>
         </section>
@@ -232,14 +232,14 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
           <div><h3>خدمات و راهنما</h3><button onClick={() => goTo('محاسبه توسط مهندس')}>درخواست بررسی مهندس</button><button onClick={() => goTo('قوانین و ضوابط وال‌پست')}>قوانین و ضوابط</button><a href="/terms.html">شرایط استفاده</a><a href="/privacy.html">حریم خصوصی</a></div>
           <div className="mw-home-footer-contact"><h3>تماس با ما</h3>
             <p><LineIcon name="phone" /> تلفن: <a href="tel:+989149458870" dir="ltr">۰۹۱۴۹۴۵۸۸۷۰</a></p>
-            <p><LineIcon name="location" /> دفتر: <span>پیرانشهر، خیابان قدس، ساختمان ریزیدنس</span></p>
-            <p><LineIcon name="location" /> کارگاه: <span>نقده، جادهٔ پیرانشهر به نقده، بالاتر از پمپ‌بنزین پاشایی</span></p>
+            <p><LineIcon name="location" /> دفتر: <span>آدرس در حال تکمیل</span></p>
+            <p><LineIcon name="location" /> کارگاه: <span>آدرس در حال تکمیل</span></p><p>ساعت کاری: <span>در حال تکمیل</span></p><p>تلگرام: <a href="https://t.me/share/url?url=https%3A%2F%2Fmohandes-wallpost.pages.dev&text=%D8%AF%D8%B1%D8%AE%D9%88%D8%A7%D8%B3%D8%AA%20%D8%A7%D8%B1%D8%AA%D8%A8%D8%A7%D8%B7%20%D8%A8%D8%A7%20%D9%85%D9%87%D9%86%D8%AF%D8%B3%20%D9%88%D8%A7%D9%84%E2%80%8C%D9%BE%D8%B3%D8%AA" target="_blank" rel="noopener noreferrer">ارسال پیام در تلگرام</a></p>
           </div>
         </div>
         <div className="mw-home-footer-bottom"><span>© مهندس وال‌پست</span><span>کلیهٔ حقوق محفوظ است.</span><a href="/privacy.html">حریم خصوصی</a><a href="/terms.html">شرایط استفاده</a></div>
       </footer>
 
-      <button type="button" className="mw-floating-assistant" onClick={() => goTo('دستیار هوشمند مهندسی')} aria-label="بازکردن دستیار هوشمند"><LineIcon name="chat" /><span>دستیار مهندسی</span></button>
+      <a className="mw-floating-whatsapp" href="https://wa.me/989149458870" target="_blank" rel="noopener noreferrer" aria-label="ارتباط در واتساپ">واتساپ</a>\n      <button type="button" className="mw-floating-assistant" onClick={() => goTo('دستیار هوشمند مهندسی')} aria-label="بازکردن دستیار هوشمند"><LineIcon name="chat" /><span>دستیار مهندسی</span></button>
     </div>
   )
 }
