@@ -130,7 +130,7 @@ export default function EngineeringAssistant({ onNavigate, initialPrompt = '' })
       initialPromptRef.current = initialPrompt
       sendMessage(null, initialPrompt)
     }
-  }, [initialPrompt])
+  }, [initialPrompt, sendMessage])
 
   function toggleVoiceInput() {
     if (listening) {
