@@ -99,6 +99,7 @@ export default function QuickWallpostCalculator({ onOpenAccount, onEngineerReque
   const [clearWallHeightMeters, setClearWallHeightMeters] = useState('')
   const [exteriorWallThicknessCm, setExteriorWallThicknessCm] = useState('15')
   const [interiorWallThicknessCm, setInteriorWallThicknessCm] = useState('10')
+  const [antiRust, setAntiRust] = useState(false)
   const [editingHeight, setEditingHeight] = useState(false)
   const [notes, setNotes] = useState('')
   const [busy, setBusy] = useState(false)
@@ -207,6 +208,7 @@ export default function QuickWallpostCalculator({ onOpenAccount, onEngineerReque
       formData.append('wallHeight', String(height))
       formData.append('exteriorWallThicknessCm', String(exteriorThickness))
       formData.append('interiorWallThicknessCm', String(interiorThickness))
+      formData.append('antiRust', String(antiRust))
       formData.append('projectName', 'محاسبه سریع مشتری')
       formData.append('city', '')
       formData.append('buildingType', 'نامشخص')
@@ -275,6 +277,11 @@ export default function QuickWallpostCalculator({ onOpenAccount, onEngineerReque
             <small>پیش‌فرض: ۱۰ سانتی‌متر</small>
           </label>
         </div>
+
+        <label className="customer-coating-option">
+          <input type="checkbox" checked={antiRust} onChange={(event) => setAntiRust(event.target.checked)} />
+          <span><strong>محاسبه برآورد با ضدزنگ</strong><small>در صورت انتخاب، قیمت اقلام از ستون قیمت با ضدزنگ کاتالوگ محصولات دریافت می‌شود.</small></span>
+        </label>
 
         <label className="quick-notes">
           توضیحات <span>(اختیاری)</span>
