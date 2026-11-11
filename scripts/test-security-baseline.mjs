@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
-import { isSameOrigin, isValidIranianMobile, normalizeIranianMobile, checkAnalysisRateLimit, checkAssistantRateLimit, isLoginRateLimited, recordFailedLogin, clearLoginRateLimit } from '../functions/_shared/auth.js'
+import { isSameOrigin, isValidIranianMobile, normalizeIranianMobile, checkAnalysisRateLimit, checkAssistantRateLimit, checkGeminiRateLimit, checkEngineerRequestRateLimit, isLoginRateLimited, recordFailedLogin, clearLoginRateLimit } from '../functions/_shared/auth.js'
 
 assert.equal(normalizeIranianMobile('۰۹۱۲۳۴۵۶۷۸۹'), '09123456789')
 assert.equal(normalizeIranianMobile('+989123456789'), '09123456789')
@@ -118,3 +118,21 @@ const memberAssistantLimitRequest = new Request('https://example.test/api/assist
   headers: { Origin: 'https://example.test', 'CF-Connecting-IP': '203.0.114.99' },
 })
 assert.equal(await checkAssistantRateLimit(db, memberAssistantLimitRequest, { id: 'assistant-user-1' }), false)
+
+const geminiRequest = new Request('https://example.test/api/ai', {
+  method: 'POST',
+  headers: { Origin: 'https://example.test', 'CF-Connecting-IP': '203.0.115.10' },
+})
+for (let attempt = 0; attempt < 20; attempt += 1) {
+  assert.equal(await checkGeminiRateLimit(db, geminiRequest), true)
+}
+assert.equal(await checkGeminiRateLimit(db, geminiRequest), false)
+
+const engineerRequest = new Request('https://example.test/api/engineer-request', {
+  method: 'POST',
+  headers: { Origin: 'https://example.test', 'CF-Connecting-IP': '203.0.115.11' },
+})
+for (let attempt = 0; attempt < 5; attempt += 1) {
+  assert.equal(await checkEngineerRequestRateLimit(db, engineerRequest), true)
+}
+assert.equal(await checkEngineerRequestRateLimit(db, engineerRequest), false)
