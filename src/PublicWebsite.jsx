@@ -254,7 +254,6 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
             <p><LineIcon name="location" /> دفتر: <span>آدرس دفتر در حال تکمیل</span></p>
             <p><LineIcon name="location" /> کارگاه: <span>آدرس کارگاه در حال تکمیل</span></p>
             <p>ساعت کاری: <span>در حال تکمیل</span></p>
-            <p><a href="https://t.me/share/url?url=https%3A%2F%2Fmohandes-wallpost.pages.dev&text=%D9%85%D9%87%D9%86%D8%AF%D8%B3%20%D9%88%D8%A7%D9%84%E2%80%8C%D9%BE%D8%B3%D8%AA" target="_blank" rel="noopener noreferrer">اشتراک‌گذاری در تلگرام</a></p>
           </div>
         </div>
         <div className="mw-home-footer-bottom"><span>© مهندس وال‌پست</span><span>کلیهٔ حقوق محفوظ است.</span><a href="/privacy.html">حریم خصوصی</a><a href="/terms.html">شرایط استفاده</a></div>
