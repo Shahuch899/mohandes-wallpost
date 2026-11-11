@@ -19,7 +19,7 @@ export default defineConfig({
           writeFileSync(filePath, readFileSync(filePath, 'utf8').replaceAll('__SITE_URL__', siteUrl))
         }
         const lastmod = new Date().toISOString().slice(0, 10)
-        const sitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>${siteUrl}/</loc><lastmod>${lastmod}</lastmod></url>\n</urlset>\n`
+        const sitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>${siteUrl}/</loc><lastmod>${lastmod}</lastmod></url>\n  <url><loc>${siteUrl}/privacy</loc><lastmod>${lastmod}</lastmod></url>\n  <url><loc>${siteUrl}/terms</loc><lastmod>${lastmod}</lastmod></url>\n</urlset>\n`
         const robots = `User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /account\nDisallow: /api\n\nSitemap: ${siteUrl}/sitemap.xml\n`
         writeFileSync(resolve('dist/sitemap.xml'), sitemap)
         writeFileSync(resolve('dist/robots.txt'), robots)
