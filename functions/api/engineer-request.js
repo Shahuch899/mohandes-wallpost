@@ -29,13 +29,13 @@ export async function onRequestPost({ request, env }) {
   const allowed = await checkEngineerRequestRateLimit(env.DB, request)
   if (!allowed) return jsonResponse({ ok: false, code: 'REQUEST_RATE_LIMIT', message: 'سقف ثبت درخواست در این ساعت تکمیل شده است. لطفاً کمی بعد دوباره تلاش کنید.' }, 429)
 
-  const required = ['TELEGRAM_BOT_TOKEN', 'TELEGRAM_CHAT_ID', 'RESEND_API_KEY', 'RESEND_FROM_EMAIL', 'ENGINEER_REQUEST_EMAIL']
+  const required = ['RESEND_API_KEY', 'RESEND_FROM_EMAIL', 'ENGINEER_REQUEST_EMAIL']
   const missing = required.filter((key) => !env[key])
   if (missing.length) {
     return jsonResponse({
       ok: false,
       code: 'REQUEST_CHANNELS_NOT_CONFIGURED',
-      message: 'ارسال هم‌زمان هنوز کامل پیکربندی نشده است. تنظیمات امن تلگرام و ایمیل در Cloudflare تکمیل نشده‌اند.',
+      message: 'ارسال ایمیل هنوز کامل پیکربندی نشده است. تنظیمات ایمیل در Cloudflare تکمیل نشده‌اند.',
       missing,
     }, 503)
   }
@@ -74,10 +74,6 @@ export async function onRequestPost({ request, env }) {
     `توضیحات: ${notes || 'ندارد'}`,
   ].join('\n')
 
-  const telegramForm = new FormData()
-  telegramForm.set('chat_id', env.TELEGRAM_CHAT_ID)
-  telegramForm.set('caption', message.slice(0, 1024))
-  telegramForm.set('document', new File([bytes], safeName, { type: file.type }))
   const emailPayload = {
     from: env.RESEND_FROM_EMAIL,
     to: [env.ENGINEER_REQUEST_EMAIL],
@@ -86,9 +82,7 @@ export async function onRequestPost({ request, env }) {
     attachments: [{ filename: safeName, content: bytesToBase64(bytes) }],
   }
 
-  const [telegramResult, emailResult] = await Promise.allSettled([
-    fetch(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/sendDocument`, { method: 'POST', body: telegramForm, signal: AbortSignal.timeout(20000) })
-      .then(async (response) => ({ ok: response.ok && (await response.json()).ok === true })),
+  const emailResult = await Promise.allSettled([
     fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
@@ -97,19 +91,16 @@ export async function onRequestPost({ request, env }) {
     }).then((response) => ({ ok: response.ok })),
   ])
 
-  const telegramOk = telegramResult.status === 'fulfilled' && telegramResult.value.ok
-  const emailOk = emailResult.status === 'fulfilled' && emailResult.value.ok
-  if (!telegramOk && !emailOk) {
-    console.error('Engineer request delivery failed:', { requestId, telegram: telegramResult.status, email: emailResult.status })
-    return jsonResponse({ ok: false, code: 'DELIVERY_FAILED', message: 'ارسال درخواست به تلگرام و ایمیل انجام نشد. لطفاً کمی بعد دوباره تلاش کنید.' }, 502)
+  const emailOk = emailResult[0].status === 'fulfilled' && emailResult[0].value.ok
+  if (!emailOk) {
+    console.error('Engineer request email delivery failed:', { requestId, email: emailResult[0].status })
+    return jsonResponse({ ok: false, code: 'EMAIL_DELIVERY_FAILED', message: 'ارسال ایمیل درخواست انجام نشد. لطفاً کمی بعد دوباره تلاش کنید.' }, 502)
   }
 
   return jsonResponse({
     ok: true,
     requestId,
-    delivery: { telegram: telegramOk, email: emailOk },
-    message: telegramOk && emailOk
-      ? 'درخواست شما با موفقیت به تلگرام و ایمیل دفتر ارسال شد.'
-      : 'درخواست ثبت شد، اما یکی از مسیرهای ارسال موقتاً ناموفق بود. تیم فنی باید مسیر دیگر را بررسی کند.',
+    delivery: { email: true },
+    message: 'درخواست شما با موفقیت به ایمیل دفتر ارسال شد. برای گفت‌وگوی مستقیم می‌توانید از واتساپ استفاده کنید.',
   })
 }
