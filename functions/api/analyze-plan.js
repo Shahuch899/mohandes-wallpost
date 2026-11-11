@@ -57,7 +57,9 @@ export async function onRequestPost({ request, env }) {
   if (!analysisAllowed) {
     return jsonResponse({ ok: false, code: 'ANALYSIS_RATE_LIMIT', message: 'سقف ۲۰ درخواست تحلیل در ساعت برای این اتصال تکمیل شده است. لطفاً بعداً تلاش کنید یا درخواست بررسی توسط مهندس را ثبت کنید.' }, 429)
   }
-  if (!env.GEMINI_API_KEY) {
+  // Accept the original Cloudflare Secret spelling during migration.
+  const geminiApiKey = env?.GEMINI_API_KEY || env?.Gemini_API_Key || env?.Gemini_API_KEY || env?.gemini_api_key || ''
+  if (!geminiApiKey) {
     return jsonResponse({ ok: false, code: 'GEMINI_NOT_CONFIGURED', message: 'کلید Gemini در تنظیمات امن Cloudflare ثبت نشده است.' }, 503)
   }
 
@@ -198,7 +200,7 @@ export async function onRequestPost({ request, env }) {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'x-goog-api-key': env.GEMINI_API_KEY,
+        'x-goog-api-key': geminiApiKey,
       },
       signal: AbortSignal.timeout(60000),
       body: JSON.stringify({
