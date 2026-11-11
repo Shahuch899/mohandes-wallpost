@@ -23,7 +23,7 @@ function browserSpeechRecognition() {
   return window.SpeechRecognition || window.webkitSpeechRecognition || null
 }
 
-export default function EngineeringAssistant({ onNavigate }) {
+export default function EngineeringAssistant({ onNavigate, initialPrompt = '' }) {
   const [messages, setMessages] = useState([
     makeMessage('assistant', 'سلام! من دستیار هوشمند مهندس وال‌پست هستم. می‌توانی سؤال فنی بپرسی، تصویر نقشه بفرستی، قیمت محصولات را بررسی کنی یا از من بخواهی به بخش مناسب سایت راهنمایی‌ات کنم.\n\nپاسخ‌های فنی و تحلیل تصویر مقدماتی‌اند و جایگزین بررسی نقشه و تأیید مهندس مسئول نیستند.'),
   ])
@@ -37,6 +37,7 @@ export default function EngineeringAssistant({ onNavigate }) {
   const fileInputRef = useRef(null)
   const messagesEndRef = useRef(null)
   const inputRef = useRef(null)
+  const initialPromptRef = useRef('')
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
@@ -123,6 +124,13 @@ export default function EngineeringAssistant({ onNavigate }) {
       inputRef.current?.focus()
     }
   }
+
+  useEffect(() => {
+    if (initialPrompt && initialPromptRef.current !== initialPrompt) {
+      initialPromptRef.current = initialPrompt
+      sendMessage(null, initialPrompt)
+    }
+  }, [initialPrompt])
 
   function toggleVoiceInput() {
     if (listening) {
