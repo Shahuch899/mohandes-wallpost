@@ -6,6 +6,11 @@ import {
 } from '../_shared/auth.js'
 
 const MODEL = 'gemini-2.5-flash'
+
+// Accept the original Cloudflare Secret spelling during migration.
+function getGeminiApiKey(env) {
+  return env?.GEMINI_API_KEY || env?.Gemini_API_Key || env?.Gemini_API_KEY || env?.gemini_api_key || ''
+}
 const MAX_BODY_BYTES = 15 * 1024 * 1024
 const MAX_MESSAGES = 12
 const MAX_TEXT_LENGTH = 3500
@@ -73,7 +78,8 @@ export async function onRequestPost({ request, env }) {
   if (!hasDatabase(env)) {
     return jsonResponse({ ok: false, code: 'SERVICE_UNAVAILABLE', message: 'کنترل ایمنی سرویس موقتاً در دسترس نیست.' }, 503)
   }
-  if (!env?.GEMINI_API_KEY) {
+  const geminiApiKey = getGeminiApiKey(env)
+  if (!geminiApiKey) {
     return jsonResponse({ ok: false, code: 'GEMINI_NOT_CONFIGURED', message: 'کلید Gemini در تنظیمات امن Cloudflare ثبت نشده است.' }, 503)
   }
 
@@ -151,7 +157,7 @@ export async function onRequestPost({ request, env }) {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'x-goog-api-key': env.GEMINI_API_KEY,
+        'x-goog-api-key': geminiApiKey,
       },
       signal: AbortSignal.timeout(60000),
       body: JSON.stringify({
