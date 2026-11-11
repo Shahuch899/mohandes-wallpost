@@ -32,7 +32,7 @@ function validateFileBytes(bytes, mimeType) {
 function extractOutputText(data) {
   return (data?.candidates?.[0]?.content?.parts || [])
     .map((part) => typeof part.text === 'string' ? part.text : '')
-    .join('\\n')
+    .join('\n')
 }
 
 function parseAnalysis(text) {
