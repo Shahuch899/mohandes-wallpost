@@ -42,7 +42,7 @@ const questions = [
 const faqs = [
   ['برای محاسبهٔ وال‌پست چه اطلاعاتی لازم است؟', 'ابعاد و طول دیوارها، ارتفاع طبقه، ضخامت دیوار و محل ستون‌ها یا بازشوها به برآورد دقیق‌تر کمک می‌کند. هرجا اطلاعات کافی نباشد، نتیجه باید توسط مهندس بررسی شود.'],
   ['آیا برای یک محاسبه باید ثبت‌نام کنم؟', 'خیر؛ برای استفاده از محاسبهٔ سریع می‌توانی بدون ساخت حساب شروع کنی. حساب کاربری برای نگهداری پروژه‌ها و استفادهٔ مکرر در نظر گرفته شده است.'],
-  ['آیا می‌توانم نقشهٔ PDF یا تصویر ارسال کنم؟', 'بله؛ در بخش مدیریت پروژه‌ها می‌توانی نقشه را بارگذاری کنی. دسترسی به پرونده‌ها و تحلیل نقشه از مسیرهای فعلی سایت انجام می‌شود.'],
+  ['آیا می‌توانم نقشهٔ PDF یا تصویر ارسال کنم؟', 'بله؛ در بخش مدیریت پروژه‌ها می‌توانی نقشه را بارگذاری کنی. برای بررسی نقشه، فایل خود را در بخش مدیریت پروژه‌ها بارگذاری کنید.'],
   ['قیمت محصولات هر چند وقت به‌روزرسانی می‌شود؟', 'تاریخ آخرین به‌روزرسانی کنار جدول قیمت نمایش داده می‌شود. قیمت‌ها بر اساس دادهٔ موجود سامانه‌اند و پیش از سفارش باید تأیید شوند.'],
   ['آیا نتیجهٔ دستیار هوش مصنوعی تأیید نهایی مهندسی است؟', 'خیر؛ پاسخ‌ها و تحلیل‌های هوش مصنوعی راهنمای اولیه‌اند و جایگزین کنترل نقشه، ضوابط و تأیید مهندس مسئول نیستند.'],
   ['چطور درخواست بررسی توسط مهندس ثبت کنم؟', 'از کارت «درخواست بررسی توسط مهندس» وارد بخش مربوط شو و اطلاعات و فایل‌های موردنیاز پروژه را ثبت کن.'],
@@ -74,6 +74,12 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
   function goTo(target) {
     setMenuOpen(false)
     onNavigate(target)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  function askAssistantQuestion(prompt) {
+    setMenuOpen(false)
+    onNavigate('دستیار هوشمند مهندسی', { prompt })
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
@@ -129,7 +135,7 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
         </section>
 
         <section className="mw-home-section mw-home-services" aria-labelledby="mw-services-title">
-          <div className="mw-home-section-heading"><span>خدمات سامانه</span><h2 id="mw-services-title">همهٔ امکانات، یک‌جا و در دسترس</h2><p>هر ابزار را مستقیم از همین صفحه باز کن.</p></div>
+          <div className="mw-home-section-heading"><span>خدمات سامانه</span><h2 id="mw-services-title">همهٔ امکانات، یک‌جا و در دسترس</h2><p>هر ابزار را از همین صفحه انتخاب کنید.</p></div>
           <div className="mw-home-service-grid">
             {services.map((service) => (
               <article className="mw-home-service-card" key={service.target}>
@@ -143,7 +149,7 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
         </section>
 
         <section id="mw-prices" className="mw-home-section mw-home-prices" aria-labelledby="mw-prices-title">
-          <div className="mw-home-section-heading mw-home-row-heading"><div><span>کاتالوگ فروش</span><h2 id="mw-prices-title">قیمت روز محصولات</h2><p>قیمت‌ها مستقیماً از همان سرویس قیمت محصولات سایت دریافت می‌شوند.</p></div><button type="button" className="mw-home-outline-link" onClick={() => goTo('قیمت روز محصولات')}>مشاهدهٔ همهٔ قیمت‌ها<LineIcon name="arrow" /></button></div>
+          <div className="mw-home-section-heading mw-home-row-heading"><div><span>کاتالوگ فروش</span><h2 id="mw-prices-title">قیمت روز محصولات</h2><p>قیمت‌های ثبت‌شدهٔ محصولات را همراه با زمان آخرین به‌روزرسانی مشاهده کنید.</p></div><button type="button" className="mw-home-outline-link" onClick={() => goTo('قیمت روز محصولات')}>مشاهدهٔ همهٔ قیمت‌ها<LineIcon name="arrow" /></button></div>
           {priceState === 'loading' && <p className="mw-home-price-message" role="status">در حال دریافت قیمت‌های ثبت‌شده…</p>}
           {priceState === 'error' && <p className="mw-home-price-message" role="alert">دریافت قیمت‌ها در حال حاضر ممکن نیست؛ برای تلاش دوباره وارد صفحهٔ قیمت‌ها شو.</p>}
           {priceState === 'empty' && <p className="mw-home-price-message">فعلاً قیمت تأییدشده‌ای برای نمایش در صفحهٔ اول وجود ندارد.</p>}
@@ -155,7 +161,7 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
 
         <section className="mw-home-section mw-home-assistant" aria-labelledby="mw-assistant-title">
           <div className="mw-home-assistant-copy"><span>پاسخ‌گوی مهندسی</span><h2 id="mw-assistant-title">سؤالت را از دستیار هوشمند بپرس</h2><p>یکی از پرسش‌های زیر را انتخاب کن تا گفتگوی دستیار واقعی سایت باز شود.</p><button type="button" className="mw-home-primary" onClick={() => goTo('دستیار هوشمند مهندسی')}>ورود به گفتگوی دستیار</button></div>
-          <div className="mw-home-question-list">{questions.map((question) => <button type="button" key={question} onClick={() => goTo('دستیار هوشمند مهندسی')}><span>{question}</span><LineIcon name="arrow" /></button>)}</div>
+          <div className="mw-home-question-list">{questions.map((question) => <button type="button" key={question} onClick={() => askAssistantQuestion(question)}><span>{question}</span><LineIcon name="arrow" /></button>)}</div>
         </section>
 
         <section className="mw-home-section mw-home-process" aria-labelledby="mw-process-title">
@@ -188,7 +194,7 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
             </figure>
             <figure className="mw-home-gallery-card">
               <img src="/images/wallpost-fittings.webp" alt="تصویر قطعات اتصال و ورق‌های پانچ‌شده وال‌پست" loading="lazy" />
-              <figcaption><strong>قطعات اتصال</strong><span>نمونه شماتیک اتصالات</span></figcaption>
+              <figcaption><strong>قطعات اتصال</strong><span>جزئیات قطعات و اتصالات وال‌پست</span></figcaption>
             </figure>
             <figure className="mw-home-gallery-card">
               <img src="/images/workshop-frame.webp" alt="ساخت قطعه فولادی بزرگ در کارگاه" loading="lazy" />
@@ -214,7 +220,7 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
               <figcaption><strong>ویدئوی جزئیات اجرا</strong><span>ویدئوی ارسالی از محل اجرا</span></figcaption>
             </figure>
           </div>
-          <p className="mw-home-gallery-note">این تصاویر برای نمایش نمونه در صفحهٔ اصلی درج شده‌اند؛ مشخصات و شرح هر پروژه در صورت نیاز تکمیل می‌شود.</p>
+          <p className="mw-home-gallery-note">شرح تصاویر و اطلاعات پروژه‌ها با تأیید مالک پروژه تکمیل می‌شود.</p>
         </section>
 
         <section className="mw-home-section mw-home-faq" aria-labelledby="mw-faq-title">
