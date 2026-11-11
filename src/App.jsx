@@ -1692,7 +1692,7 @@ async function openSavedFile(file) {
         {selected === 'محاسبات وال‌پست' && (
           <>
             <button className="close-button" onClick={() => setSelected(null)}>بازگشت به داشبورد ×</button>
-            <Suspense fallback={<LazyFallback />}><QuickWallpostCalculator onOpenAccount={() => { setAuthMode('register'); setAuthPanelOpen(true) }} /></Suspense>
+            <Suspense fallback={<LazyFallback />}><QuickWallpostCalculator onOpenAccount={() => { setAuthMode('register'); setAuthPanelOpen(true) }} onEngineerRequest={() => navigateTo('محاسبه توسط مهندس')} /></Suspense>
           </>
         )}
 
