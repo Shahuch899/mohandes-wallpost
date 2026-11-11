@@ -4,9 +4,9 @@ import EngineeringReviewPanel from './EngineeringReviewPanel.jsx'
 import { SITE_CONFIG, hasSiteValue } from './config/site.ts'
 import { trackSiteEvent } from './config/analytics.js'
 
-const MAX_FILE_BYTES = 15 * 1024 * 1024
+const MAX_FILE_BYTES = 10 * 1024 * 1024
 const TURNSTILE_SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY || ''
-const allowedTypes = new Set(['application/pdf', 'image/jpeg', 'image/png', 'image/webp'])
+const allowedTypes = new Set(['application/pdf', 'image/jpeg', 'image/png'])
 
 function invoiceNumber(value) {
   const normalized = String(value ?? '')
@@ -194,11 +194,11 @@ export default function QuickWallpostCalculator({ onOpenAccount }) {
     event.target.value = ''
     if (!selected) return
     if (!allowedTypes.has(selected.type)) {
-      setMessage('فقط فایل PDF، JPG، PNG یا WebP قابل قبول است.')
+      setMessage('فقط فایل PDF، JPG یا PNG قابل قبول است.')
       return
     }
     if (selected.size > MAX_FILE_BYTES) {
-      setMessage('حجم نقشه باید حداکثر ۱۵ مگابایت باشد.')
+      setMessage('حجم نقشه باید حداکثر ۱۰ مگابایت باشد.')
       return
     }
     if (previewUrl) URL.revokeObjectURL(previewUrl)
@@ -230,10 +230,6 @@ export default function QuickWallpostCalculator({ onOpenAccount }) {
         ? { ...item, lengthCm: String(Math.round(height * 100)) }
         : item
     ))
-    if (!TURNSTILE_SITE_KEY || !turnstileToken) {
-      setMessage('برای تحلیل خودکار، تأیید امنیتی لازم است. در صورت در دسترس نبودن آن، درخواست بررسی توسط مهندس را ثبت کنید.')
-      return
-    }
     trackSiteEvent('plan_submit')
     const controller = new AbortController()
     analysisAbortController.current = controller
@@ -244,7 +240,6 @@ export default function QuickWallpostCalculator({ onOpenAccount }) {
     try {
       const formData = new FormData()
       formData.append('file', file, file.name)
-      formData.append('turnstileToken', turnstileToken)
       formData.append('drawingType', 'تشخیص خودکار')
       formData.append('notes', notes.trim())
       formData.append('wallHeight', String(height))
