@@ -303,5 +303,5 @@ export async function checkGeminiRateLimit(db, request) {
 
 export async function checkEngineerRequestRateLimit(db, request) {
   const ip = request.headers.get('CF-Connecting-IP') || 'unknown-ip'
-  return checkOneRateLimit(db, `engineer-request:ip-hour:${ip}`, 5, 5)
+  return checkOneRateLimit(db, `engineer-request:ip-hour:${ip}`, 3600, 5)
 }
