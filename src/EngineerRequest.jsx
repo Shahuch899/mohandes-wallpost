@@ -50,11 +50,11 @@ function formatFileSize(bytes) {
   return `${(bytes / (1024 * 1024)).toFixed(1)} مگابایت`
 }
 
-export default function EngineerRequest() {
+export default function EngineerRequest({ initialNotes = '' }) {
   const [customerName, setCustomerName] = useState('')
   const [phone, setPhone] = useState('')
   const [city, setCity] = useState('')
-  const [notes, setNotes] = useState('')
+  const [notes, setNotes] = useState(initialNotes)
   const [planFile, setPlanFile] = useState(null)
   const [message, setMessage] = useState('')
   const [messageType, setMessageType] = useState('info')
