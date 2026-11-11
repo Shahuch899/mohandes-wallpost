@@ -595,3 +595,11 @@
 html:has(.mw-home-redesign),body:has(.mw-home-redesign),#root:has(.mw-home-redesign) {
   width:100%;max-width:100%;overflow-x:clip!important
 }
+
+.mw-home-trust-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px}
+.mw-home-trust-grid article{min-width:0;padding:18px;border:1px solid var(--mw-border,#dfe4eb);border-radius:14px;background:var(--mw-card,#fff)}
+.mw-home-trust-grid article strong{display:block;margin-bottom:7px}
+.mw-home-trust-grid article p{margin:0;line-height:1.9;overflow-wrap:anywhere}
+.mw-floating-whatsapp{position:fixed;z-index:40;left:18px;bottom:18px;display:flex;align-items:center;justify-content:center;min-height:48px;padding:0 18px;border-radius:999px;background:#168b55;color:#fff;text-decoration:none;font-weight:800;box-shadow:0 8px 26px #0003}
+.mw-floating-whatsapp:focus-visible{outline:3px solid #1b6dd1;outline-offset:3px}
+@media(max-width:390px){.mw-floating-whatsapp{left:12px;bottom:12px;min-height:46px;padding:0 14px}}
