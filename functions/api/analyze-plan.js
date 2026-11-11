@@ -1,14 +1,13 @@
 import {
-  checkAnalysisRateLimit,
-  currentUser,
+  checkGeminiRateLimit,
   hasDatabase,
   isSameOrigin,
   jsonResponse,
 } from '../_shared/auth.js'
 
-const MAX_FILE_BYTES = 15 * 1024 * 1024
-const MAX_JSON_BYTES = 22 * 1024 * 1024
-const ALLOWED_TYPES = new Set(['application/pdf', 'image/jpeg', 'image/png', 'image/webp'])
+const MAX_FILE_BYTES = 10 * 1024 * 1024
+const MAX_JSON_BYTES = 15 * 1024 * 1024
+const ALLOWED_TYPES = new Set(['application/pdf', 'image/jpeg', 'image/png'])
 
 function validateFileBytes(bytes, mimeType) {
   if (!(bytes instanceof Uint8Array) || bytes.length === 0 || bytes.length > MAX_FILE_BYTES) return 'حجم یا محتوای فایل معتبر نیست.'
@@ -31,14 +30,9 @@ function validateFileBytes(bytes, mimeType) {
 }
 
 function extractOutputText(data) {
-  if (typeof data?.output_text === 'string') return data.output_text
-  const pieces = []
-  for (const item of data?.output || []) {
-    for (const part of item.content || []) {
-      if (part.type === 'output_text' && typeof part.text === 'string') pieces.push(part.text)
-    }
-  }
-  return pieces.join('\n')
+  return (data?.candidates?.[0]?.content?.parts || [])
+    .map((part) => typeof part.text === 'string' ? part.text : '')
+    .join('\\n')
 }
 
 function parseAnalysis(text) {
@@ -59,18 +53,12 @@ export async function onRequestPost({ request, env }) {
     console.error('Analysis unavailable: D1 binding is missing.', { requestId })
     return jsonResponse({ ok: false, code: 'ANALYSIS_UNAVAILABLE', message: 'در حال حاضر امکان تحلیل نقشه وجود ندارد. لطفاً کمی بعد تلاش کنید یا درخواست بررسی توسط مهندس را ثبت کنید.', reference: requestId }, 503)
   }
-  const user = await currentUser(request, env)
-  const analysisAllowed = await checkAnalysisRateLimit(env.DB, request, user)
+  const analysisAllowed = await checkGeminiRateLimit(env.DB, request)
   if (!analysisAllowed) {
-    return jsonResponse({ ok: false, code: 'ANALYSIS_RATE_LIMIT', message: 'سقف درخواست تحلیل برای امروز یا این ساعت تکمیل شده است. لطفاً بعداً تلاش کنید یا درخواست بررسی توسط مهندس را ثبت کنید.' }, 429)
+    return jsonResponse({ ok: false, code: 'ANALYSIS_RATE_LIMIT', message: 'سقف ۲۰ درخواست تحلیل در ساعت برای این اتصال تکمیل شده است. لطفاً بعداً تلاش کنید یا درخواست بررسی توسط مهندس را ثبت کنید.' }, 429)
   }
-  // BeatAPI is the configured OpenAI-compatible provider for this project.
-  // Accept the preferred BEATAPI_API_KEY name and the older OPENAI_API_KEY
-  // name so existing Cloudflare secrets do not have to be replaced immediately.
-  const apiKey = env.BEATAPI_API_KEY || env.OPENAI_API_KEY
-  if (!apiKey) {
-    console.error('Analysis provider is not configured.', { requestId })
-    return jsonResponse({ ok: false, code: 'ANALYSIS_UNAVAILABLE', message: 'در حال حاضر امکان تحلیل نقشه وجود ندارد. لطفاً کمی بعد تلاش کنید یا درخواست بررسی توسط مهندس را ثبت کنید.', reference: requestId }, 503)
+  if (!env.GEMINI_API_KEY) {
+    return jsonResponse({ ok: false, code: 'GEMINI_NOT_CONFIGURED', message: 'کلید Gemini در تنظیمات امن Cloudflare ثبت نشده است.' }, 503)
   }
 
   let turnstileToken = ''
@@ -100,10 +88,10 @@ export async function onRequestPost({ request, env }) {
     fileName = String(uploadedFile.name || 'plan')
     fileType = String(uploadedFile.type || '')
     if (!ALLOWED_TYPES.has(fileType)) {
-      return jsonResponse({ ok: false, message: 'فقط PDF، JPG، PNG یا WebP قابل قبول است.' }, 400)
+      return jsonResponse({ ok: false, message: 'فقط PDF، JPG یا PNG قابل قبول است.' }, 400)
     }
     if (uploadedFile.size > MAX_FILE_BYTES) {
-      return jsonResponse({ ok: false, message: 'حجم فایل باید حداکثر ۱۵ مگابایت باشد.' }, 413)
+      return jsonResponse({ ok: false, message: 'حجم فایل باید حداکثر ۱۰ مگابایت باشد.' }, 413)
     }
     try {
       const bytes = new Uint8Array(await uploadedFile.arrayBuffer())
@@ -150,30 +138,7 @@ export async function onRequestPost({ request, env }) {
     ;({ fileName = '', fileType = '', base64 = '', drawingType = 'تشخیص خودکار', notes = '', project = {}, wallHeight = 3, exteriorWallThicknessCm = 15, interiorWallThicknessCm = 10, turnstileToken = '' } = body || {})
   }
 
-  if (!env.TURNSTILE_SECRET_KEY || typeof turnstileToken !== 'string' || turnstileToken.length < 10 || turnstileToken.length > 4096) {
-    return jsonResponse({ ok: false, code: 'SECURITY_CHECK_REQUIRED', message: 'برای تحلیل نقشه، تأیید امنیتی در دسترس نیست. لطفاً درخواست بررسی توسط مهندس را ثبت کنید.' }, 503)
-  }
-  try {
-    const verificationBody = new URLSearchParams({
-      secret: env.TURNSTILE_SECRET_KEY,
-      response: turnstileToken,
-    })
-    const verificationResponse = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: verificationBody,
-      signal: AbortSignal.timeout(10000),
-    })
-    const verification = await verificationResponse.json()
-    const expectedHostname = new URL(request.url).hostname
-    if (!verificationResponse.ok || !verification.success || verification.hostname !== expectedHostname) {
-      console.error('Turnstile verification rejected analysis request.', { requestId, hostname: verification?.hostname || '' })
-      return jsonResponse({ ok: false, code: 'SECURITY_CHECK_FAILED', message: 'تأیید امنیتی انجام نشد. صفحه را تازه‌سازی کنید و دوباره تلاش کنید.' }, 403)
-    }
-  } catch (error) {
-    console.error('Turnstile verification failed:', error, { requestId })
-    return jsonResponse({ ok: false, code: 'SECURITY_CHECK_UNAVAILABLE', message: 'تأیید امنیتی موقتاً در دسترس نیست. لطفاً کمی بعد دوباره تلاش کنید.' }, 503)
-  }
+
 
   if (
     typeof fileName !== 'string' || fileName.length > 255 ||
@@ -182,7 +147,7 @@ export async function onRequestPost({ request, env }) {
     !/^[A-Za-z0-9+/]+={0,2}$/.test(base64) ||
     base64.length > Math.ceil(MAX_FILE_BYTES / 3) * 4 + 8
   ) {
-    return jsonResponse({ ok: false, message: 'فایل ارسالی معتبر نیست؛ PDF، JPG، PNG یا WebP تا ۱۵ مگابایت پشتیبانی می‌شود.' }, 400)
+    return jsonResponse({ ok: false, message: 'فایل ارسالی معتبر نیست؛ PDF، JPG یا PNG تا ۱۰ مگابایت پشتیبانی می‌شود.' }, 400)
   }
 
   let decodedBytes
@@ -223,74 +188,47 @@ export async function onRequestPost({ request, env }) {
 {"drawingType":"نوع نقشه","summary":"خلاصه کوتاه فارسی","scaleOrUnits":"مقیاس و واحد فقط در صورت خوانایی؛ وگرنه نامشخص","wallThicknessAssessment":{"exteriorSelectedCm":${Number(exteriorWallThicknessCm)},"interiorSelectedCm":${Number(interiorWallThicknessCm)},"exteriorDetectedCm":"فقط اگر نقشه آن را مستقیم و قابل‌اتکا نشان می‌دهد، وگرنه خالی","interiorDetectedCm":"فقط اگر نقشه آن را مستقیم و قابل‌اتکا نشان می‌دهد، وگرنه خالی","notes":"توضیح درباره کیفیت تصویر و اینکه ضخامت‌ها خوانده شده‌اند یا فرض برآورد هستند"},"entities":[{"type":"دیوار|ستون|بازشو (در یا پنجره)|اندازه یا خط اندازه|محور|فضای داخلی|سایر","label":"شناسه یکتا یا توضیح کوتاه","dimensions":"اندازه مستقیماً خوانده‌شده یا خالی","notes":"موقعیت، مبنای اندازه، ارتباط با خط اندازه و سطح اطمینان"}],"wallpostRecommendations":[{"wallLabel":"شناسه یکتا و موقعیت دیوار","lengthMeters":"فقط طول آزاد مستقیم و قابل‌تأیید؛ وگرنه خالی","action":"پیشنهاد اولیه یا نیازمند اندازه‌گذاری","reason":"دلیل و محدودیت اطمینان","placementPoints":[{"label":"شناسه محل پیشنهادی","kind":"انتهای دیوار|کنار بازشو|وادار میانی|سایر","x":0,"y":0,"confidence":"بالا|متوسط|پایین","basis":"نشانه گرافیکی قابل مشاهده برای تعیین نقطه"}]}],"uncertainties":["موارد مبهم یا نیازمند بازبینی"]}
 مختصات جانمایی: فقط برای پیشنهادهایی placementPoints بده که محل فیزیکی‌شان در تصویر قابل مکان‌یابی است. x و y مختصات نرمال‌شده از 0 تا 1000 هستند؛ (0,0) گوشه بالا-چپ صفحه/تصویر کامل و (1000,1000) گوشه پایین-راست است. نقطه باید دقیقاً روی محل پیشنهادی روی نقشه قرار بگیرد، نه مختصات پیکسلی و نه مختصات برآوردشده از متن نامرتبط. هر نقطه label یکتا، kind، confidence و basis داشته باشد. اگر فایل چندصفحه‌ای است یا محل را نمی‌توان روی صفحه/تصویر ارائه‌شده به‌طور قابل اتکا مکان‌یابی کرد، placementPoints را خالی بگذار و دلیل را در uncertainties بنویس. مختصات تقریبی را با confidence پایین علامت بزن و هرگز آن را مختصات اجرایی قطعی جلوه نده. حداکثر 80 عنصر و 30 پیشنهاد برگردان. اولویت با قطعه‌های واقعی دیوار و محل دو انتهای آن‌هاست، نه فهرست‌کردن چند دیوار کلی و مبهم. اگر یک دیوار چند بخش دارد، برای هر بخش شناسه یکتا بساز و در label شناسه و موقعیت را درج کن. اگر از روی تصویر نمی‌توان قطعه‌ها را مطمئن جدا کرد، این محدودیت را در uncertainties بگو و طول نساز. هرگز برای پر کردن فهرست، تعداد دیوار یا طولی را حدس نزن. `
 
-  const content = [{ type: 'input_text', text: prompt }]
-  if (mimeType === 'application/pdf') {
-    content.push({
-      type: 'input_file',
-      filename: fileName,
-      file_data: `data:application/pdf;base64,${base64}`,
-    })
-  } else {
-    content.push({
-      type: 'input_image',
-      image_url: `data:${mimeType};base64,${base64}`,
-      detail: 'high',
-    })
-  }
-
-  // Use only the configured free model. Never fall back to a billable model.
-  const modelsToTry = ['gpt-6.1-sol-free']
+  const parts = [{ text: prompt }]
+  parts.push({ inlineData: { mimeType, data: base64 } })
   let upstream
-  let selectedModel = ''
-  let lastStatus = 0
-  for (const model of modelsToTry) {
-    try {
-      const response = await fetch('https://direct.beatapi.io/v1/responses', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${apiKey}`,
-          'Content-Type': 'application/json',
+  try {
+    upstream = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-goog-api-key': env.GEMINI_API_KEY,
+      },
+      signal: AbortSignal.timeout(60000),
+      body: JSON.stringify({
+        contents: [{ role: 'user', parts }],
+        generationConfig: {
+          temperature: 0.1,
+          maxOutputTokens: 5000,
+          responseMimeType: 'application/json',
         },
-        signal: AbortSignal.timeout(60000),
-        body: JSON.stringify({
-          model,
-          input: [{ role: 'user', content }],
-          max_output_tokens: 5000,
-        }),
-      })
-      upstream = response
-      selectedModel = model
-      lastStatus = response.status
-      // Only switch models for permission/not-found errors. Other errors should
-      // be surfaced instead of silently repeating potentially billable requests.
-      if (response.ok || (response.status !== 403 && response.status !== 404)) break
-    } catch (error) {
-      console.error('BeatAPI request failed:', error)
-      return jsonResponse({ ok: false, message: 'ارتباط با سرویس هوش مصنوعی برقرار نشد.' }, 502)
-    }
+      }),
+    })
+  } catch (error) {
+    console.error('Gemini plan-analysis request failed:', { requestId, name: error?.name || 'Error' })
+    return jsonResponse({ ok: false, code: 'GEMINI_NETWORK_ERROR', message: 'ارتباط با سرویس Gemini برقرار نشد. کمی بعد دوباره تلاش کنید.' }, 502)
   }
 
-  if (!upstream) {
-    return jsonResponse({ ok: false, message: 'پاسخی از سرویس هوش مصنوعی دریافت نشد.' }, 502)
-  }
   if (!upstream.ok) {
-    console.error('BeatAPI analysis returned status:', lastStatus, 'model:', selectedModel)
-    if (lastStatus === 401) return jsonResponse({ ok: false, code: 'ANALYSIS_PROVIDER_ERROR', message: 'سرویس تحلیل موقتاً در دسترس نیست. لطفاً کمی بعد تلاش کنید یا درخواست بررسی توسط مهندس را ثبت کنید.', reference: requestId }, 502)
-    if (lastStatus === 402) return jsonResponse({ ok: false, code: 'ANALYSIS_CAPACITY', message: 'ظرفیت سرویس تحلیل در حال حاضر کافی نیست. لطفاً کمی بعد تلاش کنید یا درخواست بررسی توسط مهندس را ثبت کنید.', reference: requestId }, 503)
-    if (lastStatus === 403) return jsonResponse({ ok: false, code: 'ANALYSIS_PROVIDER_ERROR', message: 'سرویس تحلیل موقتاً در دسترس نیست. لطفاً کمی بعد تلاش کنید یا درخواست بررسی توسط مهندس را ثبت کنید.', reference: requestId }, 502)
-    if (lastStatus === 404) return jsonResponse({ ok: false, code: 'ANALYSIS_PROVIDER_ERROR', message: 'سرویس تحلیل موقتاً در دسترس نیست. لطفاً کمی بعد تلاش کنید یا درخواست بررسی توسط مهندس را ثبت کنید.', reference: requestId }, 502)
-    if (lastStatus === 429) return jsonResponse({ ok: false, code: 'ANALYSIS_CAPACITY', message: 'ظرفیت سرویس تحلیل موقتاً تکمیل شده است. لطفاً کمی بعد تلاش کنید یا درخواست بررسی توسط مهندس را ثبت کنید.', reference: requestId }, 503)
-    return jsonResponse({ ok: false, message: 'سرویس هوش مصنوعی نتوانست نقشه را تحلیل کند. کمی بعد دوباره تلاش کن.' }, 502)
+    const status = upstream.status
+    console.error('Gemini plan analysis returned status:', { requestId, status })
+    if (status === 401 || status === 403) return jsonResponse({ ok: false, code: 'GEMINI_AUTH_ERROR', message: 'کلید Gemini معتبر نیست یا دسترسی پروژه به API فعال نشده است.' }, 502)
+    if (status === 429) return jsonResponse({ ok: false, code: 'GEMINI_CAPACITY', message: 'سهمیه Gemini موقتاً تکمیل شده است. کمی بعد دوباره تلاش کنید.' }, 503)
+    return jsonResponse({ ok: false, code: 'GEMINI_ANALYSIS_ERROR', message: 'Gemini نتوانست نقشه را تحلیل کند. فایل واضح‌تری ارسال کنید یا درخواست بررسی مهندس را ثبت کنید.' }, 502)
   }
   try {
     const data = await upstream.json()
-    const usage = data?.usage || {}
-    console.info('AI_USAGE', {
+    const usage = data?.usageMetadata || {}
+    console.info('GEMINI_USAGE', {
       requestId,
-      model: selectedModel,
-      inputTokens: Number(usage.input_tokens || usage.prompt_tokens || 0),
-      outputTokens: Number(usage.output_tokens || usage.completion_tokens || 0),
-      totalTokens: Number(usage.total_tokens || 0),
+      model: 'gemini-2.5-flash',
+      inputTokens: Number(usage.promptTokenCount || 0),
+      outputTokens: Number(usage.candidatesTokenCount || 0),
+      totalTokens: Number(usage.totalTokenCount || 0),
     })
     const text = extractOutputText(data)
     if (!text) return jsonResponse({ ok: false, message: 'پاسخ تحلیل خالی بود؛ تصویر واضح‌تری بارگذاری کن.' }, 502)
