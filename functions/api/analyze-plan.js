@@ -71,6 +71,7 @@ export async function onRequestPost({ request, env }) {
   let wallHeight = 3
   let exteriorWallThicknessCm = 15
   let interiorWallThicknessCm = 10
+  let antiRust = false
   const requestType = request.headers.get('content-type') || ''
 
   if (requestType.includes('multipart/form-data')) {
@@ -112,6 +113,7 @@ export async function onRequestPost({ request, env }) {
     wallHeight = Number(form.get('wallHeight') || 3)
     exteriorWallThicknessCm = Number(form.get('exteriorWallThicknessCm') || 15)
     interiorWallThicknessCm = Number(form.get('interiorWallThicknessCm') || 10)
+    antiRust = String(form.get('antiRust') || 'false') === 'true'
     project = {
       name: String(form.get('projectName') || 'محاسبه سریع مشتری').slice(0, 200),
       city: String(form.get('city') || '').slice(0, 100),
@@ -135,7 +137,7 @@ export async function onRequestPost({ request, env }) {
     } catch {
       return jsonResponse({ ok: false, message: 'اطلاعات ارسالی معتبر نیست.' }, 400)
     }
-    ;({ fileName = '', fileType = '', base64 = '', drawingType = 'تشخیص خودکار', notes = '', project = {}, wallHeight = 3, exteriorWallThicknessCm = 15, interiorWallThicknessCm = 10, turnstileToken = '' } = body || {})
+    ;({ fileName = '', fileType = '', base64 = '', drawingType = 'تشخیص خودکار', notes = '', project = {}, wallHeight = 3, exteriorWallThicknessCm = 15, interiorWallThicknessCm = 10, antiRust = false, turnstileToken = '' } = body || {})
   }
 
 
@@ -273,8 +275,8 @@ export async function onRequestPost({ request, env }) {
           { group: 'وادار میانی', quantity: wallSummary.hCount },
           { group: 'ناودانی منقطع', quantity: wallSummary.channelCount },
         ].map((entry) => {
-          const product = products.find((item) => item.group === entry.group && Number(item.wallCm) === wallCm && Number.isFinite(Number(item.priceToman)))
-          return product ? { name: product.name, quantity: entry.quantity, unitPriceToman: Number(product.priceToman), amountToman: Math.round(entry.quantity * Number(product.priceToman)) } : null
+          const product = products.find((item) => item.group === entry.group && Number(item.wallCm) === wallCm && Number.isFinite(Number(antiRust ? item.priceTomanWithAntiRust : item.priceToman)))
+          return product ? { name: product.name, quantity: entry.quantity, unitPriceToman: Number(antiRust ? product.priceTomanWithAntiRust : product.priceToman), amountToman: Math.round(entry.quantity * Number(antiRust ? product.priceTomanWithAntiRust : product.priceToman)) } : null
         })
         if (selectedProducts.every(Boolean)) {
           priceEstimate = {
@@ -282,7 +284,8 @@ export async function onRequestPost({ request, env }) {
             totalToman: selectedProducts.reduce((sum, item) => sum + item.amountToman, 0),
             updatedAt: catalogData.updatedAt || 'نامشخص',
             wallThicknessCm: wallCm,
-            note: 'برآورد بر اساس تعدادهای تخمینی مدل و قیمت کاتالوگ برای ضخامت انتخابی دیوار خارجی است؛ پیش از سفارش تأیید شود.',
+            antiRust,
+            note: `برآورد بر اساس تعدادهای تخمینی مدل و قیمت کاتالوگ برای ضخامت انتخابی دیوار خارجی است؛ ${antiRust ? 'قیمت با ضدزنگ' : 'قیمت ساده'} انتخاب شده و پیش از سفارش باید تأیید شود.`,
           }
         }
       } catch {
