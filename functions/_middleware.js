@@ -16,6 +16,8 @@ const API_METHODS = {
   '/api/projects': ['GET', 'POST', 'DELETE'],
   '/api/analyze-plan': ['POST'],
   '/api/assistant': ['POST'],
+  '/api/ai': ['POST'],
+  '/api/engineer-request': ['POST'],
   '/api/auth/login': ['POST'],
   '/api/auth/register': ['POST'],
   '/api/auth/logout': ['POST'],
