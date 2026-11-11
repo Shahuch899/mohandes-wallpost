@@ -66,22 +66,6 @@ export default function EngineerRequest() {
   const [estimateSharing, setEstimateSharing] = useState(false)
   const estimateDate = useMemo(() => currentPersianDate(), [])
 
-  const requestText = useMemo(() => {
-    const lines = [
-      'درخواست محاسبه وال‌پست توسط مهندس',
-      'مهندس وال‌پست',
-      `نام درخواست‌کننده: ${customerName.trim() || 'ذکر نشده'}`,
-      `شماره تماس: ${phone.trim() || 'ذکر نشده'}`,
-      `شهر پروژه: ${city.trim() || 'ذکر نشده'}`,
-      `فایل نقشه: ${planFile?.name || 'انتخاب نشده'}`,
-      `توضیحات: ${notes.trim() || 'ندارد'}`,
-      '',
-      'لطفاً نقشه بررسی و فهرست اقلام و برآورد قیمت توسط مهندس تهیه شود.',
-      'این درخواست بدون استفاده از تحلیل هوش مصنوعی پولی آماده شده است.',
-    ]
-    return lines.join('\n')
-  }, [customerName, phone, city, notes, planFile])
-
   const pricedEstimateLines = useMemo(() => estimateRows
     .map((row) => {
       const quantity = parsePositiveNumber(row.quantity)
@@ -161,7 +145,7 @@ export default function EngineerRequest() {
       setEstimateMessageType('success')
     } catch (error) {
       if (error?.name !== 'AbortError') {
-        setEstimateMessage('اشتراک‌گذاری انجام نشد. از لینک واتساپ یا تلگرام یا دانلود متن استفاده کن.')
+        setEstimateMessage('اشتراک‌گذاری انجام نشد. از لینک واتساپ یا دانلود متن استفاده کن.')
         setEstimateMessageType('error')
       }
     } finally {
@@ -265,7 +249,7 @@ export default function EngineerRequest() {
         throw new Error(data.message || 'ارسال درخواست انجام نشد. لطفاً دوباره تلاش کنید.')
       }
       setMessage(data.message || 'درخواست شما ثبت شد.')
-      setMessageType(data.delivery?.telegram && data.delivery?.email ? 'success' : 'info')
+      setMessageType(data.delivery?.email ? 'success' : 'info')
       trackSiteEvent('engineer_request_submit')
     } catch (error) {
       setMessage(error.message || 'ارتباط با سامانه ارسال درخواست برقرار نشد.')
@@ -275,12 +259,11 @@ export default function EngineerRequest() {
     }
   }
 
-  const whatsappHref = ENGINEER_WHATSAPP ? `https://wa.me/${ENGINEER_WHATSAPP}?text=${encodeURIComponent(requestText)}` : ''
+  const whatsappHref = ENGINEER_WHATSAPP ? `https://wa.me/${ENGINEER_WHATSAPP}` : ''
   const customerWhatsAppNumber = whatsappPhone(phone)
   const estimateWhatsAppHref = customerWhatsAppNumber
     ? `https://wa.me/${customerWhatsAppNumber}?text=${encodeURIComponent(estimateText)}`
     : `https://wa.me/?text=${encodeURIComponent(estimateText)}`
-  const estimateTelegramHref = `https://t.me/share/url?url=${encodeURIComponent('https://mohandes-wallpost.pages.dev/')}&text=${encodeURIComponent(estimateText)}`
 
   return (
     <section className="work-panel engineer-request" dir="rtl">
@@ -368,13 +351,13 @@ export default function EngineerRequest() {
         )}
 
         <button className="engineer-share-button" type="submit" disabled={sharing}>
-          {sharing ? 'در حال ارسال درخواست به تلگرام و ایمیل…' : 'ارسال درخواست و فایل نقشه'}
+          {sharing ? 'در حال ارسال درخواست و فایل نقشه به ایمیل…' : 'ارسال درخواست و فایل نقشه'}
         </button>
-        <p className="engineer-share-hint">درخواست و فایل نقشه به‌صورت خودکار به تلگرام و ایمیل دفتر ارسال می‌شود.</p>
+        <p className="engineer-share-hint">درخواست و فایل نقشه به‌صورت خودکار به ایمیل دفتر ارسال می‌شود. برای گفت‌وگوی آزاد و مستقیم، واتساپ را باز کن.</p>
 
         {whatsappHref && <>
           <a className="engineer-whatsapp-button" href={whatsappHref} target="_blank" rel="noopener noreferrer" onClick={() => trackSiteEvent('whatsapp_click')}>
-            باز کردن واتساپ و ارسال متن درخواست
+            شروع گفت‌وگوی آزاد در واتساپ
           </a>
           <p className="engineer-share-hint">اگر واتساپ را جداگانه باز کردید، فایل نقشه را هم به پیام پیوست کنید.</p>
         </>}
@@ -434,9 +417,8 @@ export default function EngineerRequest() {
         </div>
         <div className="engineer-estimate-messenger-links">
           <a className="engineer-whatsapp-button" href={estimateWhatsAppHref} target="_blank" rel="noopener noreferrer">ارسال برآورد برای مشتری در واتساپ</a>
-          <a className="engineer-telegram-button" href={estimateTelegramHref} target="_blank" rel="noopener noreferrer">باز کردن تلگرام برای ارسال برآورد</a>
         </div>
-        <p className="engineer-share-hint">برای روبیکا و برنامه‌های دیگر از «اشتراک‌گذاری در پیام‌رسان» استفاده کن؛ فایل PDF را می‌توانی با گزینهٔ چاپ/ذخیره به PDF بسازی و جداگانه پیوست کنی.</p>
+        <p className="engineer-share-hint">برای برنامه‌های دیگر از «اشتراک‌گذاری در پیام‌رسان» استفاده کن؛ فایل PDF را می‌توانی با گزینهٔ چاپ/ذخیره به PDF بسازی و جداگانه پیوست کنی.</p>
       </section>
 
       <div className="engineer-request-privacy">
