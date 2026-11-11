@@ -225,11 +225,12 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
               <figcaption><strong>مونتاژ قطعات</strong><span>نمایی از کارگاه ساخت</span></figcaption>
             </figure>
             <figure className="mw-home-gallery-card mw-home-gallery-video">
-              <video controls playsInline preload="metadata" poster="/images/workshop-assembly.webp" aria-label="ویدئوی نمونه نصب اتصالات وال‌پست">
-                <source src="/media/wallpost-installation.mp4" type="video/mp4" />
-                مرورگر شما از پخش ویدئو پشتیبانی نمی‌کند؛ <a href="/media/wallpost-installation.mp4" download>دانلود ویدئو</a>.
-              </video>
-              <figcaption><strong>ویدئوی جزئیات اجرا</strong><span>ویدئوی ارسالی از محل اجرا</span><a href="/media/wallpost-installation.mp4" download>دانلود ویدئو</a></figcaption>
+              <div className="mw-home-video-placeholder" role="img" aria-label="جایگاه ویدئوی جزئیات اجرای وال‌پست">
+                <span aria-hidden="true">▶</span>
+                <strong>ویدئوی جزئیات اجرا</strong>
+                <small>پس از بارگذاری ویدئو نمایش داده می‌شود</small>
+              </div>
+              <figcaption><strong>ویدئوی جزئیات اجرا</strong><span>در انتظار دریافت فایل و تصویر پیش‌نمایش</span></figcaption>
             </figure>
           </div>
           <p className="mw-home-gallery-note">شرح تصاویر و اطلاعات پروژه‌ها با تأیید مالک پروژه تکمیل می‌شود.</p>
