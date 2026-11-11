@@ -25,17 +25,6 @@ function validateFileBytes(bytes, mimeType) {
   return ''
 }
 
-function extractOutputText(data) {
-  if (typeof data?.output_text === 'string') return data.output_text
-  const pieces = []
-  for (const item of data?.output || []) {
-    for (const part of item.content || []) {
-      if (part.type === 'output_text' && typeof part.text === 'string') pieces.push(part.text)
-    }
-  }
-  return pieces.join('\n')
-}
-
 function parseAnalysis(text) {
   const cleaned = text.trim().replace(/^\u0060\u0060\u0060(?:json)?\s*/i, '').replace(/\s*\u0060\u0060\u0060$/, '')
   const result = JSON.parse(cleaned)
