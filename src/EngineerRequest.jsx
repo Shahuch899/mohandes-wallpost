@@ -227,7 +227,7 @@ export default function EngineerRequest() {
     if (sharing) return
     setMessage('')
     const normalizedPhone = normalizeDigits(phone).replace(/[^0-9]/g, '')
-    if (!/^09\\d{9}$/.test(normalizedPhone)) {
+    if (!/^09\d{9}$/.test(normalizedPhone)) {
       setMessage('شماره همراه را با قالب ۰۹xxxxxxxxx وارد کنید.')
       setMessageType('error')
       return
