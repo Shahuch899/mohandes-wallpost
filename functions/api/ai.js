@@ -24,13 +24,15 @@ const SYSTEM_PROMPT = `کارشناس وال‌پست طبق پیوست ششم �
 
 function normalizeMessages(input) {
   if (!Array.isArray(input)) return []
-  return input.slice(-MAX_MESSAGES).map((message) => {
+  const messages = input.slice(-MAX_MESSAGES).map((message) => {
     const role = message?.role === 'assistant' ? 'model' : message?.role === 'user' ? 'user' : ''
     if (!role || typeof message?.content !== 'string') return null
     const text = message.content.trim()
     if (!text || text.length > MAX_TEXT_LENGTH) return null
     return { role, parts: [{ text }] }
   }).filter(Boolean)
+  while (messages.length && messages[0].role === 'model') messages.shift()
+  return messages
 }
 
 async function readProductCatalog(request) {
