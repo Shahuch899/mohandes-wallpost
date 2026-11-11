@@ -231,6 +231,17 @@ export async function checkAssistantRateLimit(db, request, user) {
   return true
 }
 
+
+export async function checkGeminiRateLimit(db, request) {
+  const ip = request.headers.get('CF-Connecting-IP') || 'unknown-ip'
+  return checkOneRateLimit(db, `gemini:ip-hour:${ip}`, 3600, 20)
+}
+
+export async function checkEngineerRequestRateLimit(db, request) {
+  const ip = request.headers.get('CF-Connecting-IP') || 'unknown-ip'
+  return checkOneRateLimit(db, `engineer-request:ip-hour:${ip}`, 3600, 5)
+}
+
 function readCookie(request, name) {
   const cookie = request.headers.get('Cookie') || ''
   for (const part of cookie.split(';')) {
