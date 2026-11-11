@@ -126,7 +126,11 @@ export default function EngineeringAssistant({ onNavigate, initialPrompt = '', o
   }
 
   useEffect(() => {
-    if (initialPrompt && initialPrompt !== lastInitialPromptRef.current) {
+    if (!initialPrompt) {
+      lastInitialPromptRef.current = ''
+      return
+    }
+    if (initialPrompt !== lastInitialPromptRef.current) {
       lastInitialPromptRef.current = initialPrompt
       sendMessage(null, initialPrompt)
       onPromptConsumed?.()
