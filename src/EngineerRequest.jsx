@@ -130,7 +130,7 @@ export default function EngineerRequest() {
     if (!canShareText) {
       try {
         await navigator.clipboard.writeText(estimateText)
-        setEstimateMessage('متن فهرست کپی شد؛ آن را در واتساپ، تلگرام یا روبیکا جای‌گذاری کن.')
+        setEstimateMessage('متن فهرست کپی شد؛ آن را در واتساپ یا برنامهٔ پیام‌رسان دلخواه جای‌گذاری کن.')
         setEstimateMessageType('success')
       } catch {
         setEstimateMessage('اشتراک‌گذاری در این مرورگر در دسترس نیست. از دکمهٔ دانلود متن یا لینک پیام‌رسان استفاده کن.')
