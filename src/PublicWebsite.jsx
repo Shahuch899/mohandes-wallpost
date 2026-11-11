@@ -42,7 +42,7 @@ const questions = [
 const faqs = [
   ['برای محاسبهٔ وال‌پست چه اطلاعاتی لازم است؟', 'ابعاد و طول دیوارها، ارتفاع طبقه، ضخامت دیوار و محل ستون‌ها یا بازشوها به برآورد دقیق‌تر کمک می‌کند. هرجا اطلاعات کافی نباشد، نتیجه باید توسط مهندس بررسی شود.'],
   ['آیا برای یک محاسبه باید ثبت‌نام کنم؟', 'خیر؛ برای استفاده از محاسبهٔ سریع می‌توانی بدون ساخت حساب شروع کنی. حساب کاربری برای نگهداری پروژه‌ها و استفادهٔ مکرر در نظر گرفته شده است.'],
-  ['آیا می‌توانم نقشهٔ PDF یا تصویر ارسال کنم؟', 'بله؛ در بخش مدیریت پروژه‌ها می‌توانی نقشه را بارگذاری کنی. دسترسی به پرونده‌ها و تحلیل نقشه از مسیرهای فعلی سایت انجام می‌شود.'],
+  ['آیا می‌توانم نقشهٔ PDF یا تصویر ارسال کنم؟', 'بله؛ در بخش مدیریت پروژه‌ها می‌توانی نقشه را بارگذاری کنی. برای بررسی نقشه، فایل خود را در بخش مدیریت پروژه‌ها بارگذاری کنید.'],
   ['قیمت محصولات هر چند وقت به‌روزرسانی می‌شود؟', 'تاریخ آخرین به‌روزرسانی کنار جدول قیمت نمایش داده می‌شود. قیمت‌ها بر اساس دادهٔ موجود سامانه‌اند و پیش از سفارش باید تأیید شوند.'],
   ['آیا نتیجهٔ دستیار هوش مصنوعی تأیید نهایی مهندسی است؟', 'خیر؛ پاسخ‌ها و تحلیل‌های هوش مصنوعی راهنمای اولیه‌اند و جایگزین کنترل نقشه، ضوابط و تأیید مهندس مسئول نیستند.'],
   ['چطور درخواست بررسی توسط مهندس ثبت کنم؟', 'از کارت «درخواست بررسی توسط مهندس» وارد بخش مربوط شو و اطلاعات و فایل‌های موردنیاز پروژه را ثبت کن.'],
@@ -74,6 +74,12 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
   function goTo(target) {
     setMenuOpen(false)
     onNavigate(target)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  function askAssistantQuestion(prompt) {
+    setMenuOpen(false)
+    onNavigate('دستیار هوشمند مهندسی', { prompt })
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
@@ -129,7 +135,7 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
         </section>
 
         <section className="mw-home-section mw-home-services" aria-labelledby="mw-services-title">
-          <div className="mw-home-section-heading"><span>خدمات سامانه</span><h2 id="mw-services-title">همهٔ امکانات، یک‌جا و در دسترس</h2><p>هر ابزار را مستقیم از همین صفحه باز کن.</p></div>
+          <div className="mw-home-section-heading"><span>خدمات سامانه</span><h2 id="mw-services-title">همهٔ امکانات، یک‌جا و در دسترس</h2><p>هر ابزار را از همین صفحه انتخاب کنید.</p></div>
           <div className="mw-home-service-grid">
             {services.map((service) => (
               <article className="mw-home-service-card" key={service.target}>
@@ -143,19 +149,19 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
         </section>
 
         <section id="mw-prices" className="mw-home-section mw-home-prices" aria-labelledby="mw-prices-title">
-          <div className="mw-home-section-heading mw-home-row-heading"><div><span>کاتالوگ فروش</span><h2 id="mw-prices-title">قیمت روز محصولات</h2><p>قیمت‌ها مستقیماً از همان سرویس قیمت محصولات سایت دریافت می‌شوند.</p></div><button type="button" className="mw-home-outline-link" onClick={() => goTo('قیمت روز محصولات')}>مشاهدهٔ همهٔ قیمت‌ها<LineIcon name="arrow" /></button></div>
+          <div className="mw-home-section-heading mw-home-row-heading"><div><span>کاتالوگ فروش</span><h2 id="mw-prices-title">قیمت روز محصولات</h2><p>قیمت‌های ثبت‌شدهٔ محصولات را همراه با زمان آخرین به‌روزرسانی مشاهده کنید.</p></div><button type="button" className="mw-home-outline-link" onClick={() => goTo('قیمت روز محصولات')}>مشاهدهٔ همهٔ قیمت‌ها<LineIcon name="arrow" /></button></div>
           {priceState === 'loading' && <p className="mw-home-price-message" role="status">در حال دریافت قیمت‌های ثبت‌شده…</p>}
           {priceState === 'error' && <p className="mw-home-price-message" role="alert">دریافت قیمت‌ها در حال حاضر ممکن نیست؛ برای تلاش دوباره وارد صفحهٔ قیمت‌ها شو.</p>}
           {priceState === 'empty' && <p className="mw-home-price-message">فعلاً قیمت تأییدشده‌ای برای نمایش در صفحهٔ اول وجود ندارد.</p>}
           {priceState === 'ready' && <>
-            <div className="mw-home-price-table-wrap"><table className="mw-home-price-table"><thead><tr><th>محصول</th><th>ابعاد</th><th>قیمت</th><th>واحد</th></tr></thead><tbody>{products.map((product) => <tr key={product.id}><td>{product.name}</td><td>{faDigits(product.dimensions)}</td><td>{faMoney(product.priceToman)}</td><td>{product.unit}</td></tr>)}</tbody></table></div>
+            <div className="mw-home-price-table-wrap"><table className="mw-home-price-table"><thead><tr><th>محصول</th><th>ابعاد</th><th>قیمت ساده</th><th>قیمت با ضدزنگ</th><th>واحد</th></tr></thead><tbody>{products.map((product) => <tr key={product.id}><td>{product.name}</td><td>{faDigits(product.dimensions)}</td><td>{faMoney(product.priceToman)}</td><td>{faMoney(product.priceTomanWithAntiRust)}</td><td>{product.unit}</td></tr>)}</tbody></table></div>
             <p className="mw-home-price-updated">آخرین به‌روزرسانی منبع قیمت: <strong>{updatedAt || 'در منبع ثبت نشده'}</strong> <span>·</span> قیمت نهایی پیش از سفارش تأیید می‌شود.</p>
           </>}
         </section>
 
         <section className="mw-home-section mw-home-assistant" aria-labelledby="mw-assistant-title">
           <div className="mw-home-assistant-copy"><span>پاسخ‌گوی مهندسی</span><h2 id="mw-assistant-title">سؤالت را از دستیار هوشمند بپرس</h2><p>یکی از پرسش‌های زیر را انتخاب کن تا گفتگوی دستیار واقعی سایت باز شود.</p><button type="button" className="mw-home-primary" onClick={() => goTo('دستیار هوشمند مهندسی')}>ورود به گفتگوی دستیار</button></div>
-          <div className="mw-home-question-list">{questions.map((question) => <button type="button" key={question} onClick={() => goTo('دستیار هوشمند مهندسی')}><span>{question}</span><LineIcon name="arrow" /></button>)}</div>
+          <div className="mw-home-question-list">{questions.map((question) => <button type="button" key={question} onClick={() => askAssistantQuestion(question)}><span>{question}</span><LineIcon name="arrow" /></button>)}</div>
         </section>
 
         <section className="mw-home-section mw-home-process" aria-labelledby="mw-process-title">
@@ -165,6 +171,18 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
             <li><b>۲</b><h3>محاسبه و برآورد قیمت</h3><p>اقلام و برآورد اولیه را ببین و پیش‌فاکتور را آماده کن.</p></li>
             <li><b>۳</b><h3>بررسی مهندس و سفارش</h3><p>نتیجه را برای کنترل نهایی و هماهنگی سفارش پیگیری کن.</p></li>
           </ol>
+        </section>
+
+        <section className="mw-home-section mw-home-trust" aria-labelledby="mw-trust-title">
+          <div className="mw-home-section-heading"><span>اطمینان در انتخاب و اجرا</span><h2 id="mw-trust-title">پشتیبانی فنی و گزارش مهندسی</h2><p>هر پروژه با توجه به نقشه، مشخصات دیوار و ضوابط فنی بررسی می‌شود.</p></div>
+          <div className="mw-home-service-grid">
+            <article className="mw-home-service-card"><h3>توجه به استاندارد ۲۸۰۰</h3><p>بررسی جزئیات وال‌پست با توجه به استاندارد ۲۸۰۰، پیوست ششم و ضوابط مرتبط؛ تأیید نهایی متناسب با مدارک هر پروژه.</p></article>
+            <article className="mw-home-service-card"><h3>گزارش مهندسی</h3><p>امکان ارائه گزارش بررسی و برآورد با مهر مهندس مسئول، پس از کنترل مدارک و تأیید مسئولیت فنی پروژه.</p></article>
+          </div>
+          <div className="mw-home-section-heading"><h3>نمونه پروژه‌ها</h3><p>اطلاعات زیر برای تکمیل با نمونه‌کارهای تأییدشده شما در نظر گرفته شده است.</p></div>
+          <div className="mw-home-service-grid">
+            {['نمونه پروژه ۱', 'نمونه پروژه ۲', 'نمونه پروژه ۳'].map((label) => <article className="mw-home-service-card" key={label}><h3>{label}</h3><p>شهر: برای تکمیل</p><p>متراژ دیوار: برای تکمیل</p></article>)}
+          </div>
         </section>
 
         <section className="mw-home-section mw-home-gallery" aria-labelledby="mw-gallery-title">
@@ -188,7 +206,7 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
             </figure>
             <figure className="mw-home-gallery-card">
               <img src="/images/wallpost-fittings.webp" alt="تصویر قطعات اتصال و ورق‌های پانچ‌شده وال‌پست" loading="lazy" />
-              <figcaption><strong>قطعات اتصال</strong><span>نمونه شماتیک اتصالات</span></figcaption>
+              <figcaption><strong>قطعات اتصال</strong><span>جزئیات قطعات و اتصالات وال‌پست</span></figcaption>
             </figure>
             <figure className="mw-home-gallery-card">
               <img src="/images/workshop-frame.webp" alt="ساخت قطعه فولادی بزرگ در کارگاه" loading="lazy" />
@@ -207,14 +225,15 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
               <figcaption><strong>مونتاژ قطعات</strong><span>نمایی از کارگاه ساخت</span></figcaption>
             </figure>
             <figure className="mw-home-gallery-card mw-home-gallery-video">
-              <video controls playsInline preload="metadata" poster="/images/workshop-assembly.webp" aria-label="ویدئوی نمونه نصب اتصالات وال‌پست">
-                <source src="/media/wallpost-installation.mp4" type="video/mp4" />
-                مرورگر شما از پخش ویدئو پشتیبانی نمی‌کند.
-              </video>
-              <figcaption><strong>ویدئوی جزئیات اجرا</strong><span>ویدئوی ارسالی از محل اجرا</span></figcaption>
+              <div className="mw-home-video-placeholder" role="img" aria-label="جایگاه ویدئوی جزئیات اجرای وال‌پست">
+                <span aria-hidden="true">▶</span>
+                <strong>ویدئوی جزئیات اجرا</strong>
+                <small>پس از بارگذاری ویدئو نمایش داده می‌شود</small>
+              </div>
+              <figcaption><strong>ویدئوی جزئیات اجرا</strong><span>در انتظار دریافت فایل و تصویر پیش‌نمایش</span></figcaption>
             </figure>
           </div>
-          <p className="mw-home-gallery-note">این تصاویر برای نمایش نمونه در صفحهٔ اصلی درج شده‌اند؛ مشخصات و شرح هر پروژه در صورت نیاز تکمیل می‌شود.</p>
+          <p className="mw-home-gallery-note">شرح تصاویر و اطلاعات پروژه‌ها با تأیید مالک پروژه تکمیل می‌شود.</p>
         </section>
 
         <section className="mw-home-section mw-home-faq" aria-labelledby="mw-faq-title">
@@ -232,13 +251,15 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
           <div><h3>خدمات و راهنما</h3><button onClick={() => goTo('محاسبه توسط مهندس')}>درخواست بررسی مهندس</button><button onClick={() => goTo('قوانین و ضوابط وال‌پست')}>قوانین و ضوابط</button><a href="/terms.html">شرایط استفاده</a><a href="/privacy.html">حریم خصوصی</a></div>
           <div className="mw-home-footer-contact"><h3>تماس با ما</h3>
             <p><LineIcon name="phone" /> تلفن: <a href="tel:+989149458870" dir="ltr">۰۹۱۴۹۴۵۸۸۷۰</a></p>
-            <p><LineIcon name="location" /> دفتر: <span>پیرانشهر، خیابان قدس، ساختمان ریزیدنس</span></p>
-            <p><LineIcon name="location" /> کارگاه: <span>نقده، جادهٔ پیرانشهر به نقده، بالاتر از پمپ‌بنزین پاشایی</span></p>
+            <p><LineIcon name="location" /> دفتر: <span>آدرس دفتر در حال تکمیل</span></p>
+            <p><LineIcon name="location" /> کارگاه: <span>آدرس کارگاه در حال تکمیل</span></p>
+            <p>ساعت کاری: <span>در حال تکمیل</span></p>
           </div>
         </div>
         <div className="mw-home-footer-bottom"><span>© مهندس وال‌پست</span><span>کلیهٔ حقوق محفوظ است.</span><a href="/privacy.html">حریم خصوصی</a><a href="/terms.html">شرایط استفاده</a></div>
       </footer>
 
+      <a className="mw-floating-whatsapp" href="https://wa.me/989149458870" target="_blank" rel="noopener noreferrer" aria-label="ارتباط در واتساپ">واتساپ</a>
       <button type="button" className="mw-floating-assistant" onClick={() => goTo('دستیار هوشمند مهندسی')} aria-label="بازکردن دستیار هوشمند"><LineIcon name="chat" /><span>دستیار مهندسی</span></button>
     </div>
   )

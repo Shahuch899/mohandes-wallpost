@@ -23,7 +23,7 @@ function browserSpeechRecognition() {
   return window.SpeechRecognition || window.webkitSpeechRecognition || null
 }
 
-export default function EngineeringAssistant({ onNavigate }) {
+export default function EngineeringAssistant({ onNavigate, initialPrompt = '', onPromptConsumed }) {
   const [messages, setMessages] = useState([
     makeMessage('assistant', 'سلام! من دستیار هوشمند مهندس وال‌پست هستم. می‌توانی سؤال فنی بپرسی، تصویر نقشه بفرستی، قیمت محصولات را بررسی کنی یا از من بخواهی به بخش مناسب سایت راهنمایی‌ات کنم.\n\nپاسخ‌های فنی و تحلیل تصویر مقدماتی‌اند و جایگزین بررسی نقشه و تأیید مهندس مسئول نیستند.'),
   ])
@@ -37,6 +37,7 @@ export default function EngineeringAssistant({ onNavigate }) {
   const fileInputRef = useRef(null)
   const messagesEndRef = useRef(null)
   const inputRef = useRef(null)
+  const lastInitialPromptRef = useRef('')
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
@@ -55,12 +56,12 @@ export default function EngineeringAssistant({ onNavigate }) {
     const file = event.target.files?.[0]
     event.target.value = ''
     if (!file) return
-    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
-      showNotice('فعلاً فقط تصویر JPG، PNG یا WebP پذیرفته می‌شود. برای PDF از بخش «تحلیل هوشمند نقشه» استفاده کن.', 'error')
+    if (!['image/jpeg', 'image/png', 'application/pdf'].includes(file.type)) {
+      showNotice('فقط فایل JPG، PNG یا PDF پذیرفته می‌شود.', 'error')
       return
     }
-    if (file.size > 2.5 * 1024 * 1024) {
-      showNotice('حجم تصویر باید حداکثر ۲٫۵ مگابایت باشد. تصویر را کوچک‌تر کن و دوباره بفرست.', 'error')
+    if (file.size > 10 * 1024 * 1024) {
+      showNotice('حجم فایل باید حداکثر ۱۰ مگابایت باشد.', 'error')
       return
     }
     const reader = new FileReader()
@@ -70,18 +71,18 @@ export default function EngineeringAssistant({ onNavigate }) {
         return
       }
       setPendingImage({ name: file.name, mimeType: file.type, dataUrl: reader.result })
-      showNotice('تصویر آماده ارسال است. پرسشت را هم بنویس تا دقیق‌تر بررسی کنم.', 'success')
+      showNotice('فایل آماده ارسال است. پرسشت را بنویسید یا مستقیم ارسال کنید.', 'success')
     }
     reader.onerror = () => showNotice('خواندن تصویر ناموفق بود؛ دوباره تلاش کن.', 'error')
     reader.readAsDataURL(file)
   }
 
-  async function sendMessage(event) {
+  async function sendMessage(event, promptOverride = '') {
     event?.preventDefault?.()
-    const content = input.trim()
+    const content = String(promptOverride || input).trim()
     if ((!content && !pendingImage) || busy) return
     const userMessage = makeMessage('user', content || 'لطفاً این تصویر را از دید مهندسی ساختمان و وال‌پست بررسی مقدماتی کن.', {
-      imagePreview: pendingImage?.dataUrl || '',
+      imagePreview: pendingImage?.mimeType?.startsWith('image/') ? pendingImage.dataUrl : '',
       imageName: pendingImage?.name || '',
     })
     const nextMessages = [...messages, userMessage]
@@ -90,10 +91,10 @@ export default function EngineeringAssistant({ onNavigate }) {
     const image = pendingImage
     setPendingImage(null)
     setBusy(true)
-    showNotice('در حال بررسی و آماده‌سازی پاسخ…', 'info')
+    showNotice('در حال پاسخ…', 'info')
 
     try {
-      const response = await fetch('/api/assistant', {
+      const response = await fetch('/api/ai', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         credentials: 'same-origin',
@@ -102,7 +103,7 @@ export default function EngineeringAssistant({ onNavigate }) {
             .filter((message) => message.role === 'user' || message.role === 'assistant')
             .slice(-10)
             .map(({ role, content: text }) => ({ role, content: text })),
-          image: image ? { mimeType: image.mimeType, dataUrl: image.dataUrl } : null,
+          file: image ? { mimeType: image.mimeType, dataBase64: image.dataUrl.slice(image.dataUrl.indexOf(',') + 1) } : null,
         }),
       })
       let data
@@ -123,6 +124,18 @@ export default function EngineeringAssistant({ onNavigate }) {
       inputRef.current?.focus()
     }
   }
+
+  useEffect(() => {
+    if (!initialPrompt) {
+      lastInitialPromptRef.current = ''
+      return
+    }
+    if (initialPrompt !== lastInitialPromptRef.current) {
+      lastInitialPromptRef.current = initialPrompt
+      sendMessage(null, initialPrompt)
+      onPromptConsumed?.()
+    }
+  }, [initialPrompt])
 
   function toggleVoiceInput() {
     if (listening) {
@@ -205,6 +218,7 @@ export default function EngineeringAssistant({ onNavigate }) {
                 <div className="mw-chat-bubble">
                   <div className="mw-chat-speaker">{message.role === 'user' ? 'پیام شما' : 'دستیار مهندسی'}</div>
                   {message.imagePreview && <img className="mw-chat-image" src={message.imagePreview} alt={message.imageName || 'تصویر پیوست‌شده'} />}
+                  {message.imageName && !message.imagePreview && <div className="mw-chat-file-attachment">📄 {message.imageName}</div>}
                   <p>{message.content}</p>
                   {message.suggestedAction?.section && (
                     <div className="mw-chat-suggested-action">
@@ -228,7 +242,7 @@ export default function EngineeringAssistant({ onNavigate }) {
 
           {pendingImage && (
             <div className="mw-assistant-pending-image">
-              <img src={pendingImage.dataUrl} alt="پیش‌نمایش تصویر انتخاب‌شده" />
+              {pendingImage.mimeType.startsWith('image/') ? <img src={pendingImage.dataUrl} alt="پیش‌نمایش تصویر انتخاب‌شده" /> : <span>📄 PDF</span>}
               <span>{pendingImage.name}</span>
               <button type="button" onClick={() => setPendingImage(null)} aria-label="حذف تصویر">×</button>
             </div>
@@ -253,7 +267,7 @@ export default function EngineeringAssistant({ onNavigate }) {
             />
             <div className="mw-assistant-composer-actions">
               <div>
-                <input ref={fileInputRef} className="mw-assistant-file-input" type="file" accept="image/png,image/jpeg,image/webp" onChange={handleImageSelection} />
+                <input ref={fileInputRef} className="mw-assistant-file-input" type="file" accept="image/png,image/jpeg,application/pdf,.pdf" onChange={handleImageSelection} />
                 <button type="button" className="mw-assistant-tool-button" onClick={() => fileInputRef.current?.click()} disabled={busy}>＋ تصویر نقشه</button>
                 <button type="button" className={`mw-assistant-tool-button ${listening ? 'is-listening' : ''}`} onClick={toggleVoiceInput} disabled={busy}>{listening ? '■ توقف شنیدن' : '🎙 گفتار فارسی'}</button>
               </div>
@@ -268,7 +282,7 @@ export default function EngineeringAssistant({ onNavigate }) {
             <h3>شروع سریع</h3>
             <p>یکی از موضوعات زیر را انتخاب کن تا گفتگو شروع شود.</p>
             {QUICK_PROMPTS.map((prompt) => (
-              <button type="button" className="mw-assistant-prompt" key={prompt} onClick={() => { setInput(prompt); inputRef.current?.focus() }}>{prompt}</button>
+              <button type="button" className="mw-assistant-prompt" key={prompt} onClick={() => sendMessage(null, prompt)}>{prompt}</button>
             ))}
           </section>
           <section className="mw-assistant-side-card">

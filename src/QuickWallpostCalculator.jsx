@@ -4,9 +4,8 @@ import EngineeringReviewPanel from './EngineeringReviewPanel.jsx'
 import { SITE_CONFIG, hasSiteValue } from './config/site.ts'
 import { trackSiteEvent } from './config/analytics.js'
 
-const MAX_FILE_BYTES = 15 * 1024 * 1024
-const TURNSTILE_SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY || ''
-const allowedTypes = new Set(['application/pdf', 'image/jpeg', 'image/png', 'image/webp'])
+const MAX_FILE_BYTES = 10 * 1024 * 1024
+const allowedTypes = new Set(['application/pdf', 'image/jpeg', 'image/png'])
 
 function invoiceNumber(value) {
   const normalized = String(value ?? '')
@@ -91,7 +90,7 @@ function fileToBase64(file) {
   })
 }
 
-export default function QuickWallpostCalculator({ onOpenAccount }) {
+export default function QuickWallpostCalculator({ onOpenAccount, onEngineerRequest }) {
   const [file, setFile] = useState(null)
   const [previewUrl, setPreviewUrl] = useState('')
   useEffect(() => () => { if (previewUrl) URL.revokeObjectURL(previewUrl) }, [previewUrl])
@@ -100,14 +99,13 @@ export default function QuickWallpostCalculator({ onOpenAccount }) {
   const [clearWallHeightMeters, setClearWallHeightMeters] = useState('')
   const [exteriorWallThicknessCm, setExteriorWallThicknessCm] = useState('15')
   const [interiorWallThicknessCm, setInteriorWallThicknessCm] = useState('10')
+  const [antiRust, setAntiRust] = useState(false)
   const [editingHeight, setEditingHeight] = useState(false)
   const [notes, setNotes] = useState('')
   const [busy, setBusy] = useState(false)
   const [uploadProgress, setUploadProgress] = useState(0)
   const analysisAbortController = useRef(null)
   const [message, setMessage] = useState('')
-  const [turnstileToken, setTurnstileToken] = useState('')
-  const turnstileWidgetId = useRef(null)
   const [result, setResult] = useState(null)
   const [materialItems, setMaterialItems] = useState(initialMaterialItems)
   const [invoiceNo, setInvoiceNo] = useState('FACT-001')
@@ -123,42 +121,7 @@ export default function QuickWallpostCalculator({ onOpenAccount }) {
   const [invoiceDescription, setInvoiceDescription] = useState('فروش و اجرای تخصصی وال‌پست')
   const [bankDetails, setBankDetails] = useState('')
 
-  useEffect(() => {
-    if (!TURNSTILE_SITE_KEY) return undefined
-    let disposed = false
-    let script = document.querySelector('script[data-mw-turnstile]')
-    const renderWidget = () => {
-      if (disposed || !window.turnstile || !document.getElementById('mw-turnstile-widget')) return
-      if (turnstileWidgetId.current !== null) return
-      turnstileWidgetId.current = window.turnstile.render('#mw-turnstile-widget', {
-        sitekey: TURNSTILE_SITE_KEY,
-        theme: 'light',
-        callback: (token) => setTurnstileToken(token),
-        'expired-callback': () => setTurnstileToken(''),
-        'error-callback': () => setTurnstileToken(''),
-      })
-    }
-    if (!script) {
-      script = document.createElement('script')
-      script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
-      script.async = true
-      script.defer = true
-      script.dataset.mwTurnstile = 'true'
-      script.addEventListener('load', renderWidget, { once: true })
-      document.head.appendChild(script)
-    } else if (window.turnstile) {
-      renderWidget()
-    } else {
-      script.addEventListener('load', renderWidget, { once: true })
-    }
-    return () => {
-      disposed = true
-      if (turnstileWidgetId.current !== null && window.turnstile) {
-        window.turnstile.remove(turnstileWidgetId.current)
-        turnstileWidgetId.current = null
-      }
-    }
-  }, [])
+
 
   const materialTotals = materialItems.reduce((sum, item) => {
     const unitWeight = itemWeightKg(item)
@@ -194,11 +157,11 @@ export default function QuickWallpostCalculator({ onOpenAccount }) {
     event.target.value = ''
     if (!selected) return
     if (!allowedTypes.has(selected.type)) {
-      setMessage('فقط فایل PDF، JPG، PNG یا WebP قابل قبول است.')
+      setMessage('فقط فایل PDF، JPG یا PNG قابل قبول است.')
       return
     }
     if (selected.size > MAX_FILE_BYTES) {
-      setMessage('حجم نقشه باید حداکثر ۱۵ مگابایت باشد.')
+      setMessage('حجم نقشه باید حداکثر ۱۰ مگابایت باشد.')
       return
     }
     if (previewUrl) URL.revokeObjectURL(previewUrl)
@@ -230,10 +193,6 @@ export default function QuickWallpostCalculator({ onOpenAccount }) {
         ? { ...item, lengthCm: String(Math.round(height * 100)) }
         : item
     ))
-    if (!TURNSTILE_SITE_KEY || !turnstileToken) {
-      setMessage('برای تحلیل خودکار، تأیید امنیتی لازم است. در صورت در دسترس نبودن آن، درخواست بررسی توسط مهندس را ثبت کنید.')
-      return
-    }
     trackSiteEvent('plan_submit')
     const controller = new AbortController()
     analysisAbortController.current = controller
@@ -244,12 +203,12 @@ export default function QuickWallpostCalculator({ onOpenAccount }) {
     try {
       const formData = new FormData()
       formData.append('file', file, file.name)
-      formData.append('turnstileToken', turnstileToken)
       formData.append('drawingType', 'تشخیص خودکار')
       formData.append('notes', notes.trim())
       formData.append('wallHeight', String(height))
       formData.append('exteriorWallThicknessCm', String(exteriorThickness))
       formData.append('interiorWallThicknessCm', String(interiorThickness))
+      formData.append('antiRust', String(antiRust))
       formData.append('projectName', 'محاسبه سریع مشتری')
       formData.append('city', '')
       formData.append('buildingType', 'نامشخص')
@@ -260,7 +219,7 @@ export default function QuickWallpostCalculator({ onOpenAccount }) {
         setMessage(data.message || 'بررسی نقشه انجام نشد. کمی بعد دوباره تلاش کن.')
         return
       }
-      setResult(data.analysis)
+      setResult({ ...data.analysis, priceEstimate: data.priceEstimate || null })
       setMessage('بررسی اولیه تمام شد. موارد نامطمئن باید توسط مهندس کنترل شوند.')
     } catch (error) {
       if (error?.name === 'AbortError') {
@@ -319,18 +278,17 @@ export default function QuickWallpostCalculator({ onOpenAccount }) {
           </label>
         </div>
 
+        <label className="customer-coating-option">
+          <input type="checkbox" checked={antiRust} onChange={(event) => setAntiRust(event.target.checked)} />
+          <span><strong>محاسبه برآورد با ضدزنگ</strong><small>در صورت انتخاب، قیمت اقلام از ستون قیمت با ضدزنگ کاتالوگ محصولات دریافت می‌شود.</small></span>
+        </label>
+
         <label className="quick-notes">
           توضیحات <span>(اختیاری)</span>
           <textarea rows="2" value={notes} maxLength={1000} onChange={(event) => setNotes(event.target.value)} placeholder="اگر نکته خاصی هست اینجا بنویس؛ در غیر این صورت خالی بگذار." />
         </label>
 
-        {TURNSTILE_SITE_KEY ? (
-          <div className="quick-turnstile-wrap">
-            <div id="mw-turnstile-widget" aria-label="تأیید امنیتی" />
-          </div>
-        ) : (
-          <p className="form-message" role="note">تحلیل خودکار پس از تنظیم تأیید امنیتی فعال می‌شود؛ در حال حاضر می‌توانید درخواست بررسی توسط مهندس را ثبت کنید.</p>
-        )}
+        <p className="form-message" role="note">تحلیل با Gemini انجام می‌شود؛ نتیجه تخمینی است و باید توسط مهندس مسئول بررسی شود.</p>
 
         {busy && (
           <div className="quick-upload-progress" role="status" aria-live="polite">
@@ -339,7 +297,7 @@ export default function QuickWallpostCalculator({ onOpenAccount }) {
             <button className="secondary-button quick-submit" type="button" onClick={() => analysisAbortController.current?.abort()}>لغو درخواست</button>
           </div>
         )}
-        <button className="primary-button quick-submit" type="submit" disabled={busy || !file || !turnstileToken}>
+        <button className="primary-button quick-submit" type="submit" disabled={busy || !file}>
           {busy ? 'در حال بررسی نقشه…' : 'بررسی نقشه با هوش مصنوعی'}
         </button>
         <button
@@ -366,6 +324,34 @@ export default function QuickWallpostCalculator({ onOpenAccount }) {
         <section className="quick-result" aria-live="polite">
           <h3>نتیجه بررسی اولیه</h3>
           <p>{result.summary || 'خلاصه‌ای از نقشه ارائه نشد.'}</p>
+          {result.wallSummary && (
+            <section className="quick-result-summary">
+              <h4>جدول برآورد اولیه دیوارها و اجزای وال‌پست</h4>
+              {Array.isArray(result.wallSummary.wallSegments) && result.wallSummary.wallSegments.length > 0 && (
+                <div className="quick-result-table-wrap"><table><thead><tr><th>شناسه دیوار</th><th>طول (متر)</th><th>ارتفاع (متر)</th><th>اطمینان</th></tr></thead><tbody>
+                  {result.wallSummary.wallSegments.map((wall, index) => <tr key={wall.label + index}><td>{wall.label}</td><td>{wall.lengthMeters === null ? 'نامشخص' : invoiceDecimal(wall.lengthMeters)}</td><td>{wall.heightMeters === null ? 'نامشخص' : invoiceDecimal(wall.heightMeters)}</td><td>{wall.confidence}</td></tr>)}
+                </tbody></table></div>
+              )}
+              <div className="quick-result-table-wrap"><table><thead><tr><th>جزء</th><th>تعداد تخمینی</th></tr></thead><tbody>
+                <tr><td>وادار انتهایی U</td><td>{result.wallSummary.uCount === null ? 'نامشخص' : invoiceDecimal(result.wallSummary.uCount, 0)}</td></tr>
+                <tr><td>وادار میانی H</td><td>{result.wallSummary.hCount === null ? 'نامشخص' : invoiceDecimal(result.wallSummary.hCount, 0)}</td></tr>
+                <tr><td>ناودانی منقطع</td><td>{result.wallSummary.channelCount === null ? 'نامشخص' : invoiceDecimal(result.wallSummary.channelCount, 0)}</td></tr>
+              </tbody></table></div>
+              {result.wallSummary.countBasis && <p>{result.wallSummary.countBasis}</p>}
+            </section>
+          )}
+          {result.priceEstimate && (
+            <section className="quick-result-price">
+              <h4>برآورد قیمت بر اساس کاتالوگ محصولات</h4>
+              <div className="quick-result-table-wrap"><table><thead><tr><th>محصول</th><th>تعداد</th><th>قیمت واحد</th><th>مبلغ</th></tr></thead><tbody>
+                {result.priceEstimate.items.map((item, index) => <tr key={item.name + index}><td>{item.name}</td><td>{invoiceDecimal(item.quantity, 0)}</td><td>{invoiceMoney(item.unitPriceToman)}</td><td>{invoiceMoney(item.amountToman)}</td></tr>)}
+              </tbody></table></div>
+              <strong>جمع برآورد: {invoiceMoney(result.priceEstimate.totalToman)} تومان</strong>
+              <p>{result.priceEstimate.note} آخرین به‌روزرسانی قیمت: {result.priceEstimate.updatedAt}</p>
+            </section>
+          )}
+          <p className="form-message" role="note">نتیجه تخمینی است و جای محاسبهٔ مهندس را نمی‌گیرد.</p>
+          <button className="primary-button" type="button" onClick={() => onEngineerRequest?.()} disabled={!onEngineerRequest}>ارسال نتیجه به فرم درخواست بررسی مهندس</button>
           {Array.isArray(result.wallpostRecommendations) && result.wallpostRecommendations.length > 0 && !result.wallpostRecommendations.some((item) => Array.isArray(item.placementPoints) && item.placementPoints.some((point) => Number.isFinite(point.x) && Number.isFinite(point.y))) && (
             <p className="form-message" role="status">هوش مصنوعی برای این نقشه محل‌های جانمایی قابل نمایش با اطمینان کافی برنگرداند. فهرست ابهام‌ها را بررسی کن؛ نبودن نشان روی نقشه به معنی نبودن نیاز به وال‌پست نیست.</p>
           )}

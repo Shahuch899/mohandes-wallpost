@@ -292,3 +292,16 @@ export function normalizeEmail(value) {
 export function validEmail(email) {
   return email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
 }
+
+
+// Gemini requests: enforce a strict per-IP hourly ceiling using the existing D1 rate-limit table.
+export async function checkGeminiRateLimit(db, request) {
+  const ip = request.headers.get('CF-Connecting-IP') || 'unknown-ip'
+  return checkOneRateLimit(db, `gemini:ip-hour:${ip}`, 3600, 20)
+}
+
+
+export async function checkEngineerRequestRateLimit(db, request) {
+  const ip = request.headers.get('CF-Connecting-IP') || 'unknown-ip'
+  return checkOneRateLimit(db, `engineer-request:ip-hour:${ip}`, 3600, 5)
+}

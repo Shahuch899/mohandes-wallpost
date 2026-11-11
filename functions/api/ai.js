@@ -1,0 +1,188 @@
+import {
+  checkGeminiRateLimit,
+  hasDatabase,
+  isSameOrigin,
+  jsonResponse,
+} from '../_shared/auth.js'
+
+const MODEL = 'gemini-2.5-flash'
+const MAX_BODY_BYTES = 15 * 1024 * 1024
+const MAX_MESSAGES = 12
+const MAX_TEXT_LENGTH = 3500
+const MAX_FILE_BYTES = 10 * 1024 * 1024
+const ALLOWED_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'application/pdf'])
+
+const SYSTEM_PROMPT = `کارشناس وال‌پست طبق پیوست ششم استاندارد ۲۸۰۰ و مبحث ششم مقررات ملی ساختمان. اگر مطمئن نیستی بگو و کاربر را به مهندس ارجاع بده.
+
+راهنمای تکمیلی:
+- فارسی روان، محترمانه و حرفه‌ای پاسخ بده؛ از ساختن عدد، قیمت، بند استاندارد یا تأییدیه مهندسی خودداری کن.
+- داده قطعی، فرض، برآورد و مورد نیازمند اندازه‌گیری را جدا کن.
+- پارامترهای اجرایی اختصاصی مالک سایت را بند رسمی استاندارد معرفی نکن.
+- بدون نقشه مصوب، مشخصات مصالح، شرایط تکیه‌گاهی و محاسبات پروژه، کفایت طراحی یا انطباق آیین‌نامه‌ای را تأیید نکن.
+- قیمت‌ها فقط از کاتالوگ محصولات درج‌شده در پیام سیستم هستند؛ اگر محصول یا قیمت در کاتالوگ نیست، قیمت نساز.
+- تحلیل تصویر یا PDF مقدماتی است و جای بررسی و تأیید مهندس مسئول را نمی‌گیرد.`
+
+function normalizeMessages(input) {
+  if (!Array.isArray(input)) return []
+  const messages = input.slice(-MAX_MESSAGES).map((message) => {
+    const role = message?.role === 'assistant' ? 'model' : message?.role === 'user' ? 'user' : ''
+    if (!role || typeof message?.content !== 'string') return null
+    const text = message.content.trim()
+    if (!text || text.length > MAX_TEXT_LENGTH) return null
+    return { role, parts: [{ text }] }
+  }).filter(Boolean)
+  while (messages.length && messages[0].role === 'model') messages.shift()
+  return messages
+}
+
+async function readProductCatalog(request) {
+  try {
+    const response = await fetch(new URL('/api/products', request.url), {
+      headers: { Accept: 'application/json' },
+    })
+    if (!response.ok) return 'کاتالوگ محصولات در این درخواست در دسترس نیست؛ هیچ قیمتی اعلام نکن.'
+    const data = await response.json()
+    const products = Array.isArray(data?.products) ? data.products.slice(0, 60) : []
+    return JSON.stringify({
+      updatedAt: data.updatedAt || 'نامشخص',
+      products: products.map((item) => ({
+        name: item.name,
+        dimensions: item.dimensions,
+        unit: item.unit,
+        priceToman: item.priceToman,
+        priceTomanWithAntiRust: item.priceTomanWithAntiRust,
+      })),
+    })
+  } catch {
+    return 'کاتالوگ محصولات در این درخواست در دسترس نیست؛ هیچ قیمتی اعلام نکن.'
+  }
+}
+
+function validFile(file) {
+  if (!file || typeof file !== 'object') return false
+  if (!ALLOWED_MIME_TYPES.has(file.mimeType)) return false
+  if (typeof file.dataBase64 !== 'string' || !file.dataBase64.length) return false
+  if (file.dataBase64.length > Math.ceil(MAX_FILE_BYTES / 3) * 4 + 8) return false
+  return /^[A-Za-z0-9+/]+={0,2}$/.test(file.dataBase64)
+}
+
+export async function onRequestPost({ request, env }) {
+  if (!isSameOrigin(request)) {
+    return jsonResponse({ ok: false, code: 'ORIGIN_REJECTED', message: 'مبدأ درخواست معتبر نیست.' }, 403)
+  }
+  if (!hasDatabase(env)) {
+    return jsonResponse({ ok: false, code: 'SERVICE_UNAVAILABLE', message: 'کنترل ایمنی سرویس موقتاً در دسترس نیست.' }, 503)
+  }
+  if (!env?.GEMINI_API_KEY) {
+    return jsonResponse({ ok: false, code: 'GEMINI_NOT_CONFIGURED', message: 'کلید Gemini در تنظیمات امن Cloudflare ثبت نشده است.' }, 503)
+  }
+
+  let raw
+  try {
+    raw = await request.text()
+  } catch {
+    return jsonResponse({ ok: false, code: 'INVALID_BODY', message: 'خواندن درخواست ناموفق بود.' }, 400)
+  }
+  if (new TextEncoder().encode(raw).byteLength > MAX_BODY_BYTES) {
+    return jsonResponse({ ok: false, code: 'BODY_TOO_LARGE', message: 'حجم پیام یا فایل بیش از ۱۰ مگابایت است.' }, 413)
+  }
+
+  let body
+  try {
+    body = JSON.parse(raw)
+  } catch {
+    return jsonResponse({ ok: false, code: 'INVALID_JSON', message: 'ساختار درخواست معتبر نیست.' }, 400)
+  }
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return jsonResponse({ ok: false, code: 'INVALID_BODY', message: 'اطلاعات ارسالی معتبر نیست.' }, 400)
+  }
+
+  const messages = normalizeMessages(body.messages)
+  if (!messages.length || messages[messages.length - 1].role !== 'user') {
+    return jsonResponse({ ok: false, code: 'INVALID_MESSAGES', message: 'آخرین پیام گفتگو باید پیام شما باشد؛ متن را بررسی کنید.' }, 400)
+  }
+
+  let filePart = null
+  if (body.file != null) {
+    if (!validFile(body.file)) {
+      return jsonResponse({ ok: false, code: 'INVALID_FILE', message: 'فقط فایل JPG، PNG یا PDF تا ۱۰ مگابایت پذیرفته می‌شود.' }, 400)
+    }
+    let bytes
+    try {
+      const binary = atob(body.file.dataBase64)
+      if (binary.length > MAX_FILE_BYTES) {
+        return jsonResponse({ ok: false, code: 'FILE_TOO_LARGE', message: 'حجم فایل باید حداکثر ۱۰ مگابایت باشد.' }, 413)
+      }
+      bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0))
+    } catch {
+      return jsonResponse({ ok: false, code: 'INVALID_FILE', message: 'محتوای فایل قابل خواندن نیست.' }, 400)
+    }
+    const signatureValid = body.file.mimeType === 'application/pdf'
+      ? new TextDecoder().decode(bytes.subarray(0, 5)) === '%PDF-'
+      : body.file.mimeType === 'image/jpeg'
+        ? bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff
+        : bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47
+    if (!signatureValid) {
+      return jsonResponse({ ok: false, code: 'INVALID_FILE_SIGNATURE', message: 'محتوای فایل با پسوند اعلام‌شده مطابقت ندارد.' }, 400)
+    }
+    filePart = { inlineData: { mimeType: body.file.mimeType, data: body.file.dataBase64 } }
+  }
+
+  const allowed = await checkGeminiRateLimit(env.DB, request)
+  if (!allowed) {
+    return jsonResponse({ ok: false, code: 'GEMINI_RATE_LIMIT', message: 'سقف ۲۰ درخواست در ساعت برای این اتصال تکمیل شده است. لطفاً بعداً دوباره تلاش کنید.' }, 429)
+  }
+
+  const catalog = await readProductCatalog(request)
+  const systemInstruction = `${SYSTEM_PROMPT}\n\nکاتالوگ واقعی محصولات و قیمت‌های سایت (تنها مرجع مجاز قیمت):\n${catalog}`
+  const contents = messages.map((message, index) => {
+    if (filePart && index === messages.length - 1) {
+      return { role: message.role, parts: [...message.parts, filePart] }
+    }
+    return message
+  })
+  if (filePart) {
+    contents[contents.length - 1].parts[0].text += '\nفایل پیوست را بررسی مقدماتی کن. اگر مقیاس یا اندازه‌گذاری خوانا نیست، مقدار را نامشخص اعلام کن.'
+  }
+
+  let upstream
+  try {
+    upstream = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-goog-api-key': env.GEMINI_API_KEY,
+      },
+      signal: AbortSignal.timeout(60000),
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: systemInstruction }] },
+        contents,
+        generationConfig: {
+          temperature: 0.25,
+          maxOutputTokens: filePart ? 4096 : 2048,
+          responseMimeType: 'text/plain',
+        },
+      }),
+    })
+  } catch (error) {
+    console.error('Gemini request failed:', { name: error?.name || 'Error' })
+    return jsonResponse({ ok: false, code: 'GEMINI_NETWORK_ERROR', message: 'ارتباط با سرویس Gemini برقرار نشد. اتصال را بررسی کنید و دوباره تلاش کنید.' }, 502)
+  }
+
+  if (!upstream.ok) {
+    const status = upstream.status
+    console.error('Gemini API returned an error:', { status })
+    if (status === 400) return jsonResponse({ ok: false, code: 'GEMINI_BAD_REQUEST', message: 'فایل یا متن ارسالی برای Gemini قابل پردازش نیست. فایل دیگری امتحان کنید.' }, 400)
+    if (status === 401 || status === 403) return jsonResponse({ ok: false, code: 'GEMINI_AUTH_ERROR', message: 'کلید Gemini معتبر نیست یا دسترسی پروژه به API فعال نشده است. تنظیمات کلید را بررسی کنید.' }, 502)
+    if (status === 429) return jsonResponse({ ok: false, code: 'GEMINI_CAPACITY', message: 'ظرفیت یا سهمیه Gemini موقتاً تکمیل شده است. کمی بعد دوباره تلاش کنید.' }, 503)
+    return jsonResponse({ ok: false, code: 'GEMINI_UPSTREAM_ERROR', message: 'Gemini نتوانست پاسخ را آماده کند. کمی بعد دوباره تلاش کنید.' }, 502)
+  }
+
+  const data = await upstream.json().catch(() => null)
+  const answer = data?.candidates?.[0]?.content?.parts?.map((part) => part.text || '').join('\n').trim()
+  if (!answer) {
+    return jsonResponse({ ok: false, code: 'GEMINI_EMPTY_RESPONSE', message: 'پاسخ Gemini خالی بود. پرسش یا فایل واضح‌تری ارسال کنید.' }, 502)
+  }
+
+  return jsonResponse({ ok: true, answer, model: MODEL })
+}

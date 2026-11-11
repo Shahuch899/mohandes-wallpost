@@ -3441,3 +3441,12 @@ footer span:first-child {
     background: #e7d200 !important;
   }
 }
+
+
+.quick-result-summary,.quick-result-price{margin:18px 0;padding:16px;border:1px solid #d8e1e9;border-radius:14px;background:#fff;min-width:0}
+.quick-result-summary h4,.quick-result-price h4{margin:0 0 12px;color:#18364d}
+.quick-result-table-wrap{width:100%;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;margin:10px 0}
+.quick-result-table-wrap table{width:100%;min-width:520px;border-collapse:collapse}
+.quick-result-table-wrap th,.quick-result-table-wrap td{padding:10px 12px;border:1px solid #dce3e9;text-align:right;white-space:nowrap}
+.quick-result-price>strong{display:block;margin:12px 0;font-size:18px}
+@media(max-width:420px){.quick-result-summary,.quick-result-price{padding:12px}.quick-result-table-wrap th,.quick-result-table-wrap td{padding:9px;font-size:13px}}
