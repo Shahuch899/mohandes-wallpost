@@ -6,7 +6,7 @@ import {
 } from '../_shared/auth.js'
 
 const MODEL = 'gemini-2.5-flash'
-const MAX_BODY_BYTES = 12 * 1024 * 1024
+const MAX_BODY_BYTES = 15 * 1024 * 1024
 const MAX_MESSAGES = 12
 const MAX_TEXT_LENGTH = 3500
 const MAX_FILE_BYTES = 10 * 1024 * 1024
