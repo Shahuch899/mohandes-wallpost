@@ -262,9 +262,9 @@ export async function onRequestPost({ request, env }) {
         basis: typeof point?.basis === 'string' ? point.basis.slice(0, 300) : '',
       })).filter((point) => point.x !== null && point.y !== null),
     }))
-    return jsonResponse({ ok: true, model: selectedModel, analysis })
+    return jsonResponse({ ok: true, model: 'gemini-2.5-flash', analysis })
   } catch (error) {
-    console.error('Could not parse BeatAPI analysis response:', error)
+    console.error('Could not parse Gemini analysis response:', { requestId, name: error?.name || 'Error' })
     return jsonResponse({ ok: false, message: 'پاسخ هوش مصنوعی قابل خواندن نبود. دوباره تلاش کن.' }, 502)
   }
 }
