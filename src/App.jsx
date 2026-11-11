@@ -254,6 +254,7 @@ export default function App() {
   const [authBusy, setAuthBusy] = useState(false)
   const [userStorageReady, setUserStorageReady] = useState(!authEnabled)
   const [selected, setSelected] = useState(null)
+  const [assistantPrompt, setAssistantPrompt] = useState('')
   useEffect(() => {
     const privatePanel = Boolean(authUser || selected)
     let robots = document.querySelector('meta[name="robots"]')
@@ -535,8 +536,9 @@ export default function App() {
     setMessage('')
   }
 
-  function navigateTo(section = null) {
+  function navigateTo(section = null, prompt = '') {
     setSelected(section)
+    if (section === 'دستیار هوشمند مهندسی') setAssistantPrompt(prompt)
     setMobileMenuOpen(false)
   }
 
@@ -1154,7 +1156,7 @@ async function openSavedFile(file) {
         </header>
 
         {selected === 'دستیار هوشمند مهندسی' && (
-          <Suspense fallback={<LazyFallback />}><EngineeringAssistant onNavigate={navigateTo} /></Suspense>
+          <Suspense fallback={<LazyFallback />}><EngineeringAssistant onNavigate={navigateTo} initialPrompt={assistantPrompt} /></Suspense>
         )}
 
         {selected === 'پنل مدیریت' && (
