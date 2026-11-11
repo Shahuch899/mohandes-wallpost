@@ -91,7 +91,7 @@ function fileToBase64(file) {
   })
 }
 
-export default function QuickWallpostCalculator({ onOpenAccount }) {
+export default function QuickWallpostCalculator({ onOpenAccount, onEngineerRequest }) {
   const [file, setFile] = useState(null)
   const [previewUrl, setPreviewUrl] = useState('')
   useEffect(() => () => { if (previewUrl) URL.revokeObjectURL(previewUrl) }, [previewUrl])
@@ -255,7 +255,7 @@ export default function QuickWallpostCalculator({ onOpenAccount }) {
         setMessage(data.message || 'بررسی نقشه انجام نشد. کمی بعد دوباره تلاش کن.')
         return
       }
-      setResult(data.analysis)
+      setResult({ ...data.analysis, priceEstimate: data.priceEstimate || null })
       setMessage('بررسی اولیه تمام شد. موارد نامطمئن باید توسط مهندس کنترل شوند.')
     } catch (error) {
       if (error?.name === 'AbortError') {
@@ -361,6 +361,34 @@ export default function QuickWallpostCalculator({ onOpenAccount }) {
         <section className="quick-result" aria-live="polite">
           <h3>نتیجه بررسی اولیه</h3>
           <p>{result.summary || 'خلاصه‌ای از نقشه ارائه نشد.'}</p>
+          {result.wallSummary && (
+            <section className="quick-result-summary">
+              <h4>جدول برآورد اولیه دیوارها و اجزای وال‌پست</h4>
+              {Array.isArray(result.wallSummary.wallSegments) && result.wallSummary.wallSegments.length > 0 && (
+                <div className="quick-result-table-wrap"><table><thead><tr><th>شناسه دیوار</th><th>طول (متر)</th><th>ارتفاع (متر)</th><th>اطمینان</th></tr></thead><tbody>
+                  {result.wallSummary.wallSegments.map((wall, index) => <tr key={wall.label + index}><td>{wall.label}</td><td>{wall.lengthMeters === null ? 'نامشخص' : invoiceDecimal(wall.lengthMeters)}</td><td>{wall.heightMeters === null ? 'نامشخص' : invoiceDecimal(wall.heightMeters)}</td><td>{wall.confidence}</td></tr>)}
+                </tbody></table></div>
+              )}
+              <div className="quick-result-table-wrap"><table><thead><tr><th>جزء</th><th>تعداد تخمینی</th></tr></thead><tbody>
+                <tr><td>وادار انتهایی U</td><td>{result.wallSummary.uCount === null ? 'نامشخص' : invoiceDecimal(result.wallSummary.uCount, 0)}</td></tr>
+                <tr><td>وادار میانی H</td><td>{result.wallSummary.hCount === null ? 'نامشخص' : invoiceDecimal(result.wallSummary.hCount, 0)}</td></tr>
+                <tr><td>ناودانی منقطع</td><td>{result.wallSummary.channelCount === null ? 'نامشخص' : invoiceDecimal(result.wallSummary.channelCount, 0)}</td></tr>
+              </tbody></table></div>
+              {result.wallSummary.countBasis && <p>{result.wallSummary.countBasis}</p>}
+            </section>
+          )}
+          {result.priceEstimate && (
+            <section className="quick-result-price">
+              <h4>برآورد قیمت بر اساس کاتالوگ محصولات</h4>
+              <div className="quick-result-table-wrap"><table><thead><tr><th>محصول</th><th>تعداد</th><th>قیمت واحد</th><th>مبلغ</th></tr></thead><tbody>
+                {result.priceEstimate.items.map((item, index) => <tr key={item.name + index}><td>{item.name}</td><td>{invoiceDecimal(item.quantity, 0)}</td><td>{invoiceMoney(item.unitPriceToman)}</td><td>{invoiceMoney(item.amountToman)}</td></tr>)}
+              </tbody></table></div>
+              <strong>جمع برآورد: {invoiceMoney(result.priceEstimate.totalToman)} تومان</strong>
+              <p>{result.priceEstimate.note} آخرین به‌روزرسانی قیمت: {result.priceEstimate.updatedAt}</p>
+            </section>
+          )}
+          <p className="form-message" role="note">نتیجه تخمینی است و جای محاسبهٔ مهندس را نمی‌گیرد.</p>
+          <button className="primary-button" type="button" onClick={() => onEngineerRequest?.()} disabled={!onEngineerRequest}>ارسال نتیجه به فرم درخواست بررسی مهندس</button>
           {Array.isArray(result.wallpostRecommendations) && result.wallpostRecommendations.length > 0 && !result.wallpostRecommendations.some((item) => Array.isArray(item.placementPoints) && item.placementPoints.some((point) => Number.isFinite(point.x) && Number.isFinite(point.y))) && (
             <p className="form-message" role="status">هوش مصنوعی برای این نقشه محل‌های جانمایی قابل نمایش با اطمینان کافی برنگرداند. فهرست ابهام‌ها را بررسی کن؛ نبودن نشان روی نقشه به معنی نبودن نیاز به وال‌پست نیست.</p>
           )}
