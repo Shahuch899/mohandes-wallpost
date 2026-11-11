@@ -148,7 +148,7 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
           {priceState === 'error' && <p className="mw-home-price-message" role="alert">دریافت قیمت‌ها در حال حاضر ممکن نیست؛ برای تلاش دوباره وارد صفحهٔ قیمت‌ها شو.</p>}
           {priceState === 'empty' && <p className="mw-home-price-message">فعلاً قیمت تأییدشده‌ای برای نمایش در صفحهٔ اول وجود ندارد.</p>}
           {priceState === 'ready' && <>
-            <div className="mw-home-price-table-wrap"><table className="mw-home-price-table"><thead><tr><th>محصول</th><th>ابعاد</th><th>قیمت</th><th>واحد</th></tr></thead><tbody>{products.map((product) => <tr key={product.id}><td>{product.name}</td><td>{faDigits(product.dimensions)}</td><td>{faMoney(product.priceToman)}</td><td>{product.unit}</td></tr>)}</tbody></table></div>
+            <div className="mw-home-price-table-wrap"><table className="mw-home-price-table"><thead><tr><th>محصول</th><th>ابعاد</th><th>قیمت ساده</th><th>قیمت با ضدزنگ</th><th>واحد</th></tr></thead><tbody>{products.map((product) => <tr key={product.id}><td>{product.name}</td><td>{faDigits(product.dimensions)}</td><td>{faMoney(product.priceToman)}</td><td>{faMoney(product.priceTomanWithAntiRust)}</td><td>{product.unit}</td></tr>)}</tbody></table></div>
             <p className="mw-home-price-updated">آخرین به‌روزرسانی منبع قیمت: <strong>{updatedAt || 'در منبع ثبت نشده'}</strong> <span>·</span> قیمت نهایی پیش از سفارش تأیید می‌شود.</p>
           </>}
         </section>
