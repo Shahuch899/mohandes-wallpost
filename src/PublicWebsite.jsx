@@ -173,6 +173,18 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
           </ol>
         </section>
 
+        <section className="mw-home-section mw-home-trust" aria-labelledby="mw-trust-title">
+          <div className="mw-home-section-heading"><span>اطمینان در انتخاب و اجرا</span><h2 id="mw-trust-title">پشتیبانی فنی و گزارش مهندسی</h2><p>هر پروژه با توجه به نقشه، مشخصات دیوار و ضوابط فنی بررسی می‌شود.</p></div>
+          <div className="mw-home-service-grid">
+            <article className="mw-home-service-card"><h3>توجه به استاندارد ۲۸۰۰</h3><p>بررسی جزئیات وال‌پست با توجه به استاندارد ۲۸۰۰، پیوست ششم و ضوابط مرتبط؛ تأیید نهایی متناسب با مدارک هر پروژه.</p></article>
+            <article className="mw-home-service-card"><h3>گزارش مهندسی</h3><p>امکان ارائه گزارش بررسی و برآورد با مهر مهندس مسئول، پس از کنترل مدارک و تأیید مسئولیت فنی پروژه.</p></article>
+          </div>
+          <div className="mw-home-section-heading"><h3>نمونه پروژه‌ها</h3><p>اطلاعات زیر برای تکمیل با نمونه‌کارهای تأییدشده شما در نظر گرفته شده است.</p></div>
+          <div className="mw-home-service-grid">
+            {['نمونه پروژه ۱', 'نمونه پروژه ۲', 'نمونه پروژه ۳'].map((label) => <article className="mw-home-service-card" key={label}><h3>{label}</h3><p>شهر: برای تکمیل</p><p>متراژ دیوار: برای تکمیل</p></article>)}
+          </div>
+        </section>
+
         <section className="mw-home-section mw-home-gallery" aria-labelledby="mw-gallery-title">
           <div className="mw-home-section-heading">
             <span>گالری تصاویر ارسالی</span>
@@ -215,7 +227,7 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
             <figure className="mw-home-gallery-card mw-home-gallery-video">
               <video controls playsInline preload="metadata" poster="/images/workshop-assembly.webp" aria-label="ویدئوی نمونه نصب اتصالات وال‌پست">
                 <source src="/media/wallpost-installation.mp4" type="video/mp4" />
-                مرورگر شما از پخش ویدئو پشتیبانی نمی‌کند.
+                مرورگر شما از پخش ویدئو پشتیبانی نمی‌کند؛ <a href="/media/wallpost-installation.mp4" download>دانلود ویدئو</a>.
               </video>
               <figcaption><strong>ویدئوی جزئیات اجرا</strong><span>ویدئوی ارسالی از محل اجرا</span></figcaption>
             </figure>
@@ -240,11 +252,13 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
             <p><LineIcon name="phone" /> تلفن: <a href="tel:+989149458870" dir="ltr">۰۹۱۴۹۴۵۸۸۷۰</a></p>
             <p><LineIcon name="location" /> دفتر: <span>پیرانشهر، خیابان قدس، ساختمان ریزیدنس</span></p>
             <p><LineIcon name="location" /> کارگاه: <span>نقده، جادهٔ پیرانشهر به نقده، بالاتر از پمپ‌بنزین پاشایی</span></p>
+            <p>ساعت کاری: <span>برای تکمیل توسط مدیریت</span></p>
           </div>
         </div>
         <div className="mw-home-footer-bottom"><span>© مهندس وال‌پست</span><span>کلیهٔ حقوق محفوظ است.</span><a href="/privacy.html">حریم خصوصی</a><a href="/terms.html">شرایط استفاده</a></div>
       </footer>
 
+      <a className="mw-floating-whatsapp" href="https://wa.me/989149458870" target="_blank" rel="noopener noreferrer" aria-label="ارتباط در واتساپ">واتساپ</a>
       <button type="button" className="mw-floating-assistant" onClick={() => goTo('دستیار هوشمند مهندسی')} aria-label="بازکردن دستیار هوشمند"><LineIcon name="chat" /><span>دستیار مهندسی</span></button>
     </div>
   )
