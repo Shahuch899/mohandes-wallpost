@@ -255,6 +255,7 @@ export default function App() {
   const [userStorageReady, setUserStorageReady] = useState(!authEnabled)
   const [selected, setSelected] = useState(null)
   const [assistantPrompt, setAssistantPrompt] = useState('')
+  const [engineerRequestNotes, setEngineerRequestNotes] = useState('')
   useEffect(() => {
     const privatePanel = Boolean(authUser || selected)
     let robots = document.querySelector('meta[name="robots"]')
@@ -536,9 +537,10 @@ export default function App() {
     setMessage('')
   }
 
-  function navigateTo(section = null, prompt = '') {
+  function navigateTo(section = null, prompt = '', requestNotes = '') {
     setSelected(section)
     if (section === 'دستیار هوشمند مهندسی') setAssistantPrompt(prompt)
+    if (section === 'محاسبه توسط مهندس' && requestNotes) setEngineerRequestNotes(requestNotes)
     setMobileMenuOpen(false)
   }
 
@@ -908,6 +910,14 @@ async function openSavedFile(file) {
           aiAnalysis: {
             summary: String(analysis.summary || '').slice(0, 5000),
             uncertainties: Array.isArray(analysis.uncertainties) ? analysis.uncertainties.map((item) => String(item).slice(0, 500)).slice(0, 30) : [],
+            summaryFields: analysis.summaryFields && typeof analysis.summaryFields === 'object' ? {
+              totalWallLengthMeters: Number.isFinite(Number(analysis.summaryFields.totalWallLengthMeters)) ? Number(analysis.summaryFields.totalWallLengthMeters) : null,
+              wallHeightMeters: Number.isFinite(Number(analysis.summaryFields.wallHeightMeters)) ? Number(analysis.summaryFields.wallHeightMeters) : null,
+              estimatedUCount: Number.isFinite(Number(analysis.summaryFields.estimatedUCount)) ? Number(analysis.summaryFields.estimatedUCount) : null,
+              estimatedHCount: Number.isFinite(Number(analysis.summaryFields.estimatedHCount)) ? Number(analysis.summaryFields.estimatedHCount) : null,
+              channelCount: Number.isFinite(Number(analysis.summaryFields.channelCount)) ? Number(analysis.summaryFields.channelCount) : null,
+              estimatedPriceToman: Number.isFinite(Number(analysis.summaryFields.estimatedPriceToman)) ? Number(analysis.summaryFields.estimatedPriceToman) : null,
+            } : null,
             scaleOrUnits: String(analysis.scaleOrUnits || 'از روی فایل قطعی نیست').slice(0, 200),
             analyzedAt: new Date().toLocaleString('fa-IR'),
             model: data.model || 'مدل ارائه‌دهنده',
@@ -1575,6 +1585,28 @@ async function openSavedFile(file) {
                       <div className="saved-project-content" style={{ width: '100%' }}>
                         <h4 style={{ marginTop: 0 }}>خلاصه تحلیل هوشمند</h4>
                         <p style={{ lineHeight: 1.9 }}>{activeAnalysisRecord.aiAnalysis.summary || 'خلاصه‌ای ارائه نشده است.'}</p>
+                        {activeAnalysisRecord.aiAnalysis.summaryFields && (
+                          <div className="table-scroll" style={{ marginTop: '12px' }}>
+                            <table className="estimate-invoice-table">
+                              <thead><tr><th>شاخص برآورد</th><th>نتیجه</th></tr></thead>
+                              <tbody>
+                                <tr><td>مجموع طول دیوارهای قابل اندازه‌گیری</td><td>{activeAnalysisRecord.aiAnalysis.summaryFields.totalWallLengthMeters == null ? 'نامشخص' : Number(activeAnalysisRecord.aiAnalysis.summaryFields.totalWallLengthMeters).toLocaleString('fa-IR') + ' متر'}</td></tr>
+                                <tr><td>ارتفاع دیوار</td><td>{activeAnalysisRecord.aiAnalysis.summaryFields.wallHeightMeters == null ? 'نامشخص' : Number(activeAnalysisRecord.aiAnalysis.summaryFields.wallHeightMeters).toLocaleString('fa-IR') + ' متر'}</td></tr>
+                                <tr><td>تعداد تقریبی وادار U</td><td>{activeAnalysisRecord.aiAnalysis.summaryFields.estimatedUCount == null ? 'نامشخص' : Number(activeAnalysisRecord.aiAnalysis.summaryFields.estimatedUCount).toLocaleString('fa-IR')}</td></tr>
+                                <tr><td>تعداد تقریبی وادار H</td><td>{activeAnalysisRecord.aiAnalysis.summaryFields.estimatedHCount == null ? 'نامشخص' : Number(activeAnalysisRecord.aiAnalysis.summaryFields.estimatedHCount).toLocaleString('fa-IR')}</td></tr>
+                                <tr><td>تعداد تقریبی ناودانی</td><td>{activeAnalysisRecord.aiAnalysis.summaryFields.channelCount == null ? 'نامشخص' : Number(activeAnalysisRecord.aiAnalysis.summaryFields.channelCount).toLocaleString('fa-IR')}</td></tr>
+                                <tr><td>برآورد قیمت بر اساس کاتالوگ</td><td>{activeAnalysisRecord.aiAnalysis.summaryFields.estimatedPriceToman == null ? 'نامشخص' : Number(activeAnalysisRecord.aiAnalysis.summaryFields.estimatedPriceToman).toLocaleString('fa-IR') + ' تومان'}</td></tr>
+                              </tbody>
+                            </table>
+                          </div>
+                        )}
+                        <p className="form-message">نتیجه تخمینی است و جای محاسبهٔ مهندس را نمی‌گیرد.</p>
+                        <button className="secondary-button" type="button" onClick={() => navigateTo('محاسبه توسط مهندس', '', [
+                          'خلاصه تحلیل نقشه:',
+                          activeAnalysisRecord.aiAnalysis.summary || '',
+                          JSON.stringify(activeAnalysisRecord.aiAnalysis.summaryFields || {}),
+                          ...(activeAnalysisRecord.aiAnalysis.uncertainties || []),
+                        ].join('\n'))}>ارسال نتیجه به فرم درخواست بررسی مهندس</button>
                         {Array.isArray(activeAnalysisRecord.aiAnalysis.wallpostRecommendations) && activeAnalysisRecord.aiAnalysis.wallpostRecommendations.length > 0 && (
                           <div style={{ marginTop: '14px' }}>
                             <h5 style={{ margin: '0 0 8px' }}>پیشنهادهای اولیه وال‌پست (نیازمند تأیید مهندس)</h5>
@@ -1721,7 +1753,7 @@ async function openSavedFile(file) {
         {selected === 'محاسبه توسط مهندس' && (
           <>
             <button className="close-button" onClick={() => setSelected(null)}>بازگشت به داشبورد ×</button>
-            <Suspense fallback={<LazyFallback />}><EngineerRequest /></Suspense>
+            <Suspense fallback={<LazyFallback />}><EngineerRequest initialNotes={engineerRequestNotes} /></Suspense>
           </>
         )}
 
