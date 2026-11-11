@@ -1,4 +1,4 @@
-import { hasDatabase, isSameOrigin, jsonResponse, normalizeIranianMobile } from '../_shared/auth.js'
+import { checkEngineerRequestRateLimit, hasDatabase, isSameOrigin, jsonResponse, normalizeIranianMobile } from '../_shared/auth.js'
 
 const MAX_FILE_BYTES = 10 * 1024 * 1024
 const ALLOWED_TYPES = new Set(['application/pdf', 'image/jpeg', 'image/png'])
@@ -25,6 +25,9 @@ function bytesToBase64(bytes) {
 export async function onRequestPost({ request, env }) {
   if (!isSameOrigin(request)) return jsonResponse({ ok: false, message: 'مبدأ درخواست معتبر نیست.' }, 403)
   if (!hasDatabase(env)) return jsonResponse({ ok: false, message: 'سرویس ثبت درخواست موقتاً در دسترس نیست.' }, 503)
+
+  const allowed = await checkEngineerRequestRateLimit(env.DB, request)
+  if (!allowed) return jsonResponse({ ok: false, code: 'REQUEST_RATE_LIMIT', message: 'سقف ثبت درخواست در این ساعت تکمیل شده است. لطفاً کمی بعد دوباره تلاش کنید.' }, 429)
 
   const required = ['TELEGRAM_BOT_TOKEN', 'TELEGRAM_CHAT_ID', 'RESEND_API_KEY', 'RESEND_FROM_EMAIL', 'ENGINEER_REQUEST_EMAIL']
   const missing = required.filter((key) => !env[key])
