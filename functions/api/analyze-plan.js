@@ -185,7 +185,7 @@ export async function onRequestPost({ request, env }) {
 7) با توجه به قاعده اولیه کاربر، فقط وقتی طول آزادِ خوانا و تأییدپذیر یک بخش دیوار بیش از ۴٫۵ متر است پیشنهاد «بررسی وادار میانی» بده. اگر طول کلی یا ارتباط خط اندازه با دیوار مبهم است، فقط «نیازمند اندازه‌گذاری» بنویس. برای دیوارهای مجاور ستون، انتهای آزاد و اطراف بازشوها پیشنهاد بررسی اتصال/وادار را مطرح کن، نه حکم قطعی. عضو افقی را فقط با ارتفاع خالص واقعی دیوار بیش از ۳٫۵ متر پیشنهاد بررسی کن؛ ارتفاع طبقه به تنهایی کافی نیست.
 8) تناقض‌ها و داده‌های ناخوانا را صریحاً در uncertainties بیاور. اگر فایل PDF دارای متن/ابعاد قابل استخراج است از آن‌ها استفاده کن، اما متن استخراج‌شده را با موقعیت گرافیکی روی نقشه تطبیق بده. از حدس زدن، ساختن ابعاد، یا تأیید ایمنی/اجرایی خودداری کن.
 پاسخ فقط JSON معتبر با این ساختار باشد:
-{"drawingType":"نوع نقشه","summary":"خلاصه کوتاه فارسی","scaleOrUnits":"مقیاس و واحد فقط در صورت خوانایی؛ وگرنه نامشخص","wallThicknessAssessment":{"exteriorSelectedCm":${Number(exteriorWallThicknessCm)},"interiorSelectedCm":${Number(interiorWallThicknessCm)},"exteriorDetectedCm":"فقط اگر نقشه آن را مستقیم و قابل‌اتکا نشان می‌دهد، وگرنه خالی","interiorDetectedCm":"فقط اگر نقشه آن را مستقیم و قابل‌اتکا نشان می‌دهد، وگرنه خالی","notes":"توضیح درباره کیفیت تصویر و اینکه ضخامت‌ها خوانده شده‌اند یا فرض برآورد هستند"},"entities":[{"type":"دیوار|ستون|بازشو (در یا پنجره)|اندازه یا خط اندازه|محور|فضای داخلی|سایر","label":"شناسه یکتا یا توضیح کوتاه","dimensions":"اندازه مستقیماً خوانده‌شده یا خالی","notes":"موقعیت، مبنای اندازه، ارتباط با خط اندازه و سطح اطمینان"}],"wallpostRecommendations":[{"wallLabel":"شناسه یکتا و موقعیت دیوار","lengthMeters":"فقط طول آزاد مستقیم و قابل‌تأیید؛ وگرنه خالی","action":"پیشنهاد اولیه یا نیازمند اندازه‌گذاری","reason":"دلیل و محدودیت اطمینان","placementPoints":[{"label":"شناسه محل پیشنهادی","kind":"انتهای دیوار|کنار بازشو|وادار میانی|سایر","x":0,"y":0,"confidence":"بالا|متوسط|پایین","basis":"نشانه گرافیکی قابل مشاهده برای تعیین نقطه"}]}],"uncertainties":["موارد مبهم یا نیازمند بازبینی"]}
+{"drawingType":"نوع نقشه","summary":"خلاصه کوتاه فارسی","scaleOrUnits":"مقیاس و واحد فقط در صورت خوانایی؛ وگرنه نامشخص","wallSummary":{"wallSegments":[{"label":"شناسه قطعه دیوار","lengthMeters":null,"heightMeters":null,"confidence":"بالا|متوسط|پایین|نامشخص","basis":"اندازه مستقیم یا محاسبه‌شده؛ اگر خوانا نیست خالی"}],"uCount":null,"hCount":null,"channelCount":null,"countBasis":"مبنای شمارش و محدودیت‌ها"},"wallThicknessAssessment":{"exteriorSelectedCm":${Number(exteriorWallThicknessCm)},"interiorSelectedCm":${Number(interiorWallThicknessCm)},"exteriorDetectedCm":"فقط اگر نقشه آن را مستقیم و قابل‌اتکا نشان می‌دهد، وگرنه خالی","interiorDetectedCm":"فقط اگر نقشه آن را مستقیم و قابل‌اتکا نشان می‌دهد، وگرنه خالی","notes":"توضیح درباره کیفیت تصویر و اینکه ضخامت‌ها خوانده شده‌اند یا فرض برآورد هستند"},"entities":[{"type":"دیوار|ستون|بازشو (در یا پنجره)|اندازه یا خط اندازه|محور|فضای داخلی|سایر","label":"شناسه یکتا یا توضیح کوتاه","dimensions":"اندازه مستقیماً خوانده‌شده یا خالی","notes":"موقعیت، مبنای اندازه، ارتباط با خط اندازه و سطح اطمینان"}],"wallpostRecommendations":[{"wallLabel":"شناسه یکتا و موقعیت دیوار","lengthMeters":"فقط طول آزاد مستقیم و قابل‌تأیید؛ وگرنه خالی","action":"پیشنهاد اولیه یا نیازمند اندازه‌گذاری","reason":"دلیل و محدودیت اطمینان","placementPoints":[{"label":"شناسه محل پیشنهادی","kind":"انتهای دیوار|کنار بازشو|وادار میانی|سایر","x":0,"y":0,"confidence":"بالا|متوسط|پایین","basis":"نشانه گرافیکی قابل مشاهده برای تعیین نقطه"}]}],"uncertainties":["موارد مبهم یا نیازمند بازبینی"]}
 مختصات جانمایی: فقط برای پیشنهادهایی placementPoints بده که محل فیزیکی‌شان در تصویر قابل مکان‌یابی است. x و y مختصات نرمال‌شده از 0 تا 1000 هستند؛ (0,0) گوشه بالا-چپ صفحه/تصویر کامل و (1000,1000) گوشه پایین-راست است. نقطه باید دقیقاً روی محل پیشنهادی روی نقشه قرار بگیرد، نه مختصات پیکسلی و نه مختصات برآوردشده از متن نامرتبط. هر نقطه label یکتا، kind، confidence و basis داشته باشد. اگر فایل چندصفحه‌ای است یا محل را نمی‌توان روی صفحه/تصویر ارائه‌شده به‌طور قابل اتکا مکان‌یابی کرد، placementPoints را خالی بگذار و دلیل را در uncertainties بنویس. مختصات تقریبی را با confidence پایین علامت بزن و هرگز آن را مختصات اجرایی قطعی جلوه نده. حداکثر 80 عنصر و 30 پیشنهاد برگردان. اولویت با قطعه‌های واقعی دیوار و محل دو انتهای آن‌هاست، نه فهرست‌کردن چند دیوار کلی و مبهم. اگر یک دیوار چند بخش دارد، برای هر بخش شناسه یکتا بساز و در label شناسه و موقعیت را درج کن. اگر از روی تصویر نمی‌توان قطعه‌ها را مطمئن جدا کرد، این محدودیت را در uncertainties بگو و طول نساز. هرگز برای پر کردن فهرست، تعداد دیوار یا طولی را حدس نزن. `
 
   const parts = [{ text: prompt }]
@@ -247,6 +247,48 @@ export async function onRequestPost({ request, env }) {
       dimensions: typeof entity?.dimensions === 'string' ? entity.dimensions.slice(0, 300) : '',
       notes: typeof entity?.notes === 'string' ? entity.notes.slice(0, 1000) : '',
     }))
+    analysis.wallSummary = analysis.wallSummary && typeof analysis.wallSummary === 'object' ? analysis.wallSummary : {}
+    const wallSummary = analysis.wallSummary
+    const safeCount = (value) => Number.isFinite(Number(value)) && Number(value) >= 0 ? Math.min(10000, Math.round(Number(value))) : null
+    wallSummary.wallSegments = (Array.isArray(wallSummary.wallSegments) ? wallSummary.wallSegments : []).slice(0, 80).map((wall, index) => ({
+      label: typeof wall?.label === 'string' ? wall.label.slice(0, 120) : `دیوار ${index + 1}`,
+      lengthMeters: Number.isFinite(Number(wall?.lengthMeters)) && Number(wall.lengthMeters) > 0 ? Number(wall.lengthMeters) : null,
+      heightMeters: Number.isFinite(Number(wall?.heightMeters)) && Number(wall.heightMeters) > 0 ? Number(wall.heightMeters) : null,
+      confidence: typeof wall?.confidence === 'string' ? wall.confidence.slice(0, 30) : 'نامشخص',
+      basis: typeof wall?.basis === 'string' ? wall.basis.slice(0, 300) : '',
+    }))
+    wallSummary.uCount = safeCount(wallSummary.uCount)
+    wallSummary.hCount = safeCount(wallSummary.hCount)
+    wallSummary.channelCount = safeCount(wallSummary.channelCount)
+    wallSummary.countBasis = typeof wallSummary.countBasis === 'string' ? wallSummary.countBasis.slice(0, 1000) : ''
+    let priceEstimate = null
+    if ([wallSummary.uCount, wallSummary.hCount, wallSummary.channelCount].every((value) => value !== null)) {
+      try {
+        const catalogResponse = await fetch(new URL('/api/products', request.url), { headers: { Accept: 'application/json' } })
+        const catalogData = catalogResponse.ok ? await catalogResponse.json() : null
+        const products = Array.isArray(catalogData?.products) ? catalogData.products : []
+        const wallCm = Number(exteriorWallThicknessCm)
+        const selectedProducts = [
+          { group: 'وادار انتهایی', quantity: wallSummary.uCount },
+          { group: 'وادار میانی', quantity: wallSummary.hCount },
+          { group: 'ناودانی منقطع', quantity: wallSummary.channelCount },
+        ].map((entry) => {
+          const product = products.find((item) => item.group === entry.group && Number(item.wallCm) === wallCm && Number.isFinite(Number(item.priceToman)))
+          return product ? { name: product.name, quantity: entry.quantity, unitPriceToman: Number(product.priceToman), amountToman: Math.round(entry.quantity * Number(product.priceToman)) } : null
+        })
+        if (selectedProducts.every(Boolean)) {
+          priceEstimate = {
+            items: selectedProducts,
+            totalToman: selectedProducts.reduce((sum, item) => sum + item.amountToman, 0),
+            updatedAt: catalogData.updatedAt || 'نامشخص',
+            wallThicknessCm: wallCm,
+            note: 'برآورد بر اساس تعدادهای تخمینی مدل و قیمت کاتالوگ برای ضخامت انتخابی دیوار خارجی است؛ پیش از سفارش تأیید شود.',
+          }
+        }
+      } catch {
+        priceEstimate = null
+      }
+    }
     analysis.uncertainties = analysis.uncertainties.slice(0, 30).map((item) => String(item).slice(0, 500))
     analysis.wallpostRecommendations = (Array.isArray(analysis.wallpostRecommendations) ? analysis.wallpostRecommendations : []).slice(0, 30).map((item) => ({
       wallLabel: typeof item?.wallLabel === 'string' ? item.wallLabel.slice(0, 200) : '',
@@ -262,7 +304,7 @@ export async function onRequestPost({ request, env }) {
         basis: typeof point?.basis === 'string' ? point.basis.slice(0, 300) : '',
       })).filter((point) => point.x !== null && point.y !== null),
     }))
-    return jsonResponse({ ok: true, model: 'gemini-2.5-flash', analysis })
+    return jsonResponse({ ok: true, model: 'gemini-2.5-flash', analysis, priceEstimate })
   } catch (error) {
     console.error('Could not parse Gemini analysis response:', { requestId, name: error?.name || 'Error' })
     return jsonResponse({ ok: false, message: 'پاسخ هوش مصنوعی قابل خواندن نبود. دوباره تلاش کن.' }, 502)
