@@ -3,12 +3,11 @@ import { useMemo, useState } from 'react'
 import { SITE_CONFIG, hasSiteValue } from './config/site.ts'
 import { trackSiteEvent } from './config/analytics.js'
 
-const MAX_FILE_SIZE = 15 * 1024 * 1024
+const MAX_FILE_SIZE = 10 * 1024 * 1024
 const ACCEPTED_TYPES = new Set([
   'application/pdf',
   'image/jpeg',
   'image/png',
-  'image/webp',
 ])
 const ENGINEER_WHATSAPP = hasSiteValue(SITE_CONFIG.contact.whatsapp) ? SITE_CONFIG.contact.whatsapp : ''
 
@@ -54,6 +53,7 @@ function formatFileSize(bytes) {
 export default function EngineerRequest() {
   const [customerName, setCustomerName] = useState('')
   const [phone, setPhone] = useState('')
+  const [city, setCity] = useState('')
   const [notes, setNotes] = useState('')
   const [planFile, setPlanFile] = useState(null)
   const [message, setMessage] = useState('')
@@ -72,6 +72,7 @@ export default function EngineerRequest() {
       'مهندس وال‌پست',
       `نام درخواست‌کننده: ${customerName.trim() || 'ذکر نشده'}`,
       `شماره تماس: ${phone.trim() || 'ذکر نشده'}`,
+      `شهر: ${city.trim() || 'ذکر نشده'}`,
       `فایل نقشه: ${planFile?.name || 'انتخاب نشده'}`,
       `توضیحات: ${notes.trim() || 'ندارد'}`,
       '',
@@ -79,7 +80,7 @@ export default function EngineerRequest() {
       'این درخواست بدون استفاده از تحلیل هوش مصنوعی پولی آماده شده است.',
     ]
     return lines.join('\n')
-  }, [customerName, phone, notes, planFile])
+  }, [customerName, phone, city, notes, planFile])
 
   const pricedEstimateLines = useMemo(() => estimateRows
     .map((row) => {
@@ -223,50 +224,49 @@ export default function EngineerRequest() {
 
   async function shareRequest(event) {
     event.preventDefault()
+    if (sharing) return
     setMessage('')
+    const normalizedPhone = normalizeDigits(phone).replace(/[^0-9]/g, '')
+    if (!/^09\\d{9}$/.test(normalizedPhone)) {
+      setMessage('شماره همراه را با قالب ۰۹xxxxxxxxx وارد کنید.')
+      setMessageType('error')
+      return
+    }
+    if (!customerName.trim() || !city.trim()) {
+      setMessage('نام درخواست‌کننده و شهر را وارد کنید.')
+      setMessageType('error')
+      return
+    }
     if (!planFile) {
-      setMessage('ابتدا فایل نقشه را انتخاب کن.')
+      setMessage('ابتدا فایل نقشه را انتخاب کنید.')
       setMessageType('error')
-      return
-    }
-    if (!phone.trim()) {
-      setMessage('شماره تماس برای پیگیری درخواست الزامی است.')
-      setMessageType('error')
-      return
-    }
-
-    const shareData = {
-      title: 'درخواست محاسبه وال‌پست',
-      text: requestText,
-      files: [planFile],
-    }
-
-    let supportsFileShare = false
-    try {
-      supportsFileShare = typeof navigator !== 'undefined' &&
-        typeof navigator.share === 'function' &&
-        typeof navigator.canShare === 'function' &&
-        navigator.canShare({ files: [planFile] })
-    } catch {
-      supportsFileShare = false
-    }
-
-    if (!supportsFileShare) {
-      setMessage('مرورگر فعلی ارسال مستقیم فایل را پشتیبانی نمی‌کند. از دکمهٔ واتساپ پایین استفاده کن و فایل نقشه را در گفت‌وگو پیوست کن.')
-      setMessageType('info')
       return
     }
 
     setSharing(true)
     try {
-      await navigator.share(shareData)
-      setMessage('پنجرهٔ اشتراک‌گذاری باز شد. ارسال نهایی را در واتساپ، تلگرام یا روبیکا تأیید کن.')
-      setMessageType('success')
-    } catch (error) {
-      if (error?.name !== 'AbortError') {
-        setMessage('اشتراک‌گذاری انجام نشد. می‌توانی متن درخواست را در واتساپ باز کنی و فایل را دستی پیوست کنی.')
-        setMessageType('error')
+      const payload = new FormData()
+      payload.set('name', customerName.trim())
+      payload.set('phone', normalizedPhone)
+      payload.set('city', city.trim())
+      payload.set('notes', notes.trim())
+      payload.set('file', planFile, planFile.name)
+      const response = await fetch('/api/engineer-request', {
+        method: 'POST',
+        credentials: 'same-origin',
+        body: payload,
+      })
+      const data = await response.json().catch(() => ({}))
+      if (!response.ok || !data.ok) {
+        throw new Error(data.message || 'ارسال درخواست انجام نشد. دوباره تلاش کنید.')
       }
+      const routes = data.delivery || {}
+      setMessage(data.message || 'درخواست ثبت شد.')
+      setMessageType(routes.telegram && routes.email ? 'success' : 'info')
+      trackSiteEvent('engineer_request_submitted', { telegram: Boolean(routes.telegram), email: Boolean(routes.email) })
+    } catch (error) {
+      setMessage(error?.message || 'ارتباط با سرور برقرار نشد. کمی بعد دوباره تلاش کنید.')
+      setMessageType('error')
     } finally {
       setSharing(false)
     }
@@ -302,35 +302,43 @@ export default function EngineerRequest() {
           <span className="engineer-upload-box">
             <span className="engineer-upload-icon" aria-hidden="true">⇧</span>
             <strong>{planFile ? planFile.name : 'برای بارگذاری نقشه ضربه بزن'}</strong>
-            <small>{planFile ? formatFileSize(planFile.size) : 'PDF، JPG، PNG یا WebP · حداکثر ۱۵ مگابایت'}</small>
-            <input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" onChange={handleFileChange} />
+            <small>{planFile ? formatFileSize(planFile.size) : 'PDF، JPG یا PNG · حداکثر ۱۰ مگابایت'}</small>
+            <input type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" onChange={handleFileChange} />
           </span>
         </label>
 
         <label className="engineer-request-field">
-          شماره تماس برای پیگیری <strong>*</strong>
+          شماره همراه برای پیگیری <strong>*</strong>
           <input
             type="tel"
             inputMode="tel"
             autoComplete="tel"
             required
-            maxLength={30}
+            pattern="09[0-9۰-۹]{9}"
+            minLength={11}
+            maxLength={11}
             value={phone}
             onChange={(event) => setPhone(event.target.value)}
-            placeholder="شماره همراه"
+            placeholder="۰۹۱۲۳۴۵۶۷۸۹"
           />
         </label>
 
         <label className="engineer-request-field">
-          نام درخواست‌کننده <span>(اختیاری)</span>
+          نام درخواست‌کننده <strong>*</strong>
           <input
             type="text"
             autoComplete="name"
+            required
             maxLength={100}
             value={customerName}
             onChange={(event) => setCustomerName(event.target.value)}
             placeholder="نام شما یا نام پروژه"
           />
+        </label>
+
+        <label className="engineer-request-field">
+          شهر <strong>*</strong>
+          <input type="text" autoComplete="address-level2" required maxLength={100} value={city} onChange={(event) => setCity(event.target.value)} placeholder="نام شهر" />
         </label>
 
         <label className="engineer-request-field engineer-request-notes">
@@ -351,9 +359,9 @@ export default function EngineerRequest() {
         )}
 
         <button className="engineer-share-button" type="submit" disabled={sharing}>
-          {sharing ? 'در حال آماده‌سازی اشتراک‌گذاری…' : 'اشتراک‌گذاری درخواست و فایل نقشه'}
+          {sharing ? 'در حال آماده‌سازی اشتراک‌گذاری…' : 'ارسال درخواست و فایل نقشه'}
         </button>
-        <p className="engineer-share-hint">در گوشی، فهرست اشتراک‌گذاری باز می‌شود؛ واتساپ، تلگرام یا روبیکا را انتخاب کن و ارسال را داخل همان برنامه تأیید کن.</p>
+        <p className="engineer-share-hint">درخواست به‌صورت مستقیم برای تلگرام و ایمیل دفتر ارسال می‌شود.</p>
 
         {whatsappHref && <>
           <a className="engineer-whatsapp-button" href={whatsappHref} target="_blank" rel="noopener noreferrer" onClick={() => trackSiteEvent('whatsapp_click')}>
