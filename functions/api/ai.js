@@ -9,7 +9,7 @@ const MODEL = 'gemini-2.5-flash'
 
 // Accept the original Cloudflare Secret spelling during migration.
 function getGeminiApiKey(env) {
-  return env?.GEMINI_API_KEY || env?.Gemini_API_Key || env?.Gemini_API_KEY || env?.gemini_api_key || ''
+  return env.GEMINI_API_KEY || env?.Gemini_API_Key || env?.Gemini_API_KEY || env?.gemini_api_key || ''
 }
 const MAX_BODY_BYTES = 15 * 1024 * 1024
 const MAX_MESSAGES = 12
