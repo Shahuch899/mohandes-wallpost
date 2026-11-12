@@ -24,15 +24,15 @@ try {
         galleryCards: document.querySelectorAll('.mw-home-gallery-card').length,
         hiddenProof: !document.querySelector('.mw-home-proof'),
         phoneLink: document.querySelector("a[href='tel:+989149458870']")?.textContent?.trim(),
-        officeAddress: document.body.innerText.includes('پیرانشهر، خیابان قدس، ساختمان ریزیدنس'),
-        workshopAddress: document.body.innerText.includes('بالاتر از پمپ‌بنزین پاشایی'),
+        officeAddress: document.body.innerText.includes('خیابان قدس، ساختمان ریزدنس'),
+        workshopAddress: document.body.innerText.includes('چهارراه نیروگاه، خیابان توانیر'),
         moreOptionsRemoved: !document.querySelector('.mw-home-options'),
         heroActions: document.querySelectorAll('.mw-home-actions button').length,
       }))
       if (homepageAppearance.serviceCards !== 6 || homepageAppearance.quickQuestions !== 3 || homepageAppearance.faqItems !== 6) {
         throw new Error(`Homepage sections are incomplete: ${JSON.stringify(homepageAppearance)}`)
       }
-      if (homepageAppearance.galleryCards !== 9 || homepageAppearance.phoneLink !== '۰۹۱۴۹۴۵۸۸۷۰' || !homepageAppearance.officeAddress || !homepageAppearance.workshopAddress || !homepageAppearance.hiddenProof || !homepageAppearance.moreOptionsRemoved || homepageAppearance.heroActions !== 2) {
+      if (homepageAppearance.galleryCards !== 4 || homepageAppearance.phoneLink !== '۰۹۱۴۹۴۵۸۸۷۰' || !homepageAppearance.officeAddress || !homepageAppearance.workshopAddress || !homepageAppearance.hiddenProof || !homepageAppearance.moreOptionsRemoved || homepageAppearance.heroActions !== 2) {
         throw new Error(`Homepage visibility rules are incorrect: ${JSON.stringify(homepageAppearance)}`)
       }
       await page.screenshot({ path: '/tmp/homepage-redesign-desktop.png', fullPage: true })
