@@ -129,7 +129,7 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
             <div className="mw-home-hero-note"><span aria-hidden="true">✓</span> شروع محاسبهٔ سریع بدون نیاز به ثبت‌نام</div>
           </div>
           <figure className="mw-home-hero-photo">
-            <img src="/images/poster.webp" alt="پوستر معرفی مهندس وال‌پست، خدمات فروش و اجرای تخصصی وال‌پست" fetchPriority="high" />
+            <img src="/images/1000151478.jpg" alt="پوستر معرفی مهندس وال‌پست، خدمات فروش و اجرای تخصصی وال‌پست" fetchPriority="high" />
             <figcaption><span>فروش و اجرای تخصصی وال‌پست</span><small>پوستر معرفی خدمات مهندس وال‌پست</small></figcaption>
           </figure>
         </section>
@@ -179,10 +179,7 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
             <article className="mw-home-service-card"><h3>توجه به استاندارد ۲۸۰۰</h3><p>بررسی جزئیات وال‌پست با توجه به استاندارد ۲۸۰۰، پیوست ششم و ضوابط مرتبط؛ تأیید نهایی متناسب با مدارک هر پروژه.</p></article>
             <article className="mw-home-service-card"><h3>گزارش مهندسی</h3><p>امکان ارائه گزارش بررسی و برآورد با مهر مهندس مسئول، پس از کنترل مدارک و تأیید مسئولیت فنی پروژه.</p></article>
           </div>
-          <div className="mw-home-section-heading"><h3>نمونه پروژه‌ها</h3><p>اطلاعات زیر برای تکمیل با نمونه‌کارهای تأییدشده شما در نظر گرفته شده است.</p></div>
-          <div className="mw-home-service-grid">
-            {['نمونه پروژه ۱', 'نمونه پروژه ۲', 'نمونه پروژه ۳'].map((label) => <article className="mw-home-service-card" key={label}><h3>{label}</h3><p>شهر: برای تکمیل</p><p>متراژ دیوار: برای تکمیل</p></article>)}
-          </div>
+          <div className="mw-home-section-heading"><h3>نمونه پروژه‌های اجرایی</h3><p>تصاویر ثبت‌شده از اجرای وال‌پست فلزی در یک پروژه ساختمانی.</p></div>
         </section>
 
         <section className="mw-home-section mw-home-gallery" aria-labelledby="mw-gallery-title">
@@ -193,44 +190,20 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
           </div>
           <div className="mw-home-gallery-grid">
             <figure className="mw-home-gallery-card">
-              <img src="/images/project-building-front.webp" alt="نمای روبه‌روی پروژه ساختمانی ارسالی" loading="lazy" />
-              <figcaption><strong>نمونه پروژه — نمای روبه‌رو</strong><span>تصویر واقعی پروژه ارسالی</span></figcaption>
+              <img src="/images/1000151463.jpg" alt="نمای کلی ساختمان و اجرای وال‌پست‌های فلزی" loading="lazy" />
+              <figcaption><strong>پروژه اجرایی — نمای کلی</strong><span>نمای بیرونی سازه و وادارهای فلزی</span></figcaption>
             </figure>
             <figure className="mw-home-gallery-card">
-              <img src="/images/project-building-side.webp" alt="نمای جانبی پروژه ساختمانی ارسالی" loading="lazy" />
-              <figcaption><strong>نمونه پروژه — نمای جانبی</strong><span>تصویر واقعی پروژه ارسالی</span></figcaption>
+              <img src="/images/1000151461.jpg" alt="نمای نزدیک‌تر از وال‌پست‌های فلزی در طبقات ساختمان" loading="lazy" />
+              <figcaption><strong>جزئیات اجرای وال‌پست</strong><span>اتصالات و اعضای قائم در طبقات</span></figcaption>
             </figure>
             <figure className="mw-home-gallery-card">
-              <img src="/images/project-building-interior.webp" alt="نمای داخلی پروژه ساختمانی ارسالی" loading="lazy" />
-              <figcaption><strong>نمونه پروژه — نمای داخلی</strong><span>تصویر واقعی پروژه ارسالی</span></figcaption>
+              <img src="/images/1000151460.jpg" alt="نمای روبه‌روی پروژه ساختمانی در حال اجرا" loading="lazy" />
+              <figcaption><strong>نمای روبه‌روی پروژه</strong><span>تصویر واقعی از کارگاه اجرایی</span></figcaption>
             </figure>
             <figure className="mw-home-gallery-card">
-              <img src="/images/wallpost-fittings.webp" alt="تصویر قطعات اتصال و ورق‌های پانچ‌شده وال‌پست" loading="lazy" />
-              <figcaption><strong>قطعات اتصال</strong><span>جزئیات قطعات و اتصالات وال‌پست</span></figcaption>
-            </figure>
-            <figure className="mw-home-gallery-card">
-              <img src="/images/workshop-frame.webp" alt="ساخت قطعه فولادی بزرگ در کارگاه" loading="lazy" />
-              <figcaption><strong>ساخت در کارگاه</strong><span>آماده‌سازی قطعات فلزی</span></figcaption>
-            </figure>
-            <figure className="mw-home-gallery-card">
-              <img src="/images/profile-measurement.webp" alt="اندازه‌گیری مقطع فولادی با متر" loading="lazy" />
-              <figcaption><strong>کنترل ابعاد</strong><span>اندازه‌گیری مقطع فولادی</span></figcaption>
-            </figure>
-            <figure className="mw-home-gallery-card">
-              <img src="/images/connection-measurement.webp" alt="اندازه‌گیری جزئیات اتصال فولادی" loading="lazy" />
-              <figcaption><strong>جزئیات اتصال</strong><span>کنترل ابعاد ورق و اتصال</span></figcaption>
-            </figure>
-            <figure className="mw-home-gallery-card">
-              <img src="/images/workshop-assembly.webp" alt="مونتاژ قطعات وال‌پست در فضای کارگاه" loading="lazy" />
-              <figcaption><strong>مونتاژ قطعات</strong><span>نمایی از کارگاه ساخت</span></figcaption>
-            </figure>
-            <figure className="mw-home-gallery-card mw-home-gallery-video">
-              <div className="mw-home-video-placeholder" role="img" aria-label="جایگاه ویدئوی جزئیات اجرای وال‌پست">
-                <span aria-hidden="true">▶</span>
-                <strong>ویدئوی جزئیات اجرا</strong>
-                <small>پس از بارگذاری ویدئو نمایش داده می‌شود</small>
-              </div>
-              <figcaption><strong>ویدئوی جزئیات اجرا</strong><span>در انتظار دریافت فایل و تصویر پیش‌نمایش</span></figcaption>
+              <img src="/images/1000151462.jpg" alt="نمای جانبی سازه و وال‌پست‌های نصب‌شده" loading="lazy" />
+              <figcaption><strong>نمای جانبی سازه</strong><span>بخشی از اجرای وال‌پست در پیرامون ساختمان</span></figcaption>
             </figure>
           </div>
           <p className="mw-home-gallery-note">شرح تصاویر و اطلاعات پروژه‌ها با تأیید مالک پروژه تکمیل می‌شود.</p>
