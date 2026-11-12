@@ -667,3 +667,72 @@ html:has(.mw-home-redesign),body:has(.mw-home-redesign),#root:has(.mw-home-redes
   .mw-home-service-grid {grid-template-columns:1fr}
   .mw-home-service-card {min-height:0}
 }
+
+
+/* Explicit light appearance: white page surfaces on mobile and desktop. */
+html:has(.mw-home-redesign), body:has(.mw-home-redesign), #root:has(.mw-home-redesign) {
+  color-scheme: light !important;
+  background: #ffffff !important;
+  color: #202a33 !important;
+}
+.mw-public-site.mw-home-redesign {
+  color-scheme: light !important;
+  background: #ffffff !important;
+  color: #202a33 !important;
+}
+.mw-home-redesign .mw-home-main,
+.mw-home-redesign .mw-home-content,
+.mw-home-redesign .mw-home-section,
+.mw-home-redesign .mw-home-services,
+.mw-home-redesign .mw-home-prices,
+.mw-home-redesign .mw-home-gallery,
+.mw-home-redesign .mw-home-faq,
+.mw-home-redesign .mw-home-catalog-layout,
+.mw-home-redesign .mw-home-catalog-layout > .mw-home-section {
+  background: #ffffff !important;
+  color: #202a33 !important;
+}
+.mw-home-redesign .mw-home-service-card,
+.mw-home-redesign .mw-home-faq-item,
+.mw-home-redesign .mw-home-gallery-card,
+.mw-home-redesign .mw-home-options-list {
+  background: #ffffff !important;
+  color: #202a33 !important;
+  border-color: #e3e8ed !important;
+  box-shadow: 0 4px 18px rgba(23,43,61,.045);
+}
+.mw-home-redesign .mw-home-hero-copy,
+.mw-home-redesign .mw-home-content h1,
+.mw-home-redesign .mw-home-section-heading h2,
+.mw-home-redesign .mw-home-service-card h3,
+.mw-home-redesign .mw-home-gallery-card figcaption strong,
+.mw-home-redesign .mw-home-faq-item summary {
+  color: #202a33 !important;
+}
+.mw-home-redesign .mw-home-hero-copy p,
+.mw-home-redesign .mw-home-section-heading p,
+.mw-home-redesign .mw-home-service-card p,
+.mw-home-redesign .mw-home-gallery-card figcaption span,
+.mw-home-redesign .mw-home-faq-item p {
+  color: #586875 !important;
+}
+.mw-home-redesign .mw-home-price-table-wrap {background:#fff !important}
+.mw-home-redesign .mw-home-price-table {background:#fff !important;color:#263746 !important}
+.mw-home-redesign .mw-home-price-table th {background:#f2f5f7 !important;color:#263746 !important}
+.mw-home-redesign .mw-home-price-table td {background:#fff !important;color:#344b5c !important}
+.mw-home-redesign .mw-home-footer {
+  background:#f7f9fb !important;
+  color:#263746 !important;
+  border-top:1px solid #e3e8ed;
+}
+.mw-home-redesign .mw-home-footer h3,
+.mw-home-redesign .mw-home-footer p,
+.mw-home-redesign .mw-home-footer a,
+.mw-home-redesign .mw-home-footer span {color:#405363}
+.mw-home-redesign .mw-home-header {background:#fff !important}
+@media(prefers-color-scheme:dark) {
+  html:has(.mw-home-redesign), body:has(.mw-home-redesign),
+  #root:has(.mw-home-redesign), .mw-public-site.mw-home-redesign {
+    color-scheme:light !important;background:#fff !important;color:#202a33 !important;
+  }
+}
