@@ -602,3 +602,53 @@ html:has(.mw-home-redesign),body:has(.mw-home-redesign),#root:has(.mw-home-redes
 @media(max-width:420px){.mw-floating-whatsapp{right:10px;bottom:10px;min-height:44px;padding:10px 13px;font-size:13px}}
 
 .mw-home-video-placeholder{display:flex;min-height:230px;align-items:center;justify-content:center;flex-direction:column;gap:10px;padding:24px;background:#172b3d;color:#fff;text-align:center}.mw-home-video-placeholder>span{display:grid;place-items:center;width:54px;height:54px;border:1px solid #d5e2eb;border-radius:50%;font-size:22px}.mw-home-video-placeholder strong{font-size:17px}.mw-home-video-placeholder small{font-size:13px;color:#d0dbe3}
+
+
+/* Simplified homepage layout requested for Mohandes Wallpost */
+.mw-home-header .mw-home-logo,
+.mw-home-footer-about .mw-home-logo {
+  display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;
+  width:clamp(150px,17vw,205px);padding:6px 9px;border:1px solid #e6ebef;
+  border-radius:10px;background:#fff;line-height:0;
+}
+.mw-home-logo img {display:block;width:100%;height:auto;max-height:58px;object-fit:contain}
+.mw-home-footer-about .mw-footer-logo {width:200px;max-width:100%;margin-bottom:4px}
+.mw-home-hero {min-height:0;max-height:none;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:clamp(22px,3.5vw,48px);padding:34px 0 38px}
+.mw-home-hero-photo {min-height:0;aspect-ratio:16/9;border-radius:18px;background:#fff}
+.mw-home-hero-photo img {display:block;width:100%;height:100%;min-height:0;max-height:none;object-fit:contain;object-position:center}
+.mw-home-catalog-layout {display:grid;grid-template-columns:minmax(0,1.65fr) minmax(270px,.9fr);gap:22px;align-items:start;padding:6px 0 24px}
+.mw-home-catalog-layout>.mw-home-section {min-width:0;margin:0;padding:24px 18px;border:1px solid var(--home-line,#dce4eb);border-radius:16px}
+.mw-home-catalog-layout .mw-home-section-heading {text-align:right;margin:0 0 17px}
+.mw-home-catalog-layout .mw-home-section-heading h2 {font-size:clamp(21px,2.2vw,27px);margin:3px 0}
+.mw-home-catalog-layout .mw-home-section-heading p {font-size:13px;line-height:1.7}
+.mw-home-catalog-layout .mw-home-price-table {min-width:520px}
+.mw-home-catalog-layout .mw-home-price-table th,
+.mw-home-catalog-layout .mw-home-price-table td {padding:10px 11px;font-size:13px}
+.mw-home-catalog-layout .mw-home-price-updated {font-size:12px;line-height:1.8}
+.mw-home-gallery {padding-top:24px}
+.mw-home-gallery-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.mw-home-gallery-card {border-radius:11px;box-shadow:none}
+.mw-home-gallery-card img {height:112px}
+.mw-home-gallery-card figcaption {gap:2px;padding:8px 9px}
+.mw-home-gallery-card figcaption strong {font-size:12px;line-height:1.6}
+.mw-home-gallery-card figcaption span {font-size:11px;line-height:1.6}
+@media(max-width:1050px) and (min-width:768px) {
+  .mw-home-catalog-layout {grid-template-columns:minmax(0,1.35fr) minmax(250px,.9fr);gap:14px}
+  .mw-home-catalog-layout>.mw-home-section {padding:20px 12px}
+  .mw-home-catalog-layout .mw-home-price-table {min-width:500px}
+}
+@media(max-width:767px) {
+  .mw-home-header .mw-home-logo {width:145px;padding:4px 6px}
+  .mw-home-logo img {max-height:44px}
+  .mw-home-footer-about .mw-footer-logo {width:185px}
+  .mw-home-hero {grid-template-columns:1fr;gap:16px;padding:26px 0 24px}
+  .mw-home-hero-photo,.mw-home-hero-photo img {height:auto;min-height:0;max-height:none;aspect-ratio:16/9}
+  .mw-home-catalog-layout {grid-template-columns:1fr;gap:14px;padding:0 0 20px}
+  .mw-home-catalog-layout>.mw-home-section {padding:20px 12px}
+  .mw-home-catalog-layout .mw-home-price-table {min-width:520px}
+  .mw-home-gallery-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  .mw-home-gallery-card img {height:120px}
+  .mw-home-gallery-card figcaption {padding:7px}
+  .mw-home-gallery-card figcaption strong {font-size:12px}
+  .mw-home-gallery-card figcaption span {font-size:10px}
+}
