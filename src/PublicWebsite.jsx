@@ -224,8 +224,8 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
           <div><h3>خدمات و راهنما</h3><button onClick={() => goTo('محاسبه توسط مهندس')}>درخواست بررسی مهندس</button><button onClick={() => goTo('قوانین و ضوابط وال‌پست')}>قوانین و ضوابط</button><a href="/terms.html">شرایط استفاده</a><a href="/privacy.html">حریم خصوصی</a></div>
           <div className="mw-home-footer-contact"><h3>تماس با ما</h3>
             <p><LineIcon name="phone" /> تلفن: <a href="tel:+989149458870" dir="ltr">۰۹۱۴۹۴۵۸۸۷۰</a></p>
-            <p><LineIcon name="location" /> دفتر: <span>آدرس دفتر در حال تکمیل</span></p>
-            <p><LineIcon name="location" /> کارگاه: <span>آدرس کارگاه در حال تکمیل</span></p>
+            <p><LineIcon name="location" /> دفتر: <span>خیابان قدس، ساختمان ریزدنس</span></p>
+            <p><LineIcon name="location" /> کارگاه: <span>چهارراه نیروگاه، خیابان توانیر</span></p>
             <p>ساعت کاری: <span>در حال تکمیل</span></p>
           </div>
         </div>
