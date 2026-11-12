@@ -205,6 +205,15 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
               <img src="/images/IMG_20261112_125115.jpg" alt="نمای جانبی سازه و وال‌پست‌های نصب‌شده" loading="lazy" />
               <figcaption><strong>نمای جانبی سازه</strong><span>بخشی از اجرای وال‌پست در پیرامون ساختمان</span></figcaption>
             </figure>
+            <figure className="mw-home-gallery-card mw-home-gallery-video-card">
+              <div className="mw-home-gallery-video">
+                <video controls playsInline preload="metadata" poster="/images/IMG_20261112_125117.jpg">
+                  <source src="/images/VID_20261112_125125.mp4" type="video/mp4" />
+                  مرورگر شما امکان پخش این ویدیو را ندارد.
+                </video>
+              </div>
+              <figcaption><strong>ویدیوی پروژه اجرایی</strong><span>نمای متحرک از پروژه و جزئیات اجرای وال‌پست</span></figcaption>
+            </figure>
           </div>
           <p className="mw-home-gallery-note">شرح تصاویر و اطلاعات پروژه‌ها با تأیید مالک پروژه تکمیل می‌شود.</p>
         </section>

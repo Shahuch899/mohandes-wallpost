@@ -18,10 +18,10 @@ try {
       await page.locator('.mw-home-hero').waitFor({ state: 'visible', timeout: 15000 })
       const homepageAppearance = await page.evaluate(() => ({
         background: getComputedStyle(document.querySelector('.mw-home-redesign')).backgroundColor,
-        serviceCards: document.querySelectorAll('.mw-home-service-card').length,
+        serviceCards: document.querySelectorAll('.mw-home-services .mw-home-service-card').length,
         quickQuestions: document.querySelectorAll('.mw-home-question-list button').length,
         faqItems: document.querySelectorAll('.mw-home-faq-item').length,
-        galleryCards: document.querySelectorAll('.mw-home-gallery-card').length,
+        galleryCards: document.querySelectorAll('.mw-home-gallery-card:not(.mw-home-gallery-video-card)').length,
         hiddenProof: !document.querySelector('.mw-home-proof'),
         phoneLink: document.querySelector("a[href='tel:+989149458870']")?.textContent?.trim(),
         officeAddress: document.body.innerText.includes('خیابان قدس، ساختمان ریزدنس'),
