@@ -1,0 +1,32 @@
+name: Install site photos
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - "site-images.zip"
+
+permissions:
+  contents: write
+
+jobs:
+  install:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Extract optimized site photos
+        run: |
+          test -f site-images.zip
+          unzip -o site-images.zip -d .
+          test -s public/images/poster.webp
+          test -s public/images/project-building-front.webp
+          rm site-images.zip
+      - name: Commit photos
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/images site-images.zip
+          git commit -m "Add real workshop poster and project photos"
+          git push
