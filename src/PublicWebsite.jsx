@@ -129,7 +129,7 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
             <div className="mw-home-hero-note"><span aria-hidden="true">✓</span> شروع محاسبهٔ سریع بدون نیاز به ثبت‌نام</div>
           </div>
           <figure className="mw-home-hero-photo">
-            <img src="/images/1000151478.jpg" alt="پوستر معرفی مهندس وال‌پست، خدمات فروش و اجرای تخصصی وال‌پست" fetchPriority="high" />
+            <img src="/images/Duck-ai-image-2026-11-12-17-35.jpeg" alt="پوستر معرفی مهندس وال‌پست، خدمات فروش و اجرای تخصصی وال‌پست" fetchPriority="high" />
             <figcaption><span>فروش و اجرای تخصصی وال‌پست</span><small>پوستر معرفی خدمات مهندس وال‌پست</small></figcaption>
           </figure>
         </section>
@@ -190,19 +190,19 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
           </div>
           <div className="mw-home-gallery-grid">
             <figure className="mw-home-gallery-card">
-              <img src="/images/1000151463.jpg" alt="نمای کلی ساختمان و اجرای وال‌پست‌های فلزی" loading="lazy" />
+              <img src="/images/IMG_20261112_125117.jpg" alt="نمای کلی ساختمان و اجرای وال‌پست‌های فلزی" loading="lazy" />
               <figcaption><strong>پروژه اجرایی — نمای کلی</strong><span>نمای بیرونی سازه و وادارهای فلزی</span></figcaption>
             </figure>
             <figure className="mw-home-gallery-card">
-              <img src="/images/1000151461.jpg" alt="نمای نزدیک‌تر از وال‌پست‌های فلزی در طبقات ساختمان" loading="lazy" />
+              <img src="/images/IMG_20261112_125122.jpg" alt="نمای نزدیک‌تر از وال‌پست‌های فلزی در طبقات ساختمان" loading="lazy" />
               <figcaption><strong>جزئیات اجرای وال‌پست</strong><span>اتصالات و اعضای قائم در طبقات</span></figcaption>
             </figure>
             <figure className="mw-home-gallery-card">
-              <img src="/images/1000151460.jpg" alt="نمای روبه‌روی پروژه ساختمانی در حال اجرا" loading="lazy" />
+              <img src="/images/IMG_20261112_125106.jpg" alt="نمای روبه‌روی پروژه ساختمانی در حال اجرا" loading="lazy" />
               <figcaption><strong>نمای روبه‌روی پروژه</strong><span>تصویر واقعی از کارگاه اجرایی</span></figcaption>
             </figure>
             <figure className="mw-home-gallery-card">
-              <img src="/images/1000151462.jpg" alt="نمای جانبی سازه و وال‌پست‌های نصب‌شده" loading="lazy" />
+              <img src="/images/IMG_20261112_125115.jpg" alt="نمای جانبی سازه و وال‌پست‌های نصب‌شده" loading="lazy" />
               <figcaption><strong>نمای جانبی سازه</strong><span>بخشی از اجرای وال‌پست در پیرامون ساختمان</span></figcaption>
             </figure>
           </div>
