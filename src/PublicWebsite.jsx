@@ -129,8 +129,8 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
             <div className="mw-home-hero-note"><span aria-hidden="true">✓</span> شروع محاسبهٔ سریع بدون نیاز به ثبت‌نام</div>
           </div>
           <figure className="mw-home-hero-photo">
-            <img src="/images/workshop-assembly.webp" alt="قطعات و اتصالات وال‌پست در کارگاه ساخت" fetchPriority="high" />
-            <figcaption><span>ساخت و آماده‌سازی قطعات وال‌پست</span><small>تصویر واقعی کارگاه</small></figcaption>
+            <img src="/images/poster.webp" alt="پوستر معرفی مهندس وال‌پست، خدمات فروش و اجرای تخصصی وال‌پست" fetchPriority="high" />
+            <figcaption><span>فروش و اجرای تخصصی وال‌پست</span><small>پوستر معرفی خدمات مهندس وال‌پست</small></figcaption>
           </figure>
         </section>
 
@@ -193,16 +193,16 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
           </div>
           <div className="mw-home-gallery-grid">
             <figure className="mw-home-gallery-card">
-              <img src="/images/sample-building.webp" alt="نمای یک سازه فلزی چندطبقه در مرحله اجرا" loading="lazy" />
-              <figcaption><strong>نمونه سازه</strong><span>نمای کلی سازه فلزی</span></figcaption>
+              <img src="/images/project-building-front.webp" alt="نمای روبه‌روی پروژه ساختمانی ارسالی" loading="lazy" />
+              <figcaption><strong>نمونه پروژه — نمای روبه‌رو</strong><span>تصویر واقعی پروژه ارسالی</span></figcaption>
             </figure>
             <figure className="mw-home-gallery-card">
-              <img src="/images/wallpost-stock.webp" alt="مقاطع فولادی وال‌پست آماده در کارگاه" loading="lazy" />
-              <figcaption><strong>مقاطع آماده</strong><span>قطعات فولادی تولیدشده</span></figcaption>
+              <img src="/images/project-building-side.webp" alt="نمای جانبی پروژه ساختمانی ارسالی" loading="lazy" />
+              <figcaption><strong>نمونه پروژه — نمای جانبی</strong><span>تصویر واقعی پروژه ارسالی</span></figcaption>
             </figure>
             <figure className="mw-home-gallery-card">
-              <img src="/images/wallpost-sections.webp" alt="مقاطع و پروفیل‌های فولادی وال‌پست" loading="lazy" />
-              <figcaption><strong>پروفیل‌ها و مقاطع</strong><span>نمای نزدیک از مقاطع فولادی</span></figcaption>
+              <img src="/images/project-building-interior.webp" alt="نمای داخلی پروژه ساختمانی ارسالی" loading="lazy" />
+              <figcaption><strong>نمونه پروژه — نمای داخلی</strong><span>تصویر واقعی پروژه ارسالی</span></figcaption>
             </figure>
             <figure className="mw-home-gallery-card">
               <img src="/images/wallpost-fittings.webp" alt="تصویر قطعات اتصال و ورق‌های پانچ‌شده وال‌پست" loading="lazy" />
