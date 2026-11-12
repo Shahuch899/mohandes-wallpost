@@ -28,15 +28,8 @@ const services = [
   { icon: 'calculator', title: 'محاسبهٔ وال‌پست', description: 'محاسبهٔ اجزا، تعداد و برآورد اولیهٔ اقلام موردنیاز.', target: 'محاسبات وال‌پست', action: 'شروع محاسبه' },
   { icon: 'spark', title: 'دستیار هوش مصنوعی', description: 'پرسش فنی، راهنمایی مرحله‌به‌مرحله و گفتگو به زبان فارسی.', target: 'دستیار هوشمند مهندسی', action: 'گفتگو با دستیار' },
   { icon: 'plan', title: 'تحلیل هوشمند نقشه', description: 'ثبت نقشه و آماده‌سازی آن برای تحلیل و بررسی مهندسی.', target: 'تحلیل هوشمند نقشه', action: 'ورود به تحلیل نقشه' },
-  { icon: 'tag', title: 'قیمت روز محصولات', description: 'مشاهدهٔ قیمت‌های ثبت‌شده و ساخت پیش‌فاکتور محصولات.', target: 'قیمت روز محصولات', action: 'مشاهدهٔ قیمت‌ها' },
   { icon: 'engineer', title: 'درخواست بررسی توسط مهندس', description: 'ارسال اطلاعات پروژه برای بررسی و برآورد توسط کارشناس.', target: 'محاسبه توسط مهندس', action: 'ثبت درخواست' },
   { icon: 'book', title: 'قوانین و ضوابط', description: 'دسترسی به منابع و نکات فنی مرتبط با وال‌پست.', target: 'قوانین و ضوابط وال‌پست', action: 'مطالعهٔ ضوابط' },
-]
-
-const questions = [
-  'برای دیوار ۳ متری چند وال‌پست لازم است؟',
-  'تفاوت وادار میانی H و انتهایی U چیست؟',
-  'برای محاسبهٔ وال‌پست چه اطلاعاتی لازم دارم؟',
 ]
 
 const faqs = [
@@ -77,12 +70,6 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
-  function askAssistantQuestion(prompt) {
-    setMenuOpen(false)
-    onNavigate('دستیار هوشمند مهندسی', { prompt })
-    window.scrollTo({ top: 0, behavior: 'smooth' })
-  }
-
   function goToAnchor(id) {
     setMenuOpen(false)
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
@@ -98,9 +85,8 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
       <a className="mw-skip-link" href="#mw-main">رفتن به محتوای اصلی</a>
 
       <header className="mw-site-header mw-home-header">
-        <a className="mw-brand" href="#mw-main" >
-          <span className="mw-brand-mark" aria-hidden="true">و</span>
-          <span className="mw-brand-name"><strong>مهندس وال‌پست</strong><small>فروش و اجرای تخصصی وال‌پست</small></span>
+        <a className="mw-brand mw-home-logo" href="#mw-main" aria-label="صفحه نخست مهندس وال‌پست">
+          <img src="/images/mohandes-wallpost-logo.svg" alt="مهندس وال‌پست" />
         </a>
         <button className="mw-mobile-menu" type="button" aria-label={menuOpen ? 'بستن منو' : 'بازکردن منو'} aria-expanded={menuOpen} aria-controls="mw-primary-nav" onClick={() => setMenuOpen((value) => !value)}>
           <LineIcon name={menuOpen ? 'close' : 'menu'} />
@@ -129,8 +115,7 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
             <div className="mw-home-hero-note"><span aria-hidden="true">✓</span> شروع محاسبهٔ سریع بدون نیاز به ثبت‌نام</div>
           </div>
           <figure className="mw-home-hero-photo">
-            <img src="/images/Duck-ai-image-2026-11-12-17-35.jpeg" alt="پوستر معرفی مهندس وال‌پست، خدمات فروش و اجرای تخصصی وال‌پست" fetchPriority="high" />
-            <figcaption><span>فروش و اجرای تخصصی وال‌پست</span><small>پوستر معرفی خدمات مهندس وال‌پست</small></figcaption>
+            <img src="/images/Duck-ai-image-2026-11-12-17-35.jpeg" alt="پوستر افقی معرفی خدمات مهندس وال‌پست" fetchPriority="high" />
           </figure>
         </section>
 
@@ -148,6 +133,7 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
           </div>
         </section>
 
+        <div className="mw-home-catalog-layout">
         <section id="mw-prices" className="mw-home-section mw-home-prices" aria-labelledby="mw-prices-title">
           <div className="mw-home-section-heading mw-home-row-heading"><div><span>کاتالوگ فروش</span><h2 id="mw-prices-title">قیمت روز محصولات</h2><p>قیمت‌های ثبت‌شدهٔ محصولات را همراه با زمان آخرین به‌روزرسانی مشاهده کنید.</p></div><button type="button" className="mw-home-outline-link" onClick={() => goTo('قیمت روز محصولات')}>مشاهدهٔ همهٔ قیمت‌ها<LineIcon name="arrow" /></button></div>
           {priceState === 'loading' && <p className="mw-home-price-message" role="status">در حال دریافت قیمت‌های ثبت‌شده…</p>}
@@ -158,65 +144,32 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
             <p className="mw-home-price-updated">آخرین به‌روزرسانی منبع قیمت: <strong>{updatedAt || 'در منبع ثبت نشده'}</strong> <span>·</span> قیمت نهایی پیش از سفارش تأیید می‌شود.</p>
           </>}
         </section>
-
-        <section className="mw-home-section mw-home-assistant" aria-labelledby="mw-assistant-title">
-          <div className="mw-home-assistant-copy"><span>پاسخ‌گوی مهندسی</span><h2 id="mw-assistant-title">سؤالت را از دستیار هوشمند بپرس</h2><p>یکی از پرسش‌های زیر را انتخاب کن تا گفتگوی دستیار واقعی سایت باز شود.</p><button type="button" className="mw-home-primary" onClick={() => goTo('دستیار هوشمند مهندسی')}>ورود به گفتگوی دستیار</button></div>
-          <div className="mw-home-question-list">{questions.map((question) => <button type="button" key={question} onClick={() => askAssistantQuestion(question)}><span>{question}</span><LineIcon name="arrow" /></button>)}</div>
-        </section>
-
-        <section className="mw-home-section mw-home-process" aria-labelledby="mw-process-title">
-          <div className="mw-home-section-heading"><span>مسیر انجام کار</span><h2 id="mw-process-title">چطور کار می‌کند؟</h2><p>از ثبت اطلاعات تا دریافت برآورد و پیگیری مهندسی.</p></div>
-          <ol className="mw-home-steps">
-            <li><b>۱</b><h3>اطلاعات یا نقشه را وارد کن</h3><p>مشخصات دیوار و پروژه را ثبت کن یا نقشه را بارگذاری کن.</p></li>
-            <li><b>۲</b><h3>محاسبه و برآورد قیمت</h3><p>اقلام و برآورد اولیه را ببین و پیش‌فاکتور را آماده کن.</p></li>
-            <li><b>۳</b><h3>بررسی مهندس و سفارش</h3><p>نتیجه را برای کنترل نهایی و هماهنگی سفارش پیگیری کن.</p></li>
-          </ol>
-        </section>
-
-        <section className="mw-home-section mw-home-trust" aria-labelledby="mw-trust-title">
-          <div className="mw-home-section-heading"><span>اطمینان در انتخاب و اجرا</span><h2 id="mw-trust-title">پشتیبانی فنی و گزارش مهندسی</h2><p>هر پروژه با توجه به نقشه، مشخصات دیوار و ضوابط فنی بررسی می‌شود.</p></div>
-          <div className="mw-home-service-grid">
-            <article className="mw-home-service-card"><h3>توجه به استاندارد ۲۸۰۰</h3><p>بررسی جزئیات وال‌پست با توجه به استاندارد ۲۸۰۰، پیوست ششم و ضوابط مرتبط؛ تأیید نهایی متناسب با مدارک هر پروژه.</p></article>
-            <article className="mw-home-service-card"><h3>گزارش مهندسی</h3><p>امکان ارائه گزارش بررسی و برآورد با مهر مهندس مسئول، پس از کنترل مدارک و تأیید مسئولیت فنی پروژه.</p></article>
-          </div>
-          <div className="mw-home-section-heading"><h3>نمونه پروژه‌های اجرایی</h3><p>تصاویر ثبت‌شده از اجرای وال‌پست فلزی در یک پروژه ساختمانی.</p></div>
-        </section>
-
         <section className="mw-home-section mw-home-gallery" aria-labelledby="mw-gallery-title">
           <div className="mw-home-section-heading">
-            <span>گالری تصاویر ارسالی</span>
-            <h2 id="mw-gallery-title">نمونه کارها، قطعات و جزئیات اجرایی</h2>
-            <p>تصاویر واقعی کارگاه، قطعات و نمونه سازه؛ این مجموعه در حال تکمیل است.</p>
+            <span>گالری پروژه‌ها</span>
+            <h2 id="mw-gallery-title">نمونه پروژه‌های اجرایی</h2>
+            <p>چند تصویر منتخب از اجرا و جزئیات وال‌پست.</p>
           </div>
           <div className="mw-home-gallery-grid">
             <figure className="mw-home-gallery-card">
               <img src="/images/IMG_20261112_125117.jpg" alt="نمای کلی ساختمان و اجرای وال‌پست‌های فلزی" loading="lazy" />
-              <figcaption><strong>پروژه اجرایی — نمای کلی</strong><span>نمای بیرونی سازه و وادارهای فلزی</span></figcaption>
+              <figcaption><strong>نمای کلی پروژه</strong><span>اجرای وال‌پست در ساختمان</span></figcaption>
             </figure>
             <figure className="mw-home-gallery-card">
-              <img src="/images/IMG_20261112_125122.jpg" alt="نمای نزدیک‌تر از وال‌پست‌های فلزی در طبقات ساختمان" loading="lazy" />
-              <figcaption><strong>جزئیات اجرای وال‌پست</strong><span>اتصالات و اعضای قائم در طبقات</span></figcaption>
+              <img src="/images/IMG_20261112_125122.jpg" alt="جزئیات وال‌پست‌های فلزی در طبقات ساختمان" loading="lazy" />
+              <figcaption><strong>جزئیات اجرا</strong><span>اتصالات و اعضای قائم</span></figcaption>
             </figure>
             <figure className="mw-home-gallery-card">
               <img src="/images/IMG_20261112_125106.jpg" alt="نمای روبه‌روی پروژه ساختمانی در حال اجرا" loading="lazy" />
-              <figcaption><strong>نمای روبه‌روی پروژه</strong><span>تصویر واقعی از کارگاه اجرایی</span></figcaption>
+              <figcaption><strong>نمای روبه‌رو</strong><span>تصویر واقعی از کارگاه</span></figcaption>
             </figure>
             <figure className="mw-home-gallery-card">
               <img src="/images/IMG_20261112_125115.jpg" alt="نمای جانبی سازه و وال‌پست‌های نصب‌شده" loading="lazy" />
-              <figcaption><strong>نمای جانبی سازه</strong><span>بخشی از اجرای وال‌پست در پیرامون ساختمان</span></figcaption>
-            </figure>
-            <figure className="mw-home-gallery-card mw-home-gallery-video-card">
-              <div className="mw-home-gallery-video">
-                <video controls playsInline preload="metadata" poster="/images/IMG_20261112_125117.jpg">
-                  <source src="/images/VID_20261112_125125.mp4" type="video/mp4" />
-                  مرورگر شما امکان پخش این ویدیو را ندارد.
-                </video>
-              </div>
-              <figcaption><strong>ویدیوی پروژه اجرایی</strong><span>نمای متحرک از پروژه و جزئیات اجرای وال‌پست</span></figcaption>
+              <figcaption><strong>نمای جانبی</strong><span>وال‌پست پیرامون ساختمان</span></figcaption>
             </figure>
           </div>
-          <p className="mw-home-gallery-note">شرح تصاویر و اطلاعات پروژه‌ها با تأیید مالک پروژه تکمیل می‌شود.</p>
         </section>
+        </div>
 
         <section className="mw-home-section mw-home-faq" aria-labelledby="mw-faq-title">
           <div className="mw-home-section-heading"><span>پاسخ پرسش‌های رایج</span><h2 id="mw-faq-title">سؤالات متداول</h2></div>
@@ -226,7 +179,7 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
 
       <footer className="mw-home-footer" id="mw-contact">
         <div className="mw-home-footer-main">
-          <div className="mw-home-footer-about"><h3>درباره ما</h3><a className="mw-brand" href="#mw-main"><span className="mw-brand-mark" aria-hidden="true">و</span><span className="mw-brand-name"><strong>مهندس وال‌پست</strong><small>فروش و اجرای تخصصی وال‌پست</small></span></a><p>سامانه‌ای برای محاسبه، برآورد، دسترسی به قیمت محصولات و راهنمایی مهندسی وال‌پست.</p><div className="mw-home-footer-enamad" aria-label="جایگاه اطلاع‌رسانی نماد اعتماد الکترونیکی؛ نماد رسمی هنوز دریافت نشده است">
+          <div className="mw-home-footer-about"><h3>درباره ما</h3><a className="mw-brand mw-home-logo mw-footer-logo" href="#mw-main" aria-label="صفحه نخست مهندس وال‌پست"><img src="/images/mohandes-wallpost-logo.svg" alt="مهندس وال‌پست" /></a><p>سامانه‌ای برای محاسبه، برآورد، دسترسی به قیمت محصولات و راهنمایی مهندسی وال‌پست.</p><div className="mw-home-footer-enamad" aria-label="جایگاه اطلاع‌رسانی نماد اعتماد الکترونیکی؛ نماد رسمی هنوز دریافت نشده است">
               <strong>نماد اعتماد الکترونیکی</strong><span>در حال دریافت؛ نشان رسمی پس از اخذ درج می‌شود.</span>
             </div></div>
           <div><h3>دسترسی سریع</h3><button onClick={() => goTo('محاسبات وال‌پست')}>محاسبهٔ وال‌پست</button><button onClick={() => goTo('دستیار هوشمند مهندسی')}>دستیار هوشمند</button><button onClick={openAnalysis}>تحلیل نقشه</button><button onClick={() => goTo('قیمت روز محصولات')}>قیمت روز محصولات</button><button onClick={onAccount}>پروژه‌ها و حساب کاربری</button></div>
