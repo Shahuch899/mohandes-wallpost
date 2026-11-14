@@ -27,7 +27,7 @@ function LineIcon({ name }) {
 
 const services = [
   { icon: 'calculator', title: 'محاسبهٔ وال‌پست', description: 'محاسبهٔ اجزا، تعداد و برآورد اولیهٔ اقلام موردنیاز.', target: 'محاسبات وال‌پست', action: 'شروع محاسبه' },
-  { icon: 'spark', title: 'دستیار هوش مصنوعی', description: 'پرسش فنی، راهنمایی مرحله‌به‌مرحله و گفتگو به زبان فارسی.', target: 'دستیار هوشمند مهندسی', action: 'گفتگو با دستیار' },
+  { icon: 'spark', title: 'مشاوره آنلاین با مهندس', description: 'گفتگو برای پرسش‌های فنی و دریافت راهنمایی مرحله‌به‌مرحله.', target: 'دستیار هوشمند مهندسی', action: 'شروع گفتگو' },
   { icon: 'book', title: 'قوانین و ضوابط', description: 'دسترسی به منابع و نکات فنی مرتبط با وال‌پست.', target: 'قوانین و ضوابط وال‌پست', action: 'مطالعهٔ ضوابط' },
 ]
 
@@ -137,7 +137,7 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
                 <span className="mw-home-service-icon"><LineIcon name={service.icon} /></span>
                 <h3>{service.title}</h3>
                 <p>{service.description}</p>
-                <button type="button" onClick={service.target === 'تحلیل هوشمند نقشه' ? openAnalysis : () => goTo(service.target)}>{service.action}<LineIcon name="arrow" /></button>
+                <button type="button" onClick={() => goTo(service.target)}>{service.action}<LineIcon name="arrow" /></button>
               </article>
             ))}
           </div>
