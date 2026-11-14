@@ -86,7 +86,7 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
 
       <header className="mw-site-header mw-home-header">
         <a className="mw-brand mw-home-logo" href="#mw-main" aria-label="صفحه نخست مهندس وال‌پست">
-          <img src="/images/mohandes-wallpost-logo.svg" alt="مهندس وال‌پست" />
+          <img src="/images/mohandes-wallpost-logo.svg" alt="مهندس وال‌پست" width="600" height="248" decoding="async" />
         </a>
         <a className="mw-mobile-call" href="tel:09149458870" aria-label="تماس با مهندس"><LineIcon name="phone" /></a>
         <button className="mw-mobile-menu" type="button" aria-label={menuOpen ? 'بستن منو' : 'بازکردن منو'} aria-expanded={menuOpen} aria-controls="mw-primary-nav" onClick={() => setMenuOpen((value) => !value)}>
@@ -118,7 +118,16 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
             <div className="mw-home-hero-note"><span aria-hidden="true">✓</span> شروع محاسبهٔ سریع بدون نیاز به ثبت‌نام</div>
           </div>
           <figure className="mw-home-hero-photo">
-            <img src="/images/IMG_20261112_125117.jpg" alt="تصویر ارسالی از پروژه ساختمانی؛ شرح و محل پروژه پس از تأیید تکمیل می‌شود" fetchPriority="high" decoding="async" />
+            <img
+              src="/images/IMG_20261112_125117-hero-768.webp"
+              srcSet="/images/IMG_20261112_125117-hero-768.webp 768w, /images/IMG_20261112_125117-hero-1440.webp 1440w"
+              sizes="(max-width: 767px) 100vw, 54vw"
+              alt="تصویر ارسالی از پروژه ساختمانی؛ شرح و محل پروژه پس از تأیید تکمیل می‌شود"
+              width="1440"
+              height="810"
+              fetchPriority="high"
+              decoding="async"
+            />
           </figure>
         </section>
 
@@ -178,19 +187,19 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
           </div>
           <div className="mw-home-gallery-grid">
             <figure className="mw-home-gallery-card">
-              <img src="/images/IMG_20261112_125117.jpg" alt="تصویر ارسالی ۱ از نمای ساختمان؛ مشخصات پروژه در انتظار تکمیل" loading="lazy" />
+              <img src="/images/IMG_20261112_125117-gallery.webp" alt="تصویر ارسالی ۱ از نمای ساختمان؛ مشخصات پروژه در انتظار تکمیل" width="640" height="420" loading="lazy" decoding="async" />
               <figcaption><strong>تصویر ارسالی ۱</strong><span>شرح پروژه پس از تأیید تکمیل می‌شود</span></figcaption>
             </figure>
             <figure className="mw-home-gallery-card">
-              <img src="/images/IMG_20261112_125122.jpg" alt="تصویر ارسالی ۲ از جزئیات ساختمان؛ شرح فنی در انتظار تأیید" loading="lazy" />
+              <img src="/images/IMG_20261112_125122-gallery.webp" alt="تصویر ارسالی ۲ از جزئیات ساختمان؛ شرح فنی در انتظار تأیید" width="640" height="420" loading="lazy" decoding="async" />
               <figcaption><strong>تصویر ارسالی ۲</strong><span>شرح فنی پس از تأیید تکمیل می‌شود</span></figcaption>
             </figure>
             <figure className="mw-home-gallery-card">
-              <img src="/images/IMG_20261112_125106.jpg" alt="تصویر ارسالی ۳ از نمای روبه‌روی ساختمان" loading="lazy" />
+              <img src="/images/IMG_20261112_125106-gallery.webp" alt="تصویر ارسالی ۳ از نمای روبه‌روی ساختمان" width="640" height="420" loading="lazy" decoding="async" />
               <figcaption><strong>تصویر ارسالی ۳</strong><span>محل و تاریخ پروژه درج نشده است</span></figcaption>
             </figure>
             <figure className="mw-home-gallery-card">
-              <img src="/images/IMG_20261112_125115.jpg" alt="تصویر ارسالی ۴ از نمای جانبی ساختمان" loading="lazy" />
+              <img src="/images/IMG_20261112_125115-gallery.webp" alt="تصویر ارسالی ۴ از نمای جانبی ساختمان" width="640" height="420" loading="lazy" decoding="async" />
               <figcaption><strong>تصویر ارسالی ۴</strong><span>اطلاعات پروژه در انتظار تکمیل است</span></figcaption>
             </figure>
           </div>
@@ -251,7 +260,7 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
         </section>
 
         <div className="mw-home-footer-main">
-          <div className="mw-home-footer-about"><h3>درباره ما</h3><a className="mw-brand mw-home-logo mw-footer-logo" href="#mw-main" aria-label="صفحه نخست مهندس وال‌پست"><img src="/images/mohandes-wallpost-logo.svg" alt="مهندس وال‌پست" /></a><p>سامانه‌ای برای محاسبه، برآورد، دسترسی به قیمت محصولات و راهنمایی مهندسی وال‌پست.</p></div>
+          <div className="mw-home-footer-about"><h3>درباره ما</h3><a className="mw-brand mw-home-logo mw-footer-logo" href="#mw-main" aria-label="صفحه نخست مهندس وال‌پست"><img src="/images/mohandes-wallpost-logo.svg" alt="مهندس وال‌پست" width="600" height="248" decoding="async" /></a><p>سامانه‌ای برای محاسبه، برآورد، دسترسی به قیمت محصولات و راهنمایی مهندسی وال‌پست.</p></div>
           <div><h3>دسترسی سریع</h3><button onClick={() => goTo('محاسبات وال‌پست')}>محاسبهٔ وال‌پست</button><button onClick={() => goTo('دستیار هوشمند مهندسی')}>دستیار هوشمند</button><button onClick={openAnalysis}>تحلیل نقشه</button><button onClick={() => goTo('قیمت روز محصولات')}>قیمت روز محصولات</button><button onClick={onAccount}>پروژه‌ها و حساب کاربری</button></div>
           <div><h3>خدمات و راهنما</h3><button onClick={() => goTo('محاسبه توسط مهندس')}>درخواست بررسی مهندس</button><button onClick={() => goTo('قوانین و ضوابط وال‌پست')}>قوانین و ضوابط</button><button onClick={() => goToAnchor('mw-about')}>درباره مجموعه</button><a href="/terms.html">شرایط استفاده</a><a href="/privacy.html">حریم خصوصی</a></div>
           <div className="mw-home-footer-contact"><h3>تماس با ما</h3>

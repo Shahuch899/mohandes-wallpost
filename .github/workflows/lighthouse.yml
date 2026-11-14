@@ -11,6 +11,16 @@ on:
       - 'index.html'
       - 'scripts/check-lighthouse.mjs'
       - '.github/workflows/lighthouse.yml'
+  pull_request:
+    branches: [master]
+    paths:
+      - 'src/PublicWebsite.jsx'
+      - 'src/PublicWebsite.css'
+      - 'src/ThemeRefresh.css'
+      - 'src/App.jsx'
+      - 'index.html'
+      - 'scripts/check-lighthouse.mjs'
+      - '.github/workflows/lighthouse.yml'
   workflow_dispatch:
 
 permissions:
@@ -33,12 +43,27 @@ jobs:
         run: |
           npm install --no-save lighthouse playwright
           npx playwright install --with-deps chromium
+      - name: Select deployed site for this run
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            branch_slug="$(printf '%s' "$GITHUB_HEAD_REF" | tr '[:upper:]' '[:lower:]' | tr '/' '-')"
+            echo "BASE_URL=https://${branch_slug}.mohandes-wallpost.pages.dev" >> "$GITHUB_ENV"
+            echo "ALLOW_PREVIEW_NOINDEX=true" >> "$GITHUB_ENV"
+          fi
       - name: Run Lighthouse mobile audit
-        env:
-          BASE_URL: https://mohandes-wallpost.pages.dev
         run: |
           CHROME_PATH="$(node -e "console.log(require('playwright').chromium.executablePath())")"
-          npx lighthouse "$BASE_URL" --chrome-path="$CHROME_PATH" --chrome-flags="--headless --no-sandbox" --form-factor=mobile --only-categories=performance,accessibility,seo --output=json --output-path=/tmp/lighthouse-mobile.json --quiet
+          for attempt in 1 2 3; do
+            if npx lighthouse "$BASE_URL" --chrome-path="$CHROME_PATH" --chrome-flags="--headless --no-sandbox" --form-factor=mobile --only-categories=performance,accessibility,seo --output=json --output-path=/tmp/lighthouse-mobile.json --quiet; then
+              break
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              echo "Lighthouse failed after three attempts."
+              exit 1
+            fi
+            echo "Lighthouse run failed; retrying transient browser/navigation error ($attempt/3)."
+            sleep 5
+          done
       - name: Enforce requested score thresholds
         run: node scripts/check-lighthouse.mjs /tmp/lighthouse-mobile.json
       - name: Upload Lighthouse report

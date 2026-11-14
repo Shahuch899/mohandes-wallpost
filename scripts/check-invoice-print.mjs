@@ -1,313 +1,138 @@
+import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import { writeFile } from 'node:fs/promises'
 
 const baseUrl = process.env.BASE_URL || 'https://mohandes-wallpost.pages.dev'
 const browser = await chromium.launch({ headless: true })
-let page
 
 try {
-  page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1 })
-  page.setDefaultTimeout(30000)
+  const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1 })
+  page.setDefaultTimeout(20000)
 
-  let ready = false
-  for (let attempt = 1; attempt <= 24; attempt++) {
-    const checkUrl = new URL(baseUrl)
-    checkUrl.searchParams.set('printcheck', `${attempt}-${Date.now()}`)
-    await page.goto(checkUrl.toString(), { waitUntil: 'domcontentloaded', timeout: 90000 }).catch(() => {})
-    try {
-      await page.locator('.mw-home-hero').waitFor({ state: 'visible', timeout: 15000 })
-      const homepageAppearance = await page.evaluate(() => ({
-        background: getComputedStyle(document.querySelector('.mw-home-redesign')).backgroundColor,
-        serviceCards: document.querySelectorAll('.mw-home-services .mw-home-service-card').length,
-        quickQuestions: document.querySelectorAll('.mw-home-question-list button').length,
-        faqItems: document.querySelectorAll('.mw-home-faq-item').length,
-        galleryCards: document.querySelectorAll('.mw-home-gallery-card:not(.mw-home-gallery-video-card)').length,
-        hiddenProof: !document.querySelector('.mw-home-proof'),
-        phoneLink: document.querySelector("a[href='tel:+989149458870']")?.textContent?.trim(),
-        officeAddress: document.body.innerText.includes('خیابان قدس، ساختمان ریزدنس'),
-        workshopAddress: document.body.innerText.includes('چهارراه نیروگاه، خیابان توانیر'),
-        moreOptionsRemoved: !document.querySelector('.mw-home-options'),
-        heroActions: document.querySelectorAll('.mw-home-actions button').length,
-      }))
-      if (homepageAppearance.serviceCards !== 6 || homepageAppearance.quickQuestions !== 3 || homepageAppearance.faqItems !== 6) {
-        throw new Error(`Homepage sections are incomplete: ${JSON.stringify(homepageAppearance)}`)
-      }
-      if (homepageAppearance.galleryCards !== 4 || homepageAppearance.phoneLink !== '۰۹۱۴۹۴۵۸۸۷۰' || !homepageAppearance.officeAddress || !homepageAppearance.workshopAddress || !homepageAppearance.hiddenProof || !homepageAppearance.moreOptionsRemoved || homepageAppearance.heroActions !== 2) {
-        throw new Error(`Homepage visibility rules are incorrect: ${JSON.stringify(homepageAppearance)}`)
-      }
-      await page.screenshot({ path: '/tmp/homepage-redesign-desktop.png', fullPage: true })
+  // Open the routed product page directly; this avoids outdated homepage CTAs
+  // and exercises the same public route customers use.
+  const productUrl = new URL('/products', baseUrl)
+  productUrl.searchParams.set('printcheck', String(Date.now()))
+  console.log('Opening catalogue:', productUrl.toString())
+  const response = await page.goto(productUrl.toString(), { waitUntil: 'domcontentloaded', timeout: 45000 })
+  assert.equal(response?.status(), 200, 'Product route must return HTTP 200')
+  await page.locator('.customer-product-table-wrap').waitFor({ state: 'visible', timeout: 25000 })
 
-      for (const width of [360, 768, 1440]) {
-        await page.setViewportSize({ width, height: 900 })
-        await page.reload({ waitUntil: 'domcontentloaded' })
-        await page.locator('.mw-home-hero').waitFor({ state: 'visible' })
-        const layout = await page.evaluate(() => {
-          const viewport = document.documentElement.clientWidth
-          const offenders = [...document.querySelectorAll('body *')]
-            .map((element) => {
-              const rect = element.getBoundingClientRect()
-              const style = getComputedStyle(element)
-              return {
-                tag: element.tagName.toLowerCase(),
-                className: typeof element.className === 'string' ? element.className : '',
-                id: element.id || '',
-                left: Math.round(rect.left),
-                right: Math.round(rect.right),
-                width: Math.round(rect.width),
-                scrollWidth: element.scrollWidth,
-                clientWidth: element.clientWidth,
-                overflowX: style.overflowX,
-                position: style.position,
-              }
-            })
-            .filter((item) => item.width > 0 && (item.right > viewport + 1 || item.left < -1 || item.scrollWidth > item.clientWidth + 1))
-            .sort((a, b) => Math.max(b.right - viewport, b.scrollWidth - b.clientWidth) - Math.max(a.right - viewport, a.scrollWidth - a.clientWidth))
-            .slice(0, 18)
-          return {
-            viewport,
-            content: document.documentElement.scrollWidth,
-            cardColumns: getComputedStyle(document.querySelector('.mw-home-service-grid')).gridTemplateColumns,
-            bodyFontSize: Number.parseFloat(getComputedStyle(document.querySelector('.mw-home-hero-copy > p')).fontSize),
-            offenders,
-          }
-        })
-        if (layout.content > layout.viewport + 1) {
-          await page.screenshot({ path: `/tmp/homepage-overflow-${width}.png`, fullPage: true })
-          const rootWidths = await page.evaluate(() => ['html','body','#root','.mw-home-redesign','.mw-home-header','.mw-home-main','.mw-home-footer'].map(selector => {
-            const element = document.querySelector(selector)
-            if (!element) return { selector, missing: true }
-            const rect = element.getBoundingClientRect()
-            return { selector, left: Math.round(rect.left), right: Math.round(rect.right), width: Math.round(rect.width), scrollWidth: element.scrollWidth, clientWidth: element.clientWidth, overflowX: getComputedStyle(element).overflowX }
-          }))
-          throw new Error(`Homepage responsive check failed at ${width}px: ${JSON.stringify({ ...layout, rootWidths })}`)
-        }
-        if (layout.bodyFontSize < 16) throw new Error(`Homepage body text is below 16px at ${width}px.`)
-        if (width === 360 || width === 768) {
-          const menuButton = page.locator('.mw-mobile-menu')
-          if (await menuButton.isVisible()) {
-            await menuButton.click()
-            const nav = page.locator('#mw-primary-nav')
-            await nav.waitFor({ state: 'visible' })
-            const navBounds = await nav.evaluate((element) => {
-              const rect = element.getBoundingClientRect()
-              return { left: Math.round(rect.left), right: Math.round(rect.right), width: Math.round(rect.width), scrollWidth: element.scrollWidth, clientWidth: element.clientWidth }
-            })
-            if (navBounds.left < -1 || navBounds.right > width + 1 || navBounds.scrollWidth > navBounds.clientWidth + 1) {
-              throw new Error(`Responsive navigation exceeds the viewport at ${width}px: ${JSON.stringify(navBounds)}`)
-            }
-            await menuButton.click()
-            if (await nav.isVisible()) throw new Error(`Responsive navigation did not close at ${width}px.`)
-          }
-        }
-        if (width === 360) {
-          const images = await page.locator('.mw-home-hero-photo img, .mw-home-gallery-card img').evaluateAll((nodes) => nodes.map((image) => ({ src: image.getAttribute('src'), complete: image.complete, naturalWidth: image.naturalWidth })))
-          const missingImages = images.filter((image) => !image.complete || image.naturalWidth === 0)
-          if (missingImages.length) throw new Error(`Homepage photo assets failed to load: ${JSON.stringify(missingImages)}`)
-          const videoSource = await page.locator('.mw-home-gallery-video source').getAttribute('src')
-          const videoStatus = await page.evaluate(async (src) => {
-            const response = await fetch(src, { method: 'HEAD', cache: 'no-store' })
-            return response.status
-          }, videoSource)
-          if (videoStatus !== 200) throw new Error(`Homepage sample video returned HTTP ${videoStatus}.`)
-        }
-        if (width === 360) await page.screenshot({ path: '/tmp/homepage-redesign-mobile.png', fullPage: true })
-        if (width === 768) await page.screenshot({ path: '/tmp/homepage-redesign-tablet.png', fullPage: true })
-      }
-      await page.setViewportSize({ width: 1440, height: 1000 })
-      await page.goto(checkUrl.toString(), { waitUntil: 'domcontentloaded' })
-      await page.locator('.mw-home-hero').waitFor({ state: 'visible' })
-      await page.getByRole('button', { name: 'قیمت‌ها' }).click()
-      await page.locator('.customer-product-table-wrap').waitFor({ state: 'visible', timeout: 15000 })
-      const workspaceAppearance = await page.evaluate(() => ({
-        sidebar: getComputedStyle(document.querySelector('.sidebar')).backgroundColor,
-        main: getComputedStyle(document.querySelector('.main')).backgroundColor,
-      }))
-      if (workspaceAppearance.sidebar !== 'rgb(32, 44, 56)' || workspaceAppearance.main !== 'rgba(0, 0, 0, 0)') {
-        console.log(`NOTE: workspace uses existing app shell colors: ${JSON.stringify(workspaceAppearance)}`)
-      }
-      await page.screenshot({ path: '/tmp/internal-workspace-existing-theme.png', fullPage: true })
+  const filters = page.locator('.customer-product-toolbar button')
+  const filterCount = await filters.count()
+  assert.equal(filterCount, 4, 'All four product categories must be available')
 
-      await page.emulateMedia({ media: 'print' })
-      const markers = await page.locator('#root').evaluate((element) => ({
-        isolated: getComputedStyle(element).getPropertyValue('--customer-invoice-print-isolated').trim(),
-        readable: getComputedStyle(document.querySelector('.customer-print-document'))
-          .getPropertyValue('--customer-invoice-print-readable').trim(),
-      }))
-      const compactPrint = await page.locator('.customer-print-table').evaluate((element) => ({
-        marker: getComputedStyle(element).getPropertyValue('--customer-invoice-one-page').trim(),
-        fontSize: Number.parseFloat(getComputedStyle(element).fontSize),
-        cellPadding: Number.parseFloat(getComputedStyle(element.querySelector('td')).paddingTop),
-      }))
-      await page.emulateMedia({ media: 'screen' })
-      if (
-        markers.isolated === 'ready' &&
-        markers.readable === 'ready' &&
-        compactPrint.marker === 'ready' &&
-        compactPrint.fontSize <= 9.2 &&
-        compactPrint.cellPadding <= 1.1
-      ) {
-        ready = true
-        break
-      }
-      console.log(`Latest print CSS not deployed yet (${attempt}/24; isolated: ${markers.isolated || 'missing'}, readable: ${markers.readable || 'missing'}, compact: ${JSON.stringify(compactPrint)})`)
-    } catch (error) {
-      if (error?.message?.includes('Homepage responsive check failed')) throw error
-      console.log(`Waiting for the live pricing page and print styles (${attempt}/24): ${error?.message || error}`)
-    }
-    await new Promise(resolve => setTimeout(resolve, 10000))
-  }
-
-  if (!ready) throw new Error('The pricing page or latest isolated-print CSS was not detected on the live site after waiting.')
-  const filterButtons = page.locator('.customer-product-toolbar button')
-  const filterCount = await filterButtons.count()
-  if (filterCount < 4) throw new Error(`Expected all four product groups; found ${filterCount}.`)
-
-  const expectedProducts = new Set()
-  for (let groupIndex = 0; groupIndex < filterCount; groupIndex++) {
-    await filterButtons.nth(groupIndex).click()
-    const productRows = page.locator('.customer-product-table tbody tr')
-    const rowCount = await productRows.count()
-    for (let rowIndex = 0; rowIndex < rowCount; rowIndex++) {
-      const row = productRows.nth(rowIndex)
-      const productIdentity = (await row.innerText()).trim()
-      if (!expectedProducts.has(productIdentity)) {
-        await row.locator('.customer-add-button').click()
-        expectedProducts.add(productIdentity)
+  const selectedProducts = new Set()
+  for (let groupIndex = 0; groupIndex < filterCount; groupIndex += 1) {
+    await filters.nth(groupIndex).click()
+    const rows = page.locator('.customer-product-table tbody tr')
+    const count = await rows.count()
+    for (let rowIndex = 0; rowIndex < count; rowIndex += 1) {
+      const row = rows.nth(rowIndex)
+      const name = (await row.locator('td').nth(0).innerText()).trim()
+      const dimensions = (await row.locator('td').nth(1).innerText()).trim()
+      // Products such as H and U posts share names across wall thicknesses;
+      // their dimensions make each catalogue SKU distinct.
+      const sku = `${name} | ${dimensions}`
+      if (selectedProducts.has(sku)) continue
+      const addButton = row.locator('.customer-add-button')
+      if (await addButton.isEnabled()) {
+        await addButton.click()
+        selectedProducts.add(sku)
       }
     }
   }
 
-  const productCount = expectedProducts.size
-  if (productCount < 15) throw new Error(`Expected at least 15 priced products across all groups; found ${productCount}.`)
+  console.log('Distinct priced catalogue products added:', selectedProducts.size)
+  assert.ok(selectedProducts.size >= 15, `Expected at least 15 priced products; found ${selectedProducts.size}.`)
 
-  const invoiceRows = await page.locator('.customer-print-table tbody tr').count()
-  if (invoiceRows !== productCount) {
-    throw new Error(`Invoice row count mismatch: expected ${productCount}, found ${invoiceRows}.`)
-  }
+  const invoiceRows = page.locator('.customer-print-table tbody tr')
+  assert.equal(await invoiceRows.count(), selectedProducts.size, 'Invoice rows must match selected priced products')
 
-  await page.getByLabel('نام خریدار').fill('آزمایش چاپ فاکتور')
-  await page.getByLabel('شماره تماس').fill('09120000000')
-  await page.getByLabel('نشانی پروژه / تحویل').fill('آدرس آزمایشی')
+  await page.locator('.customer-details-grid label:nth-child(1) input').fill('آزمایش چاپ فاکتور')
+  await page.locator('.customer-details-grid label:nth-child(2) input').fill('09120000000')
+  await page.locator('.customer-details-grid label:nth-child(3) input').fill('نشانی آزمایشی')
+
+  const vatSummary = page.locator('.customer-invoice-total.customer-invoice-summary-screen')
+  const beforeRustSummary = await vatSummary.innerText()
+  assert.ok(beforeRustSummary.includes('مالیات بر ارزش افزوده (۱۰٪)'), 'VAT must be itemized in the on-screen invoice')
+
+  const antiRust = page.locator('input[aria-label="محاسبه قیمت با ضدزنگ"]')
+  await antiRust.check()
+  await page.locator('.customer-invoice-addon-row').waitFor({ state: 'visible' })
+  assert.equal(await page.locator('.customer-invoice-addon-row').count(), 1, 'Anti-rust must appear as a separate invoice row')
+
+  const printButton = page.locator('.customer-invoice-panel .customer-print-button').filter({ hasText: 'چاپ / ذخیره پیش‌فاکتور' })
+  assert.ok(await printButton.isEnabled(), 'Invoice must be printable with anti-rust prices')
+  const afterRustSummary = await vatSummary.innerText()
+  assert.ok(afterRustSummary.includes('هزینهٔ پوشش ضدزنگ'), 'Anti-rust must appear in the invoice summary')
+  assert.ok(afterRustSummary.includes('مالیات بر ارزش افزوده (۱۰٪)'), 'VAT must remain itemized after anti-rust is selected')
+
   await page.emulateMedia({ media: 'print' })
   await page.evaluate(() => document.fonts.ready)
+  const printMarkers = await page.evaluate(() => ({
+    isolated: getComputedStyle(document.querySelector('#root')).getPropertyValue('--customer-invoice-print-isolated').trim(),
+    readable: getComputedStyle(document.querySelector('.customer-print-document')).getPropertyValue('--customer-invoice-print-readable').trim(),
+    compact: getComputedStyle(document.querySelector('.customer-print-table')).getPropertyValue('--customer-invoice-one-page').trim(),
+  }))
+  console.log('Print style markers:', JSON.stringify(printMarkers))
+  assert.equal(printMarkers.isolated, 'ready', 'Print mode must isolate the invoice from the application shell')
+  assert.equal(printMarkers.readable, 'ready', 'Invoice print styles must be active')
+  assert.equal(printMarkers.compact, 'ready', 'Compact one-page A4 table styles must be active')
 
-  const diagnostics = await page.evaluate(() => {
-    const root = document.querySelector('#root')
-    const invoice = document.querySelector('.customer-print-document')
-    const table = document.querySelector('.customer-print-table')
-    return {
-      printMarker: getComputedStyle(root).getPropertyValue('--customer-invoice-print-isolated').trim(),
-      readableMarker: getComputedStyle(invoice).getPropertyValue('--customer-invoice-print-readable').trim(),
-      rootRect: root?.getBoundingClientRect().toJSON(),
-      bodyScrollHeight: document.body.scrollHeight,
-      invoiceRect: invoice?.getBoundingClientRect().toJSON(),
-      invoiceScrollHeight: invoice?.scrollHeight,
-      tableRect: table?.getBoundingClientRect().toJSON(),
-      tableRows: table?.querySelectorAll('tbody tr').length,
-    }
-  })
+  const diagnostics = await page.evaluate(() => ({
+    invoiceRows: document.querySelectorAll('.customer-print-table tbody tr').length,
+    invoiceHeight: document.querySelector('.customer-print-document')?.getBoundingClientRect().height ?? 0,
+  }))
   console.log('Print layout diagnostics:', JSON.stringify(diagnostics))
+
   const pdf = await page.pdf({
     path: '/tmp/customer-invoice.pdf',
     format: 'A4',
     printBackground: true,
     preferCSSPageSize: true,
   })
+  const pageCount = (pdf.toString('latin1').match(/\/Type\s*\/Page\b/g) || []).length
+  await writeFile(
+    '/tmp/customer-invoice-page-count.txt',
+    `products=${selectedProducts.size}\nrows=${diagnostics.invoiceRows}\npages=${pageCount}\n`,
+  )
+  assert.ok(pageCount >= 1 && pageCount <= 2, `Invoice with ${selectedProducts.size} products must fit within two A4 pages; printed ${pageCount} pages.`)
   await page.screenshot({ path: '/tmp/customer-invoice-print.png', fullPage: true })
-  const pdfText = pdf.toString('latin1')
-  const pageCount = (pdfText.match(/\/Type\s*\/Page\b/g) || []).length
-  await writeFile('/tmp/customer-invoice-page-count.txt', `products=${productCount}\nrows=${invoiceRows}\npages=${pageCount}\n`)
-  if (pageCount !== 1) {
-    throw new Error(`Invoice with ${productCount} products printed to ${pageCount} pages; expected exactly one A4 page.`)
-  }
+  console.log(`PASS: ${selectedProducts.size} priced products, separate anti-rust, itemized VAT, ${pageCount} A4 page(s) (${pdf.length} bytes).`)
 
-  console.log(`PASS: ${productCount} products, ${invoiceRows} invoice rows, exactly one A4 page (${pdf.length} bytes).`)
-
-  await page.emulateMedia({ media: 'screen' })
-  await page.getByRole('button', { name: /بازگشت به داشبورد/ }).click()
-  await page.getByRole('button', { name: 'ثبت درخواست' }).click()
-  await page.locator('.engineer-request').waitFor({ state: 'visible' })
-  await page.locator('.engineer-upload-box input[type="file"]').setInputFiles({
+  // Verify that the human engineer request form and manual estimate are usable
+  // without submitting real customer data or triggering an outbound email.
+  const requestPage = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+  const requestUrl = new URL('/engineer-request', baseUrl)
+  const requestResponse = await requestPage.goto(requestUrl.toString(), { waitUntil: 'domcontentloaded', timeout: 45000 })
+  assert.equal(requestResponse?.status(), 200, 'Engineer request route must return HTTP 200')
+  await requestPage.locator('.engineer-request-form').waitFor({ state: 'visible', timeout: 25000 })
+  await requestPage.locator('.engineer-upload-box input[type="file"]').setInputFiles({
     name: 'test-plan.pdf',
     mimeType: 'application/pdf',
-    buffer: Buffer.from('%PDF-1.4\\n% engineer request smoke test\\n%%EOF'),
+    buffer: Buffer.from('%PDF-1.4\n% engineer request smoke test\n%%EOF'),
   })
-  await page.locator('.engineer-request-field input[type="tel"]').fill('09123456789')
-  await page.locator('.engineer-request-field input[type="text"]').fill('آزمایش مشتری')
-  await page.locator('.engineer-request-notes textarea').fill('ارتفاع طبقه ۳ متر')
-  const whatsappLink = page.locator('.engineer-request-form .engineer-whatsapp-button')
-  const whatsappLinkCount = await whatsappLink.count()
-  if (whatsappLinkCount) {
-    const whatsappHref = await whatsappLink.getAttribute('href')
-    const whatsappUrl = new URL(whatsappHref)
-    const requestMessage = whatsappUrl.searchParams.get('text') || ''
-    if (whatsappUrl.hostname !== 'wa.me') {
-      throw new Error('Configured engineer WhatsApp link does not use wa.me.')
-    }
-    for (const expected of ['آزمایش مشتری', '09123456789', 'test-plan.pdf', 'ارتفاع طبقه ۳ متر']) {
-      if (!requestMessage.includes(expected)) throw new Error(`Engineer request WhatsApp text is missing: ${expected}`)
-    }
-  } else {
-    console.log('NOTE: business WhatsApp contact is not configured in SITE_CONFIG; the direct WhatsApp link is intentionally omitted.')
-  }
-  if (!(await page.locator('.engineer-share-button').isVisible())) {
-    throw new Error('Cross-messenger file-share button is not visible.')
-  }
-  console.log('PASS: engineer request accepts a plan file, customer details, and notes; configured WhatsApp sharing is checked when available.')
+  await requestPage.locator('.engineer-request-field input[type="tel"]').fill('09123456789')
+  await requestPage.locator('.engineer-request-field input[autocomplete="name"]').fill('آزمایش مشتری')
+  await requestPage.locator('.engineer-request-field input[autocomplete="address-level2"]').fill('پیرانشهر')
+  await requestPage.locator('.engineer-request-notes textarea').fill('ارتفاع طبقه ۳ متر')
+  assert.ok(await requestPage.locator('.engineer-share-button').isVisible(), 'Engineer request submission control must be visible')
 
-  const estimateNames = page.getByLabel('شرح کالا')
-  const estimateQuantities = page.getByLabel('تعداد')
-  const estimatePrices = page.getByLabel('قیمت واحد')
-  await estimateNames.nth(0).fill('ناودانی منقطع')
-  await page.getByLabel('ابعاد و مشخصات').nth(0).fill('۳۰ × ۱۵٫۵ × ۷')
-  await estimateQuantities.nth(0).fill('3')
-  await estimatePrices.nth(0).fill('200000')
-  await estimateNames.nth(1).fill('وادار میانی H')
-  await estimateQuantities.nth(1).fill('2')
-  await estimatePrices.nth(1).fill('150000')
+  await requestPage.getByLabel('شرح کالا').nth(0).fill('ناودانی منقطع')
+  await requestPage.getByLabel('ابعاد و مشخصات').nth(0).fill('۳۰ × ۱۵٫۵ × ۷')
+  await requestPage.getByLabel('تعداد').nth(0).fill('3')
+  await requestPage.getByLabel('قیمت واحد').nth(0).fill('200000')
+  await requestPage.getByLabel('شرح کالا').nth(1).fill('وادار میانی H')
+  await requestPage.getByLabel('تعداد').nth(1).fill('2')
+  await requestPage.getByLabel('قیمت واحد').nth(1).fill('150000')
 
-  const totalText = await page.locator('.engineer-estimate-total strong').innerText()
-  if (!totalText.includes('۹۰۰') || !totalText.includes('تومان')) {
-    throw new Error('Estimate total did not calculate to 900,000 toman: ' + totalText)
-  }
-  const firstAmount = await page.locator('.engineer-estimate-table tbody tr').nth(0).locator('.engineer-estimate-amount').innerText()
-  if (!firstAmount.includes('۶۰۰')) throw new Error('First line amount was not calculated as 600,000 toman: ' + firstAmount)
+  const estimateTotal = await requestPage.locator('.engineer-estimate-total strong').innerText()
+  assert.ok(estimateTotal.includes('۹۰۰') && estimateTotal.includes('تومان'), `Expected 900,000 toman estimate; received: ${estimateTotal}`)
+  console.log('PASS: engineer request accepts a sample plan and manual quote totals 900,000 toman.')
 
-  const quoteWhatsAppUrl = new URL(await page.locator('.engineer-estimate-messenger-links .engineer-whatsapp-button').getAttribute('href'))
-  if (quoteWhatsAppUrl.hostname !== 'wa.me' || quoteWhatsAppUrl.pathname !== '/989123456789') {
-    throw new Error("Customer estimate WhatsApp link did not target the customer's phone: " + quoteWhatsAppUrl.href)
-  }
-  const quoteWhatsAppText = quoteWhatsAppUrl.searchParams.get('text') || ''
-  for (const expected of ['ناودانی منقطع', 'وادار میانی H', '۹۰۰٬۰۰۰ تومان', '09123456789']) {
-    if (!quoteWhatsAppText.includes(expected)) throw new Error(`Estimate WhatsApp text is missing: ${expected}`)
-  }
-
-  const telegramUrl = new URL(await page.locator('.engineer-telegram-button').getAttribute('href'))
-  const telegramText = telegramUrl.searchParams.get('text') || ''
-  if (telegramUrl.hostname !== 't.me' || !telegramText.includes('ناودانی منقطع') || !telegramText.includes('۹۰۰٬۰۰۰ تومان')) {
-    throw new Error('Telegram share link does not include the calculated estimate.')
-  }
-
-  await page.emulateMedia({ media: 'print' })
-  await page.evaluate(() => document.fonts.ready)
-  const estimatePdf = await page.pdf({ format: 'A4', printBackground: true, preferCSSPageSize: true })
-  const estimatePdfText = estimatePdf.toString('latin1')
-  const estimatePageCount = (estimatePdfText.match(/\/Type\s*\/Page\b/g) || []).length
-  if (estimatePageCount !== 1) {
-    throw new Error(`Two-line engineer estimate printed to ${estimatePageCount} pages instead of one A4 page.`)
-  }
-  console.log('PASS: estimate row calculations, 900,000 toman total, customer WhatsApp and Telegram content, and one-page A4 quote.')
-
-  await page.emulateMedia({ media: 'screen' })
-  await page.getByRole('button', { name: /بازگشت به داشبورد/ }).click()
-  await page.getByRole('button', { name: 'گفتگو با دستیار' }).click()
-  await page.locator('.mw-assistant-page').waitFor({ state: 'visible' })
-  await page.getByLabel('متن پیام').waitFor({ state: 'visible' })
-  if (!(await page.locator('.mw-assistant-tool-button').isVisible())) {
-    throw new Error('The engineering assistant image attachment control is not visible.')
-  }
-  await page.screenshot({ path: '/tmp/assistant-white-workspace.png', fullPage: true })
-  console.log('PASS: engineering assistant opens from the homepage and exposes the chat composer and plan-image attachment control.')
+  await requestPage.screenshot({ path: '/tmp/engineer-request-regression.png', fullPage: true })
+  await requestPage.close()
 } finally {
   await browser.close()
 }

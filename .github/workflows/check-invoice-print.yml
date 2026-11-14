@@ -14,6 +14,19 @@ on:
       - 'index.html'
       - 'scripts/check-invoice-print.mjs'
       - '.github/workflows/check-invoice-print.yml'
+  pull_request:
+    branches: [master]
+    paths:
+      - 'src/App.jsx'
+      - 'src/App.css'
+      - 'src/ProductPricing.jsx'
+      - 'src/ProductPricing.css'
+      - 'src/EngineerRequest.jsx'
+      - 'src/PublicWebsite.jsx'
+      - 'src/PublicWebsite.css'
+      - 'index.html'
+      - 'scripts/check-invoice-print.mjs'
+      - '.github/workflows/check-invoice-print.yml'
   workflow_dispatch:
 
 permissions:
@@ -36,9 +49,13 @@ jobs:
         run: |
           npm install --no-save playwright
           npx playwright install --with-deps chromium
+      - name: Select deployed site for this run
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            branch_slug="$(printf '%s' "$GITHUB_HEAD_REF" | tr '[:upper:]' '[:lower:]' | tr '/' '-')"
+            echo "BASE_URL=https://${branch_slug}.mohandes-wallpost.pages.dev" >> "$GITHUB_ENV"
+          fi
       - name: Check that all priced products print clearly across one or two A4 pages
-        env:
-          BASE_URL: https://mohandes-wallpost.pages.dev
         run: node scripts/check-invoice-print.mjs
       - name: Upload invoice print diagnostics
         if: always()
@@ -49,6 +66,7 @@ jobs:
             /tmp/customer-invoice.pdf
             /tmp/customer-invoice-print.png
             /tmp/customer-invoice-page-count.txt
+            /tmp/engineer-request-regression.png
             /tmp/homepage-redesign-desktop.png
             /tmp/homepage-redesign-mobile.png
             /tmp/homepage-redesign-tablet.png
