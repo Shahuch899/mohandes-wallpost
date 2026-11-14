@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import './PublicWebsite.css'
+import ProductPricing from './ProductPricing.jsx'
 
 const faNumber = new Intl.NumberFormat('fa-IR')
 const faDigits = (value) => String(value ?? '').replace(/[0-9]/g, (digit) => '۰۱۲۳۴۵۶۷۸۹'[Number(digit)])
@@ -27,8 +28,6 @@ function LineIcon({ name }) {
 const services = [
   { icon: 'calculator', title: 'محاسبهٔ وال‌پست', description: 'محاسبهٔ اجزا، تعداد و برآورد اولیهٔ اقلام موردنیاز.', target: 'محاسبات وال‌پست', action: 'شروع محاسبه' },
   { icon: 'spark', title: 'دستیار هوش مصنوعی', description: 'پرسش فنی، راهنمایی مرحله‌به‌مرحله و گفتگو به زبان فارسی.', target: 'دستیار هوشمند مهندسی', action: 'گفتگو با دستیار' },
-  { icon: 'plan', title: 'تحلیل هوشمند نقشه', description: 'ثبت نقشه و آماده‌سازی آن برای تحلیل و بررسی مهندسی.', target: 'تحلیل هوشمند نقشه', action: 'ورود به تحلیل نقشه' },
-  { icon: 'engineer', title: 'درخواست بررسی توسط مهندس', description: 'ارسال اطلاعات پروژه برای بررسی و برآورد توسط کارشناس.', target: 'محاسبه توسط مهندس', action: 'ثبت درخواست' },
   { icon: 'book', title: 'قوانین و ضوابط', description: 'دسترسی به منابع و نکات فنی مرتبط با وال‌پست.', target: 'قوانین و ضوابط وال‌پست', action: 'مطالعهٔ ضوابط' },
 ]
 
@@ -114,13 +113,20 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
             <p>محاسبه، قیمت روز و مشاورهٔ مهندسی وال‌پست در چند دقیقه</p>
             <div className="mw-home-actions">
               <button type="button" className="mw-home-primary" onClick={() => goTo('محاسبات وال‌پست')}>شروع محاسبه</button>
-              <button type="button" className="mw-home-secondary" onClick={() => goTo('دستیار هوشمند مهندسی')}><LineIcon name="chat" /> گفتگو با دستیار</button>
             </div>
             <div className="mw-home-hero-note"><span aria-hidden="true">✓</span> شروع محاسبهٔ سریع بدون نیاز به ثبت‌نام</div>
           </div>
           <figure className="mw-home-hero-photo">
             <img src="/images/Duck-ai-image-2026-11-12-17-35.jpeg" alt="پوستر افقی معرفی خدمات مهندس وال‌پست" fetchPriority="high" />
           </figure>
+        </section>
+
+        <section className="mw-home-section mw-home-cart-section" aria-labelledby="mw-home-cart-title">
+          <div className="mw-home-section-heading mw-home-row-heading"><div><span>سبد خرید و پیش‌فاکتور</span><h2 id="mw-home-cart-title">انتخاب محصولات و مشاهده قیمت نهایی</h2><p>محصولات را انتخاب کن؛ ضدزنگ و مالیات در مبلغ نهایی محاسبه می‌شوند و امکان چاپ پیش‌فاکتور وجود دارد.</p></div></div>
+          <details className="mw-home-cart-accordion" open>
+            <summary><span>نمایش فهرست قیمت‌ها و انتخاب کالا</span><span className="mw-cart-chevron" aria-hidden="true">⌄</span></summary>
+            <ProductPricing />
+          </details>
         </section>
 
         <section className="mw-home-section mw-home-services" aria-labelledby="mw-services-title">
@@ -208,7 +214,7 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
       </footer>
 
       <a className="mw-floating-whatsapp" href="https://wa.me/989149458870" target="_blank" rel="noopener noreferrer" aria-label="ارتباط در واتساپ">واتساپ</a>
-      <button type="button" className="mw-floating-assistant" onClick={() => goTo('دستیار هوشمند مهندسی')} aria-label="بازکردن دستیار هوشمند"><LineIcon name="chat" /><span>دستیار مهندسی</span></button>
+      <button type="button" className="mw-floating-assistant" onClick={() => goTo('دستیار هوشمند مهندسی')} aria-label="بازکردن دستیار هوشمند"><LineIcon name="chat" /><span>گفت‌وگو با مهندس</span></button>
     </div>
   )
 }
