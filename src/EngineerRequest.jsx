@@ -2,7 +2,7 @@ import { createPortal } from 'react-dom'
 import { useMemo, useState } from 'react'
 import { SITE_CONFIG, hasSiteValue } from './config/site.ts'
 import { trackSiteEvent } from './config/analytics.js'
-import { formatFaMoney } from './utils/formatFaNumber.js'
+import { formatFaMoney, formatFaNumber } from './utils/formatFaNumber.js'
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024
 const ACCEPTED_TYPES = new Set([
@@ -87,16 +87,16 @@ export default function EngineerRequest() {
       '',
       'ردیف | شرح کالا و ابعاد | تعداد | واحد | قیمت واحد | مبلغ',
       ...pricedEstimateLines.map((row, index) => [
-        new Intl.NumberFormat('fa-IR').format(index + 1),
+        formatFaNumber(index + 1),
         [row.name.trim(), row.dimensions.trim()].filter(Boolean).join('، '),
-        new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 3 }).format(row.quantity),
+        formatFaNumber(row.quantity),
         row.unit.trim() || 'عدد',
         row.unitPrice === null ? 'قیمت وارد نشده' : formatToman(row.unitPrice),
         row.amount === null ? '—' : formatToman(row.amount),
       ].join(' | ')),
       '',
       `جمع مبالغ قیمت‌گذاری‌شده: ${formatToman(estimateTotal)}`,
-      unpricedEstimateCount ? `توجه: قیمت واحد ${new Intl.NumberFormat('fa-IR').format(unpricedEstimateCount)} ردیف هنوز وارد نشده است.` : 'قیمت تمام ردیف‌های فهرست وارد شده است.',
+      unpricedEstimateCount ? `توجه: قیمت واحد ${formatFaNumber(unpricedEstimateCount)} ردیف هنوز وارد نشده است.` : 'قیمت تمام ردیف‌های فهرست وارد شده است.',
       `توضیحات برآورد: ${estimateNotes.trim() || 'ندارد'}`,
       '',
       'این برآورد برای بررسی و تأیید نهایی تهیه شده است.',
@@ -405,7 +405,7 @@ export default function EngineerRequest() {
         <div className="engineer-estimate-total">
           <span>جمع مبالغ قیمت‌گذاری‌شده</span>
           <strong>{formatToman(estimateTotal)}</strong>
-          {unpricedEstimateCount > 0 && <small>توجه: قیمت واحد {new Intl.NumberFormat('fa-IR').format(unpricedEstimateCount)} ردیف هنوز وارد نشده است.</small>}
+          {unpricedEstimateCount > 0 && <small>توجه: قیمت واحد {formatFaNumber(unpricedEstimateCount)} ردیف هنوز وارد نشده است.</small>}
         </div>
 
         {estimateMessage && <p className={`engineer-request-message is-${estimateMessageType}`} role="status">{estimateMessage}</p>}
@@ -449,19 +449,19 @@ export default function EngineerRequest() {
               <tbody>
                 {pricedEstimateLines.map((row, index) => (
                   <tr key={row.id}>
-                    <td>{new Intl.NumberFormat('fa-IR').format(index + 1)}</td>
+                    <td>{formatFaNumber(index + 1)}</td>
                     <td>{row.name.trim()}</td>
                     <td>{row.dimensions.trim() || '—'}</td>
-                    <td>{new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 3 }).format(row.quantity)}</td>
+                    <td>{formatFaNumber(row.quantity)}</td>
                     <td>{row.unit.trim() || 'عدد'}</td>
-                    <td>{row.unitPrice === null ? 'وارد نشده' : new Intl.NumberFormat('fa-IR').format(row.unitPrice)}</td>
-                    <td>{row.amount === null ? 'وارد نشده' : new Intl.NumberFormat('fa-IR').format(Math.round(row.amount))}</td>
+                    <td>{row.unitPrice === null ? 'وارد نشده' : formatFaNumber(row.unitPrice)}</td>
+                    <td>{row.amount === null ? 'وارد نشده' : formatFaNumber(Math.round(row.amount))}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
             <div className="engineer-estimate-print-total"><span>جمع مبالغ قیمت‌گذاری‌شده</span><strong>{formatToman(estimateTotal)}</strong></div>
-            {unpricedEstimateCount > 0 && <p className="engineer-estimate-print-warning">توجه: قیمت واحد {new Intl.NumberFormat('fa-IR').format(unpricedEstimateCount)} ردیف هنوز وارد نشده است؛ این برآورد کامل نیست.</p>}
+            {unpricedEstimateCount > 0 && <p className="engineer-estimate-print-warning">توجه: قیمت واحد {formatFaNumber(unpricedEstimateCount)} ردیف هنوز وارد نشده است؛ این برآورد کامل نیست.</p>}
             {estimateNotes.trim() && <div className="engineer-estimate-print-notes"><strong>توضیحات:</strong> {estimateNotes.trim()}</div>}
             <div className="engineer-estimate-print-signatures"><span>تأیید مشتری</span><span>تهیه‌کنندهٔ برآورد: مهندس وال‌پست</span></div>
             <footer className="engineer-estimate-print-footer">این برآورد بر اساس اطلاعات موجود تهیه شده و پیش از سفارش باید تأیید نهایی شود.</footer>
