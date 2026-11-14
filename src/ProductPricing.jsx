@@ -3,14 +3,14 @@ import { SITE_CONFIG, hasSiteValue } from './config/site.ts'
 import './ProductPricing.css'
 import { trackSiteEvent } from './config/analytics.js'
 import { createPortal } from 'react-dom'
+import { formatFaNumber, formatFaMoney } from './utils/formatFaNumber.js'
 
 function formatNumber(value) {
-  return new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 0 }).format(Number(value) || 0)
+  return formatFaNumber(Number(value) || 0, { maximumFractionDigits: 0 })
 }
 
 function formatToman(value) {
-  if (!Number.isFinite(Number(value))) return '—'
-  return formatNumber(value) + ' تومان'
+  return formatFaMoney(value)
 }
 
 function toPersianDate(date = new Date()) {
