@@ -280,7 +280,7 @@ export default function EngineeringAssistant({ onNavigate, initialPrompt = '', o
         <aside className="mw-assistant-sidebar">
           <section className="mw-assistant-side-card">
             <h3>شروع سریع</h3>
-            <p>یکی از موضوعات زیر را انتخاب کنیدد تا گفتگو شروع شود.</p>
+            <p>یکی از موضوعات زیر را انتخاب کنید تا گفتگو شروع شود.</p>
             {QUICK_PROMPTS.map((prompt) => (
               <button type="button" className="mw-assistant-prompt" key={prompt} onClick={() => sendMessage(null, prompt)}>{prompt}</button>
             ))}
