@@ -346,6 +346,12 @@ export default function App() {
       document.head.appendChild(description)
     }
     description.content = meta[1]
+    const socialTitle = document.querySelector('meta[property="og:title"]')
+    if (socialTitle) socialTitle.content = meta[0]
+    const socialDescription = document.querySelector('meta[property="og:description"]')
+    if (socialDescription) socialDescription.content = meta[1]
+    const socialUrl = document.querySelector('meta[property="og:url"]')
+    if (socialUrl) socialUrl.content = window.location.origin + (SECTION_TO_ROUTE[selected] || '/')
     let canonical = document.querySelector('link[rel="canonical"]')
     if (canonical) canonical.href = window.location.origin + (SECTION_TO_ROUTE[selected] || '/')
   }, [selected])
@@ -1135,7 +1141,7 @@ async function openSavedFile(file) {
     return <div dir="rtl" style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', fontFamily: 'Tahoma, Arial, sans-serif', color: '#444' }}>در حال بررسی حساب کاربری…</div>
   }
   if (authEnabled && !authUser && authPanelOpen) {
-    return <AuthScreen mode={authMode} setMode={(mode) => { setAuthMode(mode); setAuthMessage('') }} form={authForm} setForm={setAuthForm} message={authMessage} busy={authBusy} onSubmit={submitAuth} onCancel={() => setAuthPanelOpen(false)} />
+    return <AuthScreen mode={authMode} setMode={(mode) => { setAuthMode(mode); setAuthMessage('') }} form={authForm} setForm={setAuthForm} message={authMessage} busy={authBusy} onSubmit={submitAuth} onCancel={() => { setAuthPanelOpen(false); if (selected === 'تحلیل هوشمند نقشه' || selected === 'مدیریت پروژه‌ها') navigateTo(null) }} />
   }
 
   if (!selected || selected === '__services__') {
