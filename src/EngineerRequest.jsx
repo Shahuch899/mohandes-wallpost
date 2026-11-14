@@ -2,6 +2,7 @@ import { createPortal } from 'react-dom'
 import { useMemo, useState } from 'react'
 import { SITE_CONFIG, hasSiteValue } from './config/site.ts'
 import { trackSiteEvent } from './config/analytics.js'
+import { formatFaMoney } from './utils/formatFaNumber.js'
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024
 const ACCEPTED_TYPES = new Set([
@@ -34,8 +35,7 @@ function parsePositiveNumber(value) {
 }
 
 function formatToman(value) {
-  if (!Number.isFinite(Number(value))) return '—'
-  return new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 0 }).format(Math.round(Number(value))) + ' تومان'
+  return formatFaMoney(value)
 }
 
 function whatsappPhone(value) {
