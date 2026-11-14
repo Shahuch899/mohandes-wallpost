@@ -1,5 +1,5 @@
 
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import PublicWebsite from './PublicWebsite.jsx'
 import './App.css'
 import './EliteDesignSystem.css'
@@ -254,7 +254,39 @@ export default function App() {
   const [authBusy, setAuthBusy] = useState(false)
   const [userStorageReady, setUserStorageReady] = useState(!authEnabled)
   const [selected, setSelected] = useState(null)
+  const navigationInitialized = useRef(false)
+  const skipNextHistoryPush = useRef(false)
   const [assistantPrompt, setAssistantPrompt] = useState('')
+  // Keep the app's top-level section in browser history so Android/browser Back
+  // returns to the previous section instead of leaving the site.
+  useEffect(() => {
+    const currentState = window.history.state || {}
+    if (!navigationInitialized.current) {
+      window.history.replaceState({ ...currentState, mwAppNavigation: true, selected }, '')
+      navigationInitialized.current = true
+      return
+    }
+
+    if (skipNextHistoryPush.current) {
+      skipNextHistoryPush.current = false
+      return
+    }
+
+    window.history.pushState({ ...currentState, mwAppNavigation: true, selected }, '')
+  }, [selected])
+
+  useEffect(() => {
+    function handleAppPopState(event) {
+      if (!event.state?.mwAppNavigation) return
+      skipNextHistoryPush.current = true
+      setSelected(typeof event.state.selected === 'string' ? event.state.selected : null)
+      setMobileMenuOpen(false)
+    }
+
+    window.addEventListener('popstate', handleAppPopState)
+    return () => window.removeEventListener('popstate', handleAppPopState)
+  }, [])
+
   useEffect(() => {
     const privatePanel = Boolean(authUser || selected)
     let robots = document.querySelector('meta[name="robots"]')
