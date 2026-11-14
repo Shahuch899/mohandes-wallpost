@@ -45,6 +45,8 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Select deployed site for this run
         run: |
+          # Production pushes and manual runs must audit the live production host.
+          echo "BASE_URL=https://mohandes-wallpost.pages.dev" >> "$GITHUB_ENV"
           if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
             branch_slug="$(printf '%s' "$GITHUB_HEAD_REF" | tr '[:upper:]' '[:lower:]' | tr '/' '-')"
             echo "BASE_URL=https://${branch_slug}.mohandes-wallpost.pages.dev" >> "$GITHUB_ENV"
