@@ -284,7 +284,7 @@ export default function App() {
   const [analysisTurnstileToken, setAnalysisTurnstileToken] = useState('')
   const [authLoading, setAuthLoading] = useState(authEnabled)
   const [authMode, setAuthMode] = useState('register')
-  const [authPanelOpen, setAuthPanelOpen] = useState(false)
+  const [authPanelOpen, setAuthPanelOpen] = useState(() => ['/plan-analysis', '/projects'].includes(window.location.pathname.replace(/\/+$/, '') || '/'))
   const [authForm, setAuthForm] = useState({ email: '', password: '' })
   const [authMessage, setAuthMessage] = useState('')
   const [authBusy, setAuthBusy] = useState(false)
@@ -325,7 +325,7 @@ export default function App() {
   }, [])
 
   useEffect(() => {
-    const privatePanel = Boolean(authUser || (selected && selected !== '__services__'))
+    const privatePanel = Boolean(authUser || ['تحلیل هوشمند نقشه', 'مدیریت پروژه‌ها', 'پنل مدیریت'].includes(selected))
     let robots = document.querySelector('meta[name="robots"]')
     if (!robots) {
       robots = document.createElement('meta')
