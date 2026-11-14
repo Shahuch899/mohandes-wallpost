@@ -174,18 +174,18 @@ export default function QuickWallpostCalculator({ onOpenAccount, onEngineerReque
   async function calculate(event) {
     event.preventDefault()
     if (!file || busy) {
-      if (!file) setMessage('ابتدا نقشه ساختمان را بارگذاری کن.')
+      if (!file) setMessage('ابتدا نقشه ساختمان را بارگذاری کنید.')
       return
     }
     const height = Number(String(wallHeight).replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/٫/g, '.'))
     if (!Number.isFinite(height) || height < 1.5 || height > 10) {
-      setMessage('ارتفاع طبقه را بین ۱٫۵ تا ۱۰ متر وارد کن.')
+      setMessage('ارتفاع طبقه را بین ۱٫۵ تا ۱۰ متر وارد کنید.')
       return
     }
     const exteriorThickness = Number(exteriorWallThicknessCm)
     const interiorThickness = Number(interiorWallThicknessCm)
     if (!Number.isFinite(exteriorThickness) || exteriorThickness < 5 || exteriorThickness > 50 || !Number.isFinite(interiorThickness) || interiorThickness < 5 || interiorThickness > 50) {
-      setMessage('ضخامت دیوارهای داخلی و خارجی را بین ۵ تا ۵۰ سانتی‌متر وارد کن.')
+      setMessage('ضخامت دیوارهای داخلی و خارجی را بین ۵ تا ۵۰ سانتی‌متر وارد کنید.')
       return
     }
     setMaterialItems((current) => current.map((item) =>
@@ -216,16 +216,16 @@ export default function QuickWallpostCalculator({ onOpenAccount, onEngineerReque
       const response = await uploadPlanWithProgress('/api/analyze-plan', formData, controller.signal, setUploadProgress)
       const data = await response.json().catch(() => ({}))
       if (!response.ok || !data.ok || !data.analysis) {
-        setMessage(data.message || 'بررسی نقشه انجام نشد. کمی بعد دوباره تلاش کن.')
+        setMessage(data.message || 'بررسی نقشه انجام نشد. کمی بعد دوباره تلاش کنیدد.')
         return
       }
       setResult({ ...data.analysis, priceEstimate: data.priceEstimate || null })
       setMessage('بررسی اولیه تمام شد. موارد نامطمئن باید توسط مهندس کنترل شوند.')
     } catch (error) {
       if (error?.name === 'AbortError') {
-        setMessage('درخواست تحلیل لغو شد. در صورت تمایل می‌توانید دوباره تلاش کنید.')
+        setMessage('درخواست تحلیل لغو شد. در صورت تمایل می‌توانیدد دوباره تلاش کنیددید.')
       } else {
-        setMessage('در حال حاضر تحلیل نقشه انجام نشد. لطفاً اتصال اینترنت را بررسی کنید و دوباره تلاش کنید یا درخواست بررسی توسط مهندس را ثبت کنید.')
+        setMessage('در حال حاضر تحلیل نقشه انجام نشد. لطفاً اتصال اینترنت را بررسی کنیدید و دوباره تلاش کنیددید یا درخواست بررسی توسط مهندس را ثبت کنیدید.')
       }
     } finally {
       setBusy(false)
@@ -239,7 +239,7 @@ export default function QuickWallpostCalculator({ onOpenAccount, onEngineerReque
   return (
     <section className="work-panel quick-calculator">
       <h2>محاسبه وال‌پست</h2>
-      <p>فقط نقشه را بارگذاری کن و ارتفاع طبقه را بررسی کن. نوشتن توضیحات لازم نیست.</p>
+      <p>فقط نقشه را بارگذاری کنید و ارتفاع طبقه را بررسی کنید. نوشتن توضیحات لازم نیست.</p>
       <form onSubmit={calculate} className="quick-calculator-form">
         <label className="quick-upload">
           <span className="quick-upload-icon" aria-hidden="true">＋</span>
@@ -285,7 +285,7 @@ export default function QuickWallpostCalculator({ onOpenAccount, onEngineerReque
 
         <label className="quick-notes">
           توضیحات <span>(اختیاری)</span>
-          <textarea rows="2" value={notes} maxLength={1000} onChange={(event) => setNotes(event.target.value)} placeholder="اگر نکته خاصی هست اینجا بنویس؛ در غیر این صورت خالی بگذار." />
+          <textarea rows="2" value={notes} maxLength={1000} onChange={(event) => setNotes(event.target.value)} placeholder="اگر نکته خاصی هست اینجا بنویس؛ در غیر این صورت خالی بگذارید." />
         </label>
 
         <p className="form-message" role="note">تحلیل با Gemini انجام می‌شود؛ نتیجه تخمینی است و باید توسط مهندس مسئول بررسی شود.</p>
@@ -311,7 +311,7 @@ export default function QuickWallpostCalculator({ onOpenAccount, onEngineerReque
               uncertainties: [],
               entities: [],
             })
-            setMessage('فاکتور دستی باز شد. تحلیل هوش مصنوعی اجرا نشده است؛ تعداد و قیمت‌ها را خودت وارد و کنترل کن.')
+            setMessage('فاکتور دستی باز شد. تحلیل هوش مصنوعی اجرا نشده است؛ تعداد و قیمت‌ها را خودتان وارد و کنترل کن.')
           }}
         >
           ساخت فاکتور دستی بدون تحلیل هوشمند
@@ -353,10 +353,10 @@ export default function QuickWallpostCalculator({ onOpenAccount, onEngineerReque
           <p className="form-message" role="note">نتیجه تخمینی است و جای محاسبهٔ مهندس را نمی‌گیرد.</p>
           <button className="primary-button" type="button" onClick={() => onEngineerRequest?.()} disabled={!onEngineerRequest}>ارسال نتیجه به فرم درخواست بررسی مهندس</button>
           {Array.isArray(result.wallpostRecommendations) && result.wallpostRecommendations.length > 0 && !result.wallpostRecommendations.some((item) => Array.isArray(item.placementPoints) && item.placementPoints.some((point) => Number.isFinite(point.x) && Number.isFinite(point.y))) && (
-            <p className="form-message" role="status">هوش مصنوعی برای این نقشه محل‌های جانمایی قابل نمایش با اطمینان کافی برنگرداند. فهرست ابهام‌ها را بررسی کن؛ نبودن نشان روی نقشه به معنی نبودن نیاز به وال‌پست نیست.</p>
+            <p className="form-message" role="status">هوش مصنوعی برای این نقشه محل‌های جانمایی قابل نمایش با اطمینان کافی برنگرداند. فهرست ابهام‌ها را بررسی کنید؛ نبودن نشان روی نقشه به معنی نبودن نیاز به وال‌پست نیست.</p>
           )}
           {!previewUrl && file?.type === 'application/pdf' && (
-            <p className="form-message" role="status">فایل PDF بررسی شده است، اما نمایش نشان‌های جانمایی روی خود PDF هنوز در این نسخه فعال نیست. برای دیدن پیش‌نمایش نشان‌ها، در صورت امکان صفحهٔ نقشه را به‌صورت تصویر واضح JPG یا PNG بارگذاری کن.</p>
+            <p className="form-message" role="status">فایل PDF بررسی شده است، اما نمایش نشان‌های جانمایی روی خود PDF هنوز در این نسخه فعال نیست. برای دیدن پیش‌نمایش نشان‌ها، در صورت امکان صفحهٔ نقشه را به‌صورت تصویر واضح JPG یا PNG بارگذاری کنید.</p>
           )}
           {previewUrl && Array.isArray(result.wallpostRecommendations) && result.wallpostRecommendations.some((item) => Array.isArray(item.placementPoints) && item.placementPoints.some((point) => Number.isFinite(point.x) && Number.isFinite(point.y))) && (
             <section className="quick-plan-overlay">
@@ -423,7 +423,7 @@ export default function QuickWallpostCalculator({ onOpenAccount, onEngineerReque
               <label>تخفیف کل (تومان)<input inputMode="numeric" value={invoiceDiscount} onChange={(e) => setInvoiceDiscount(e.target.value)} /></label>
               <label>مالیات (درصد)<input type="number" min="0" max="100" value={invoiceTaxPercent} onChange={(e) => setInvoiceTaxPercent(e.target.value)} /></label>
               <label className="invoice-field-wide">توضیحات فاکتور<textarea rows="2" value={invoiceDescription} onChange={(e) => setInvoiceDescription(e.target.value)} /></label>
-              <label className="invoice-field-wide">اطلاعات حساب / کارت بانکی<textarea rows="2" value={bankDetails} onChange={(e) => setBankDetails(e.target.value)} placeholder="اطلاعات بانکی را فقط در صورت نیاز وارد کن" /></label>
+              <label className="invoice-field-wide">اطلاعات حساب / کارت بانکی<textarea rows="2" value={bankDetails} onChange={(e) => setBankDetails(e.target.value)} placeholder="اطلاعات بانکی را فقط در صورت نیاز وارد کنید" /></label>
             </div>
             <p className="invoice-live-total">مبلغ قابل پرداخت فعلی: <strong>{invoiceMoney(invoicePayable)} تومان</strong></p>
           </section>
@@ -431,7 +431,7 @@ export default function QuickWallpostCalculator({ onOpenAccount, onEngineerReque
             <div className="material-estimator-heading">
               <div>
                 <h4>برآورد وزن و فاکتور مصالح</h4>
-                <p>ابعاد، تعداد و قیمت واحد را پس از کنترل نقشه وارد کن؛ وزن‌ها نظری‌اند.</p>
+                <p>ابعاد، تعداد و قیمت واحد را پس از کنترل نقشه وارد کنید؛ وزن‌ها نظری‌اند.</p>
               </div>
               <button className="secondary-button" type="button" onClick={syncVerticalLengthsToHeight}>همسان‌سازی طول وادارهای قائم با ارتفاع {wallHeight} متر</button>
             </div>
@@ -457,7 +457,7 @@ export default function QuickWallpostCalculator({ onOpenAccount, onEngineerReque
                         <td><input className="material-number-input" aria-label={'تعداد ' + item.name} inputMode="decimal" value={item.quantity} onChange={(event) => updateMaterialItem(item.id, 'quantity', event.target.value)} placeholder="تعداد" /></td>
                         <td>{invoiceDecimal(unitWeight, 3)} kg</td>
                         <td>{invoiceDecimal(unitWeight * quantity, 2)} kg</td>
-                        <td><input className="material-price-input" aria-label={'قیمت واحد ' + item.name} inputMode="numeric" value={item.unitPrice} onChange={(event) => updateMaterialItem(item.id, 'unitPrice', event.target.value)} placeholder="وارد کن" /></td>
+                        <td><input className="material-price-input" aria-label={'قیمت واحد ' + item.name} inputMode="numeric" value={item.unitPrice} onChange={(event) => updateMaterialItem(item.id, 'unitPrice', event.target.value)} placeholder="وارد کنید" /></td>
                         <td>{invoiceMoney(unitPrice * quantity)}</td>
                       </tr>
                     )
@@ -528,7 +528,7 @@ export default function QuickWallpostCalculator({ onOpenAccount, onEngineerReque
               {bankDetails && <div className="invoice-print-description"><strong>اطلاعات پرداخت:</strong> {bankDetails}</div>}
               <div className="invoice-signatures"><span>امضای خریدار</span><span>امضای فروشنده</span></div>
               <div className="print-totals"><span>وزن کل نظری قطعات: {invoiceDecimal(materialTotals.weight, 2)} کیلوگرم</span><span>جمع مبالغ واردشده: {invoiceMoney(materialTotals.amount)} تومان</span></div>
-              <p className="print-footnote">وزن نظری بر پایهٔ چگالی فولاد ۷٬۸۵۰ کیلوگرم بر مترمکعب محاسبه می‌شود. خم، پرت ورق، سوراخ‌کاری، پیچ، رول‌بولت، EPS و سایر متعلقات در این جمع نیستند. تعداد و قیمت را فقط پس از کنترل نقشه و تأیید فروشنده وارد کن.</p>
+              <p className="print-footnote">وزن نظری بر پایهٔ چگالی فولاد ۷٬۸۵۰ کیلوگرم بر مترمکعب محاسبه می‌شود. خم، پرت ورق، سوراخ‌کاری، پیچ، رول‌بولت، EPS و سایر متعلقات در این جمع نیستند. تعداد و قیمت را فقط پس از کنترل نقشه و تأیید فروشنده وارد کنید.</p>
               <footer className="print-page-number">صفحه ۱ از ۲</footer>
             </section>
             <section className="print-page print-plan-page">
