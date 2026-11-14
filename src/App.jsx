@@ -5,6 +5,7 @@ import './App.css'
 import './EliteDesignSystem.css'
 import './ThemeRefresh.css'
 import { trackSiteEvent } from './config/analytics.js'
+import { formatFaNumber } from './utils/formatFaNumber.js'
 const EngineeringAssistant = lazy(() => import('./EngineeringAssistant.jsx'))
 const QuickWallpostCalculator = lazy(() => import('./QuickWallpostCalculator.jsx'))
 const WallpostRegulations = lazy(() => import('./WallpostRegulations.jsx'))
@@ -894,7 +895,7 @@ async function openSavedFile(file) {
         ...worksheet,
         result: {
           status: 'contradiction',
-          message: `تناقض: مجموع بخش‌های معلوم (${knownSum.toLocaleString('fa-IR')}) با طول کلی (${total.toLocaleString('fa-IR')}) سازگار نیست.`,
+          message: `تناقض: مجموع بخش‌های معلوم (${formatFaNumber(knownSum)}) با طول کلی (${formatFaNumber(total)}) سازگار نیست.`,
           updatedAt: stamp,
         },
       })
@@ -911,7 +912,7 @@ async function openSavedFile(file) {
         missingIndex,
         missingLabel,
         value: rounded,
-        message: `مقدار محاسبه‌شده برای «${missingLabel}»: ${rounded.toLocaleString('fa-IR')} سانتی‌متر.`,
+        message: `مقدار محاسبه‌شده برای «${missingLabel}»: ${formatFaNumber(rounded)} سانتی‌متر.`,
         updatedAt: stamp,
       },
     })
@@ -1007,7 +1008,7 @@ async function openSavedFile(file) {
           updatedAt: new Date().toLocaleString('fa-IR'),
         },
       }))
-      setMessage(`تحلیل اولیه تمام شد: ${detectedEntities.length.toLocaleString('fa-IR')} عنصر شناسایی‌شده به فهرست اضافه شد. همه موارد نیازمند بررسی مهندس هستند.`)
+      setMessage(`تحلیل اولیه تمام شد: ${formatFaNumber(detectedEntities.length)} عنصر شناسایی‌شده به فهرست اضافه شد. همه موارد نیازمند بررسی مهندس هستند.`)
     } catch {
       setMessage('در حال حاضر ارتباط با سرویس تحلیل برقرار نشد. لطفاً کمی بعد دوباره تلاش کنیددید یا درخواست بررسی توسط مهندس را ثبت کنیدید.')
     } finally {
