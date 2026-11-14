@@ -76,7 +76,7 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
   }
 
   function openAnalysis() {
-    if (!userEmail) onAccount()
+    if (!userEmail) onAccount('تحلیل هوشمند نقشه')
     else goTo('تحلیل هوشمند نقشه')
   }
 
