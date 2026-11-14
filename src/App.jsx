@@ -640,7 +640,7 @@ export default function App() {
         ['image/jpeg', 'image/png', 'image/webp'].includes(file.type)
 
       if (!validType) {
-        setMessage(`فرمت «${file.name}» پشتیبانی نمی‌شود. PDF، JPG، PNG یا WebP انتخاب کنیدد.`)
+        setMessage(`فرمت «${file.name}» پشتیبانی نمی‌شود. PDF، JPG، PNG یا WebP انتخاب کنید.`)
         return false
       }
 
@@ -664,7 +664,7 @@ export default function App() {
       )
 
       if (unique.length > 10) {
-        setMessage('برای هر پروژه حداکثر ۱۰ فایل انتخاب کنیدد.')
+        setMessage('برای هر پروژه حداکثر ۱۰ فایل انتخاب کنید.')
         return unique.slice(0, 10)
       }
 
@@ -861,7 +861,7 @@ async function openSavedFile(file) {
 
   function calculateMissingDimension() {
     if (!currentAnalysisFile) {
-      setMessage('ابتدا یک فایل نقشه انتخاب کنیدد.')
+      setMessage('ابتدا یک فایل نقشه انتخاب کنید.')
       return
     }
 
@@ -1024,7 +1024,7 @@ async function openSavedFile(file) {
 
   function saveAnalysisRecord() {
     if (!currentAnalysisProject) {
-      setMessage('ابتدا یک پروژه انتخاب کنیدد.')
+      setMessage('ابتدا یک پروژه انتخاب کنید.')
       return
     }
     if (!currentAnalysisFile) {
@@ -1097,7 +1097,7 @@ async function openSavedFile(file) {
 
   function exportAnalysisFileRecord() {
     if (!currentAnalysisProject || !currentAnalysisFile) {
-      setMessage('ابتدا پروژه و فایل نقشه را انتخاب کنیدد.')
+      setMessage('ابتدا پروژه و فایل نقشه را انتخاب کنید.')
       return
     }
 
@@ -1286,7 +1286,7 @@ async function openSavedFile(file) {
             <div className="section-heading">
               <div>
                 <h2>ابزارهای نرم‌افزار</h2>
-                <p>بخش موردنظر خود را انتخاب کنیدد.</p>
+                <p>بخش موردنظر خود را انتخاب کنید.</p>
               </div>
               <span className="version-tag">نسخه اولیه</span>
             </div>
@@ -1447,7 +1447,7 @@ async function openSavedFile(file) {
             <button className="close-button" onClick={() => setSelected(null)}>بازگشت به داشبورد ×</button>
             <h2>آماده‌سازی نقشه برای بررسی</h2>
             <p>
-              پروژه و فایل نقشه را انتخاب کنیدد و نوع نقشه و یادداشت‌های مهندسی را ثبت کنید.
+              پروژه و فایل نقشه را انتخاب کنید و نوع نقشه و یادداشت‌های مهندسی را ثبت کنید.
               اطلاعات این بخش در همین مرورگر ذخیره می‌شود.
             </p>
 
