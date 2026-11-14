@@ -782,3 +782,35 @@ html:has(.mw-home-redesign), body:has(.mw-home-redesign), #root:has(.mw-home-red
  .mw-home-cart-accordion>summary {padding:14px;font-size:14px}
  .mw-home-cart-accordion .customer-product-table {min-width:650px}
 }
+
+
+/* Keep the embedded catalog consistent with the site's light, horizontal design. */
+.mw-home-cart-accordion .product-pricing,
+.mw-home-cart-accordion .customer-invoice-panel {background:#fff !important;color:#263746 !important}
+.mw-home-cart-accordion .customer-product-table-wrap,
+.mw-home-cart-accordion .customer-invoice-table-wrap {background:#fff !important;border-color:#e2e8ee !important}
+.mw-home-cart-accordion .customer-product-table th {background:#f2f5f7 !important;color:#263746 !important}
+.mw-home-cart-accordion .customer-product-table td,
+.mw-home-cart-accordion .customer-invoice-table td {color:#344b5c !important;border-color:#e5eaee !important}
+.mw-home-cart-accordion .customer-product-card {background:#fff !important;color:#263746 !important;border-color:#e1e7ec !important}
+.mw-home-cart-accordion .customer-product-card h3,
+.mw-home-cart-accordion .customer-product-price,
+.mw-home-cart-accordion .customer-invoice-heading h3 {color:#263746 !important}
+.mw-home-cart-accordion .customer-product-card p,
+.mw-home-cart-accordion .customer-price-updated,
+.mw-home-cart-accordion .customer-product-card small {color:#607181 !important}
+.mw-home-cart-accordion .customer-coating-option,
+.mw-home-cart-accordion .customer-details-grid label,
+.mw-home-cart-accordion .customer-invoice-notes-field {color:#344b5c !important}
+.mw-home-cart-accordion .customer-coating-option small {color:#647584 !important}
+.mw-home-cart-accordion input,
+.mw-home-cart-accordion textarea {background:#fff !important;color:#263746 !important;border-color:#d6dfe6 !important}
+.mw-home-cart-accordion .customer-product-table-wrap {max-height:390px;overflow:auto}
+.mw-home-cart-accordion .customer-product-grid {max-height:440px;overflow-y:auto;padding:3px 2px 12px}
+.mw-home-cart-accordion .customer-invoice-total {color:#263746 !important}
+.mw-home-cart-accordion .customer-invoice-empty {background:#f7f9fb !important;color:#526578 !important}
+.mw-home-cart-accordion .customer-invoice-panel {border-color:#e2e8ee !important}
+@media(max-width:760px) {
+ .mw-home-cart-accordion .customer-product-grid {max-height:430px;overflow-y:auto}
+ .mw-home-cart-accordion .customer-product-card {padding:12px !important}
+}
