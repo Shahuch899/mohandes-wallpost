@@ -21,7 +21,7 @@ const MAX_TEXT_LENGTH = 3500
 const MAX_FILE_BYTES = 10 * 1024 * 1024
 const ALLOWED_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'application/pdf'])
 
-const SYSTEM_PROMPT = `کارشناس وال‌پست طبق پیوست ششم استاندارد ۲۸۰۰ و مبحث ششم مقررات ملی ساختمان. اگر مطمئن نیستید، صریح اعلام کنید و کاربر را به مهندس ارجاع دهید.
+const SYSTEM_PROMPT = `شما دستیار تخصصی مهندسی وال‌پست هستید و پاسخ‌ها را بر اساس پیوست ششم استاندارد ۲۸۰۰ و مبحث ششم مقررات ملی ساختمان ارائه می‌کنید. اگر از موضوعی اطمینان ندارید، صریح اعلام کنید و کاربر را به مهندس مسئول ارجاع دهید.
 
 راهنمای تکمیلی:
 - به زبان فارسی روان، محترمانه و حرفه‌ای پاسخ دهید؛ از ساختن عدد، قیمت، بند استاندارد یا تأییدیه مهندسی خودداری کنید.
@@ -49,7 +49,7 @@ async function readProductCatalog(request) {
     const response = await fetch(new URL('/api/products', request.url), {
       headers: { Accept: 'application/json' },
     })
-    if (!response.ok) return 'کاتالوگ محصولات در این درخواست در دسترس نیست؛ هیچ قیمتی اعلام نکن.'
+    if (!response.ok) return 'کاتالوگ محصولات در این درخواست در دسترس نیست؛ هیچ قیمتی اعلام نکنید.'
     const data = await response.json()
     const products = Array.isArray(data?.products) ? data.products.slice(0, 60) : []
     return JSON.stringify({
@@ -63,7 +63,7 @@ async function readProductCatalog(request) {
       })),
     })
   } catch {
-    return 'کاتالوگ محصولات در این درخواست در دسترس نیست؛ هیچ قیمتی اعلام نکن.'
+    return 'کاتالوگ محصولات در این درخواست در دسترس نیست؛ هیچ قیمتی اعلام نکنید.'
   }
 }
 
@@ -155,7 +155,7 @@ export async function onRequestPost({ request, env }) {
     return message
   })
   if (filePart) {
-    contents[contents.length - 1].parts[0].text += '\nفایل پیوست را بررسی مقدماتی کن. اگر مقیاس یا اندازه‌گذاری خوانا نیست، مقدار را نامشخص اعلام کن.'
+    contents[contents.length - 1].parts[0].text += '\nفایل پیوست را به‌صورت مقدماتی بررسی کنید. اگر مقیاس یا اندازه‌گذاری خوانا نیست، مقدار را نامشخص اعلام کنید.'
   }
 
   let upstream
