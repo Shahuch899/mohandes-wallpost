@@ -117,7 +117,7 @@ export default function EngineeringAssistant({ onNavigate, initialPrompt = '', o
       showNotice('پاسخ آماده شد. برای محاسبه نهایی، اطلاعات نقشه را با مهندس مسئول کنترل کنید.', 'success')
     } catch (error) {
       const message = error?.message || 'ارتباط با دستیار برقرار نشد.'
-      setMessages((current) => [...current, makeMessage('assistant', `متأسفانه پاسخ دریافت نشد: ${message}\n\nمی‌توانید دوباره تلاش کنید یا از یکی از بخش‌های موجود سایت استفاده کنی.`)])
+      setMessages((current) => [...current, makeMessage('assistant', `متأسفانه پاسخ دریافت نشد: ${message}\n\nمی‌توانید دوباره تلاش کنید یا از یکی از بخش‌های موجود سایت استفاده کنید.`)])
       showNotice(message, 'error')
     } finally {
       setBusy(false)
