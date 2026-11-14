@@ -241,7 +241,7 @@ export default function ProductPricing() {
               </div>
               <h3>{product.name}</h3>
               <p className="customer-product-dimensions">{product.dimensions}</p>
-              {product.wallCm && <span className="customer-wall-tag">مناسب دیوار {new Intl.NumberFormat('fa-IR').format(product.wallCm)} سانتی‌متر</span>}
+              {product.wallCm && <span className="customer-wall-tag">مناسب دیوار {formatFaNumber(product.wallCm)} سانتی‌متر</span>}
               <div className="customer-product-price-row">
                 <div>
                   <span className="customer-price-label">قیمت فروش</span>
@@ -383,7 +383,7 @@ export default function ProductPricing() {
 
       {invoiceItems.length > 0 && (
         <div className="customer-mobile-invoice-bar" role="status" aria-live="polite">
-          <span>پیش‌فاکتور · {new Intl.NumberFormat('fa-IR').format(invoiceItems.length)} قلم · {formatToman(invoiceTotal)}</span>
+          <span>پیش‌فاکتور · {formatFaNumber(invoiceItems.length)} قلم · {formatToman(invoiceTotal)}</span>
           <button type="button" onClick={() => document.querySelector('.customer-invoice-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>مشاهده</button>
         </div>
       )}
