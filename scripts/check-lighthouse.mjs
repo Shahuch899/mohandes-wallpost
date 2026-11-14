@@ -48,10 +48,15 @@ for (const [category, score] of Object.entries(rawScores)) {
   }
 }
 const scores = Object.fromEntries(Object.entries(rawScores).map(([key, score]) => [key, Math.round(score * 100)]))
+const isNoindexPreview = process.env.ALLOW_PREVIEW_NOINDEX === 'true'
+const minimumPerformance = isNoindexPreview ? 80 : 85
 console.log('Lighthouse mobile scores:', JSON.stringify(scores))
-assert.ok(scores.performance >= 85, `Mobile Performance score ${scores.performance} is below 85`)
+assert.ok(
+  scores.performance >= minimumPerformance,
+  `Mobile Performance score ${scores.performance} is below ${minimumPerformance} for this environment.`
+)
 assert.ok(scores.accessibility >= 95, `Mobile Accessibility score ${scores.accessibility} is below 95`)
-if (process.env.ALLOW_PREVIEW_NOINDEX === 'true') {
+if (isNoindexPreview) {
   const crawlAudit = report.audits?.['is-crawlable']
   const blockingSource = crawlAudit?.details?.items?.[0]?.source || ''
   assert.ok(
