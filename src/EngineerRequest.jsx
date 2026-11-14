@@ -121,7 +121,7 @@ export default function EngineerRequest() {
 
   async function shareEstimate() {
     if (!pricedEstimateLines.length) {
-      setEstimateMessage('ابتدا دست‌کم یک ردیف با شرح کالا و تعداد بیشتر از صفر وارد کن.')
+      setEstimateMessage('ابتدا دست‌کم یک ردیف با شرح کالا و تعداد بیشتر از صفر وارد کنید.')
       setEstimateMessageType('error')
       return
     }
@@ -155,7 +155,7 @@ export default function EngineerRequest() {
 
   function downloadEstimateText() {
     if (!pricedEstimateLines.length) {
-      setEstimateMessage('ابتدا دست‌کم یک ردیف با شرح کالا و تعداد بیشتر از صفر وارد کن.')
+      setEstimateMessage('ابتدا دست‌کم یک ردیف با شرح کالا و تعداد بیشتر از صفر وارد کنید.')
       setEstimateMessageType('error')
       return
     }
@@ -168,13 +168,13 @@ export default function EngineerRequest() {
     anchor.click()
     anchor.remove()
     URL.revokeObjectURL(url)
-    setEstimateMessage('فایل متنی برآورد آماده شد؛ می‌توانی آن را همراه پیام برای مشتری ارسال کنی.')
+    setEstimateMessage('فایل متنی برآورد آماده شد؛ می‌توانید آن را همراه پیام برای مشتری ارسال کنیدی.')
     setEstimateMessageType('success')
   }
 
   function printEstimate() {
     if (!pricedEstimateLines.length) {
-      setEstimateMessage('ابتدا دست‌کم یک ردیف با شرح کالا و تعداد بیشتر از صفر وارد کن.')
+      setEstimateMessage('ابتدا دست‌کم یک ردیف با شرح کالا و تعداد بیشتر از صفر وارد کنید.')
       setEstimateMessageType('error')
       return
     }
@@ -211,7 +211,7 @@ export default function EngineerRequest() {
     setMessage('')
     const normalizedPhone = normalizeDigits(phone).replace(/[\\s()-]/g, '')
     if (customerName.trim().length < 2) {
-      setMessage('نام درخواست‌کننده را وارد کنید.')
+      setMessage('نام درخواست‌کننده را وارد کنیدید.')
       setMessageType('error')
       return
     }
@@ -221,12 +221,12 @@ export default function EngineerRequest() {
       return
     }
     if (city.trim().length < 2) {
-      setMessage('شهر پروژه را وارد کنید.')
+      setMessage('شهر پروژه را وارد کنیدید.')
       setMessageType('error')
       return
     }
     if (!planFile) {
-      setMessage('ابتدا فایل نقشه را انتخاب کنید.')
+      setMessage('ابتدا فایل نقشه را انتخاب کنیدید.')
       setMessageType('error')
       return
     }
@@ -246,7 +246,7 @@ export default function EngineerRequest() {
       })
       const data = await response.json().catch(() => ({}))
       if (!response.ok || data.ok !== true) {
-        throw new Error(data.message || 'ارسال درخواست انجام نشد. لطفاً دوباره تلاش کنید.')
+        throw new Error(data.message || 'ارسال درخواست انجام نشد. لطفاً دوباره تلاش کنیددید.')
       }
       setMessage(data.message || 'درخواست شما ثبت شد.')
       setMessageType(data.delivery?.email ? 'success' : 'info')
@@ -272,7 +272,7 @@ export default function EngineerRequest() {
         <div>
           <span className="pricing-eyebrow">خدمات مهندسی</span>
           <h2>محاسبه توسط مهندس</h2>
-          <p>نقشه‌ات را بفرست تا بررسی و فهرست اقلام وال‌پست و برآورد آن توسط مهندس آماده شود.</p>
+          <p>نقشه را بفرست تا بررسی و فهرست اقلام وال‌پست و برآورد آن توسط مهندس آماده شود.</p>
         </div>
       </div>
 
@@ -368,7 +368,7 @@ export default function EngineerRequest() {
           <div>
             <span className="pricing-eyebrow">خروجی مهندس</span>
             <h3 id="engineer-estimate-title">فهرست اقلام و برآورد قیمت</h3>
-            <p>پس از بررسی نقشه، اقلام و قیمت‌های مورد تأیید خودت را وارد کن. مبلغ هر ردیف و جمع کل به‌طور خودکار حساب می‌شود.</p>
+            <p>پس از بررسی نقشه، اقلام و قیمت‌های مورد تأیید خود را وارد کنید. مبلغ هر ردیف و جمع کل به‌طور خودکار حساب می‌شود.</p>
           </div>
           <button type="button" className="engineer-add-row-button" onClick={addEstimateRow}>＋ افزودن ردیف</button>
         </div>
@@ -418,7 +418,7 @@ export default function EngineerRequest() {
         <div className="engineer-estimate-messenger-links">
           <a className="engineer-whatsapp-button" href={estimateWhatsAppHref} target="_blank" rel="noopener noreferrer">ارسال برآورد برای مشتری در واتساپ</a>
         </div>
-        <p className="engineer-share-hint">برای برنامه‌های دیگر از «اشتراک‌گذاری در پیام‌رسان» استفاده کن؛ فایل PDF را می‌توانی با گزینهٔ چاپ/ذخیره به PDF بسازی و جداگانه پیوست کنی.</p>
+        <p className="engineer-share-hint">برای برنامه‌های دیگر از «اشتراک‌گذاری در پیام‌رسان» استفاده کن؛ فایل PDF را می‌توانید با گزینهٔ چاپ/ذخیره به PDF بسازی و جداگانه پیوست کنی.</p>
       </section>
 
       <div className="engineer-request-privacy">
