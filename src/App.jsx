@@ -52,7 +52,7 @@ const ROUTE_META = Object.freeze({
   'مدیریت پروژه‌ها': ['پروژه‌های مشتریان | مهندس وال‌پست', 'مدیریت پروژه‌ها و فایل‌های ثبت‌شده در حساب کاربری.'],
 })
 function getRouteSection(pathname) {
-  const path = pathname.replace(/\\/+$/, '') || '/'
+  const path = pathname.replace(/\/+$/, '') || '/'
   return path === '/' ? null : (ROUTE_TO_SECTION[path] ?? null)
 }
 
