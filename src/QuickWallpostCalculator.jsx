@@ -427,7 +427,7 @@ export default function QuickWallpostCalculator({ onOpenAccount, onEngineerReque
               <label>شماره تماس مشتری<input inputMode="tel" value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} placeholder="شماره تماس" /></label>
               <label className="invoice-field-wide">آدرس مشتری<input value={customerAddress} onChange={(e) => setCustomerAddress(e.target.value)} placeholder="آدرس خریدار" /></label>
               <label>شماره تماس فروشنده<input inputMode="tel" value={sellerPhone} onChange={(e) => setSellerPhone(e.target.value)} /></label>
-              <label>آدرس فروشنده<input value={sellerAddress} onChange={(e) => setSellerAddress(e.target.value)} /></label>
+              <label>آدرس فروشنده<input value={sellerAddress} onChange={(e) => setSellerAddress(e.target.value)} placeholder="پس از تأیید نشانی درج شود" /></label>
               <label>وضعیت پرداخت<select value={paymentStatus} onChange={(e) => setPaymentStatus(e.target.value)}><option>تسویه نشده</option><option>تسویه بخشی</option><option>تسویه شده</option></select></label>
               <label>تخفیف کل (تومان)<input inputMode="numeric" value={invoiceDiscount} onChange={(e) => setInvoiceDiscount(e.target.value)} /></label>
               <label>مالیات بر ارزش افزوده (درصد)<input type="number" min="0" max="100" value={invoiceTaxPercent} onChange={(e) => setInvoiceTaxPercent(e.target.value)} /></label>
