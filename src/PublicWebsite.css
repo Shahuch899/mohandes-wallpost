@@ -976,3 +976,11 @@ html:has(.mw-home-redesign), body:has(.mw-home-redesign), #root:has(.mw-home-red
   .mw-home-profile-grid {grid-template-columns:1fr}
   .mw-home-profile-grid article {padding:19px}
 }
+
+/* Lighthouse mobile fixes: WCAG AA contrast and non-shifting image boxes */
+.mw-profile-placeholder {color:#536270 !important}
+.mw-home-redesign .mw-home-footer-main>div>button,
+.mw-home-redesign .mw-home-footer-main>div>a {color:#334b60 !important}
+.mw-home-redesign .mw-home-footer-bottom,
+.mw-home-redesign .mw-home-footer-bottom span {color:#405363 !important}
+.mw-home-redesign .mw-home-footer-bottom a {color:#334b60 !important}
