@@ -4,13 +4,14 @@ import { writeFile } from 'node:fs/promises'
 const baseUrl = process.env.BASE_URL || 'https://mohandes-wallpost.pages.dev'
 const browser = await chromium.launch({ headless: true })
 let page
+console.log('Starting A4 regression against:', baseUrl)
 
 try {
   page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1 })
   page.setDefaultTimeout(30000)
 
   let ready = false
-  for (let attempt = 1; attempt <= 24; attempt++) {
+  for (let attempt = 1; attempt <= 8; attempt++) {
     const checkUrl = new URL(baseUrl)
     checkUrl.searchParams.set('printcheck', `${attempt}-${Date.now()}`)
     await page.goto(checkUrl.toString(), { waitUntil: 'domcontentloaded', timeout: 90000 }).catch(() => {})
@@ -36,6 +37,7 @@ try {
       if (homepageAppearance.galleryCards !== 4 || !homepageAppearance.mobileCallLink || homepageAppearance.officeAddressVisible || homepageAppearance.workshopAddressVisible || !homepageAppearance.hiddenProof || !homepageAppearance.moreOptionsRemoved || homepageAppearance.heroActions !== 2) {
         throw new Error(`Homepage visibility rules are incorrect: ${JSON.stringify(homepageAppearance)}`)
       }
+      console.log('Homepage structure verified:', JSON.stringify(homepageAppearance))
       await page.screenshot({ path: '/tmp/homepage-redesign-desktop.png', fullPage: true })
 
       for (const width of [360, 768, 1440]) {
@@ -115,6 +117,7 @@ try {
         }
         if (width === 360) await page.screenshot({ path: '/tmp/homepage-redesign-mobile.png', fullPage: true })
         if (width === 768) await page.screenshot({ path: '/tmp/homepage-redesign-tablet.png', fullPage: true })
+        console.log(`Responsive layout verified at ${width}px.`)
       }
       await page.setViewportSize({ width: 1440, height: 1000 })
       await page.goto(checkUrl.toString(), { waitUntil: 'domcontentloaded' })
@@ -128,6 +131,7 @@ try {
       if (workspaceAppearance.sidebar !== 'rgb(32, 44, 56)' || workspaceAppearance.main !== 'rgba(0, 0, 0, 0)') {
         console.log(`NOTE: workspace uses existing app shell colors: ${JSON.stringify(workspaceAppearance)}`)
       }
+      console.log('Product pricing screen loaded.')
       await page.screenshot({ path: '/tmp/internal-workspace-existing-theme.png', fullPage: true })
 
       await page.emulateMedia({ media: 'print' })
@@ -157,14 +161,26 @@ try {
         compactPrint.cellPadding <= 1.1
       ) {
         ready = true
+        console.log('A4 print styles verified:', JSON.stringify({ markers, compactPrint }))
         break
       }
       console.log(`Latest print CSS not deployed yet (${attempt}/24; isolated: ${markers.isolated || 'missing'}, readable: ${markers.readable || 'missing'}, compact: ${JSON.stringify(compactPrint)})`)
     } catch (error) {
-      if (error?.message?.includes('Homepage responsive check failed')) throw error
-      console.log(`Waiting for the live pricing page and print styles (${attempt}/24): ${error?.message || error}`)
+      const message = error?.message || String(error)
+      const fatalChecks = [
+        'Homepage sections are incomplete',
+        'Homepage visibility rules are incorrect',
+        'Homepage responsive check failed',
+        'Homepage body text is below',
+        'Responsive navigation exceeds',
+        'Responsive navigation did not close',
+        'Homepage photo assets failed to load',
+        'Homepage sample video returned',
+      ]
+      if (fatalChecks.some((prefix) => message.includes(prefix))) throw error
+      console.log(`Waiting for the preview deployment (${attempt}/8): ${message}`)
     }
-    await new Promise(resolve => setTimeout(resolve, 10000))
+    if (attempt < 8) await new Promise(resolve => setTimeout(resolve, 10000))
   }
 
   if (!ready) throw new Error('The pricing page or latest isolated-print CSS was not detected on the live site after waiting.')
@@ -188,12 +204,14 @@ try {
   }
 
   const productCount = expectedProducts.size
+  console.log(`Selected ${productCount} distinct priced products for the invoice.`)
   if (productCount < 15) throw new Error(`Expected at least 15 priced products across all groups; found ${productCount}.`)
 
   const invoiceRows = await page.locator('.customer-print-table tbody tr').count()
   if (invoiceRows !== productCount) {
     throw new Error(`Invoice row count mismatch: expected ${productCount}, found ${invoiceRows}.`)
   }
+  console.log(`Invoice cart contains all ${invoiceRows} selected product rows.`)
 
   await page.getByLabel('نام خریدار').fill('آزمایش چاپ فاکتور')
   await page.getByLabel('شماره تماس').fill('09120000000')
@@ -239,6 +257,7 @@ try {
   // the old homepage CTA label is no longer present in the internal dashboard.
   await page.locator('.sidebar-nav .menu-item').filter({ hasText: 'محاسبه توسط مهندس' }).click()
   await page.locator('.engineer-request').waitFor({ state: 'visible' })
+  console.log('Engineer request form opened through the current sidebar navigation.')
   await page.locator('.engineer-upload-box input[type="file"]').setInputFiles({
     name: 'test-plan.pdf',
     mimeType: 'application/pdf',
