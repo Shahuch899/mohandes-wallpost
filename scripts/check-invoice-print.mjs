@@ -235,7 +235,9 @@ try {
 
   await page.emulateMedia({ media: 'screen' })
   await page.getByRole('button', { name: /بازگشت به داشبورد/ }).click()
-  await page.getByRole('button', { name: 'ثبت درخواست' }).click()
+  // The current workspace opens engineer requests from its sidebar module;
+  // the old homepage CTA label is no longer present in the internal dashboard.
+  await page.locator('.sidebar-nav .menu-item').filter({ hasText: 'محاسبه توسط مهندس' }).click()
   await page.locator('.engineer-request').waitFor({ state: 'visible' })
   await page.locator('.engineer-upload-box input[type="file"]').setInputFiles({
     name: 'test-plan.pdf',
