@@ -114,7 +114,7 @@ try {
     buffer: Buffer.from('%PDF-1.4\n% engineer request smoke test\n%%EOF'),
   })
   await requestPage.locator('.engineer-request-field input[type="tel"]').fill('09123456789')
-  await requestPage.locator('.engineer-request-field input[type="text"]').fill('آزمایش مشتری')
+  await requestPage.locator('.engineer-request-field input[autocomplete="name"]').fill('آزمایش مشتری')
   await requestPage.locator('.engineer-request-field input[autocomplete="address-level2"]').fill('پیرانشهر')
   await requestPage.locator('.engineer-request-notes textarea').fill('ارتفاع طبقه ۳ متر')
   assert.ok(await requestPage.locator('.engineer-share-button').isVisible(), 'Engineer request submission control must be visible')
