@@ -129,7 +129,7 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
                 <span className="mw-home-service-icon"><LineIcon name={service.icon} /></span>
                 <h3>{service.title}</h3>
                 <p>{service.description}</p>
-                <button type="button" onClick={() => goTo(service.target)}>{service.action}<LineIcon name="arrow" /></button>
+                <button type="button" onClick={service.target === 'تحلیل هوشمند نقشه' ? openAnalysis : () => goTo(service.target)}>{service.action}<LineIcon name="arrow" /></button>
               </article>
             ))}
           </div>
