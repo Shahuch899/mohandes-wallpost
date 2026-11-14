@@ -118,7 +118,7 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
             <div className="mw-home-hero-note"><span aria-hidden="true">✓</span> شروع محاسبهٔ سریع بدون نیاز به ثبت‌نام</div>
           </div>
           <figure className="mw-home-hero-photo">
-            <img src="/images/IMG_20261112_125117.jpg" alt="تصویر واقعی کارگاه ساختمانی و اجرای وال‌پست فلزی" fetchPriority="high" decoding="async" />
+            <img src="/images/IMG_20261112_125117.jpg" alt="تصویر ارسالی از پروژه ساختمانی؛ شرح و محل پروژه پس از تأیید تکمیل می‌شود" fetchPriority="high" decoding="async" />
           </figure>
         </section>
 
@@ -178,19 +178,19 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
           </div>
           <div className="mw-home-gallery-grid">
             <figure className="mw-home-gallery-card">
-              <img src="/images/IMG_20261112_125117.jpg" alt="نمای کلی ساختمان و اجرای وال‌پست‌های فلزی" loading="lazy" />
+              <img src="/images/IMG_20261112_125117.jpg" alt="تصویر ارسالی ۱ از نمای ساختمان؛ مشخصات پروژه در انتظار تکمیل" loading="lazy" />
               <figcaption><strong>تصویر ارسالی ۱</strong><span>شرح پروژه پس از تأیید تکمیل می‌شود</span></figcaption>
             </figure>
             <figure className="mw-home-gallery-card">
-              <img src="/images/IMG_20261112_125122.jpg" alt="جزئیات وال‌پست‌های فلزی در طبقات ساختمان" loading="lazy" />
+              <img src="/images/IMG_20261112_125122.jpg" alt="تصویر ارسالی ۲ از جزئیات ساختمان؛ شرح فنی در انتظار تأیید" loading="lazy" />
               <figcaption><strong>تصویر ارسالی ۲</strong><span>شرح فنی پس از تأیید تکمیل می‌شود</span></figcaption>
             </figure>
             <figure className="mw-home-gallery-card">
-              <img src="/images/IMG_20261112_125106.jpg" alt="نمای روبه‌روی پروژه ساختمانی در حال اجرا" loading="lazy" />
+              <img src="/images/IMG_20261112_125106.jpg" alt="تصویر ارسالی ۳ از نمای روبه‌روی ساختمان" loading="lazy" />
               <figcaption><strong>تصویر ارسالی ۳</strong><span>محل و تاریخ پروژه درج نشده است</span></figcaption>
             </figure>
             <figure className="mw-home-gallery-card">
-              <img src="/images/IMG_20261112_125115.jpg" alt="نمای جانبی سازه و وال‌پست‌های نصب‌شده" loading="lazy" />
+              <img src="/images/IMG_20261112_125115.jpg" alt="تصویر ارسالی ۴ از نمای جانبی ساختمان" loading="lazy" />
               <figcaption><strong>تصویر ارسالی ۴</strong><span>اطلاعات پروژه در انتظار تکمیل است</span></figcaption>
             </figure>
           </div>
