@@ -312,7 +312,7 @@ try {
 
   await page.emulateMedia({ media: 'screen' })
   await page.getByRole('button', { name: /بازگشت به داشبورد/ }).click()
-  await page.getByRole('button', { name: 'گفتگو با دستیار' }).click()
+  await page.locator('.sidebar-nav .menu-item').filter({ hasText: 'دستیار هوشمند مهندسی' }).click()
   await page.locator('.mw-assistant-page').waitFor({ state: 'visible' })
   await page.getByLabel('متن پیام').waitFor({ state: 'visible' })
   if (!(await page.locator('.mw-assistant-tool-button').isVisible())) {
