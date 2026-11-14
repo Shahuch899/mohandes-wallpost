@@ -136,11 +136,18 @@ try {
         readable: getComputedStyle(document.querySelector('.customer-print-document'))
           .getPropertyValue('--customer-invoice-print-readable').trim(),
       }))
-      const compactPrint = await page.locator('.customer-print-table').evaluate((element) => ({
-        marker: getComputedStyle(element).getPropertyValue('--customer-invoice-one-page').trim(),
-        fontSize: Number.parseFloat(getComputedStyle(element).fontSize),
-        cellPadding: Number.parseFloat(getComputedStyle(element.querySelector('td')).paddingTop),
-      }))
+      const compactPrint = await page.locator('.customer-print-table').evaluate((element) => {
+        // The invoice is empty during the print-style preflight, so its body
+        // has no td cells yet. A header cell is still present and uses the
+        // same compact table spacing rules.
+        const firstCell = element.querySelector('td, th')
+        const tableStyle = getComputedStyle(element)
+        return {
+          marker: tableStyle.getPropertyValue('--customer-invoice-one-page').trim(),
+          fontSize: Number.parseFloat(tableStyle.fontSize),
+          cellPadding: firstCell ? Number.parseFloat(getComputedStyle(firstCell).paddingTop) : 0,
+        }
+      })
       await page.emulateMedia({ media: 'screen' })
       if (
         markers.isolated === 'ready' &&
