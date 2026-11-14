@@ -199,7 +199,7 @@ export default function QuickWallpostCalculator({ onOpenAccount, onEngineerReque
     event.target.value = ''
     if (!selected) return
     if (!allowedTypes.has(selected.type)) {
-      setMessage('فقط فایل PDF، JPG یا PNG قابل قبول است.')
+      setMessage('فقط فایل PDF، JPG، PNG یا WebP قابل قبول است.')
       return
     }
     if (selected.size > MAX_FILE_BYTES) {
@@ -286,7 +286,7 @@ export default function QuickWallpostCalculator({ onOpenAccount, onEngineerReque
         <label className="quick-upload">
           <span className="quick-upload-icon" aria-hidden="true">＋</span>
           <strong>{file ? 'تغییر نقشه' : 'بارگذاری نقشه ساختمان'}</strong>
-          <span>{file ? file.name : 'PDF، JPG، PNG یا WebP — حداکثر ۱۵ مگابایت'}</span>
+          <span>{file ? file.name : 'PDF، JPG، PNG یا WebP — حداکثر ۱۰ مگابایت'}</span>
           <input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" onChange={chooseFile} />
         </label>
 
@@ -485,7 +485,7 @@ export default function QuickWallpostCalculator({ onOpenAccount, onEngineerReque
             <div className="material-estimator-heading">
               <div>
                 <h4>برآورد وزن و فاکتور مصالح</h4>
-                <p>ابعاد، تعداد و قیمت واحد را پس از کنترل نقشه وارد کنید؛ وزن‌ها نظری‌اند.</p>
+                <p>ابعاد، تعداد و قیمت پایه (بدون هزینهٔ ضدزنگ) را پس از کنترل نقشه وارد کنید؛ وزن‌ها نظری‌اند.</p>
               </div>
               <button className="secondary-button" type="button" onClick={syncVerticalLengthsToHeight}>همسان‌سازی طول وادارهای قائم با ارتفاع {wallHeight} متر</button>
             </div>
@@ -526,7 +526,7 @@ export default function QuickWallpostCalculator({ onOpenAccount, onEngineerReque
             <p className="material-estimator-note">پیش‌فرض جان مقاطع برای دیوار ۱۵ سانتی‌متری ۱۵٫۵ سانتی‌متر است. بال ناودانی منقطع در شرایط مربوط به فاصله EPS برابر نمونه ۷ سانتی‌متر و بال پروفیل‌های H/U برابر نمونه ۵ سانتی‌متر در نظر گرفته شده است؛ همه ابعاد قابل ویرایش‌اند. طول عضو افقی نمونهٔ ۱ متری است. خم، پرت ورق، سوراخ‌کاری، پیچ، رول‌بولت، EPS و سایر متعلقات محاسبه نشده‌اند. مبلغ نهایی تا زمان تکمیل تعداد و قیمت‌های دستی قابل اتکا نیست.</p>
           </section>
           <p className="quick-safety-note">این نتیجه بررسی اولیه هوش مصنوعی است، نه نقشه اجرایی تأییدشده. پیش از خرید مصالح یا اجرا، ابعاد و جانمایی باید کنترل شوند.</p>
-          <button className="primary-button no-print" type="button" onClick={() => window.print()}>چاپ فاکتور فروش (یک صفحه)</button>
+          <button className="primary-button no-print" type="button" onClick={() => window.print()}>چاپ پیش‌فاکتور و نقشه (۲ صفحه)</button>
           <div className="print-document" dir="rtl">
             <section className="print-page">
               <header className="print-header">
