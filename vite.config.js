@@ -8,7 +8,7 @@ const staticRoutes = [
   { path: '/services', title: 'خدمات وال‌پست | مهندس وال‌پست', description: 'معرفی خدمات محاسبه، دستیار مهندسی، تحلیل نقشه و بررسی تخصصی وال‌پست.', heading: 'خدمات تخصصی وال‌پست', body: 'محاسبهٔ وال‌پست، گفت‌وگو با دستیار مهندسی، تحلیل مقدماتی نقشه و ثبت درخواست بررسی توسط مهندس.' },
   { path: '/calculator', title: 'محاسبه وال‌پست | مهندس وال‌پست', description: 'محاسبه و برآورد اولیه اجزای وال‌پست با ابزار تخصصی مهندس وال‌پست.', heading: 'محاسبهٔ وال‌پست', body: 'برای برآورد اولیه، اطلاعات دیوارها، ارتفاع طبقه، ضخامت و بازشوها را وارد کنید. نتیجهٔ نهایی باید توسط مهندس بررسی شود.' },
   { path: '/assistant', title: 'دستیار مهندسی وال‌پست | مهندس وال‌پست', description: 'پرسش‌های فنی وال‌پست را با دستیار مهندسی مطرح کنید؛ پاسخ‌ها نیازمند بررسی مهندس مسئول هستند.', heading: 'دستیار مهندسی وال‌پست', body: 'پرسش‌های فنی خود را مطرح کنید. پاسخ هوش مصنوعی راهنمای اولیه است و جایگزین تأیید مهندس مسئول نیست.' },
-  { path: '/plan-analysis', title: 'تحلیل نقشه ساختمان | مهندس وال‌پست', description: 'ثبت نقشه برای تحلیل مقدماتی و بررسی مهندسی وال‌پست.', heading: 'تحلیل نقشه با هوش مصنوعی', body: 'نقشهٔ معماری یا سازه را برای بررسی مقدماتی ثبت کنید. نتایج خودکار قطعی نیستند و باید کنترل شوند.' },
+  { path: '/plan-analysis', title: 'تحلیل نقشه ساختمان | مهندس وال‌پست', description: 'ثبت نقشه برای تحلیل مقدماتی و بررسی مهندسی وال‌پست.', heading: 'تحلیل نقشه با هوش مصنوعی', body: 'نقشهٔ معماری یا سازه را برای بررسی مقدماتی ثبت کنید. نتایج خودکار قطعی نیستند و باید کنترل شوند.', noindex: true },
   { path: '/engineer-request', title: 'درخواست بررسی مهندس | مهندس وال‌پست', description: 'ثبت درخواست بررسی نقشه و برآورد وال‌پست توسط مهندس.', heading: 'درخواست بررسی توسط مهندس', body: 'اطلاعات تماس، توضیحات پروژه و فایل نقشه را ثبت کنید تا درخواست برای بررسی مهندسی ارسال شود.' },
   { path: '/products', title: 'قیمت محصولات و پیش‌فاکتور | مهندس وال‌پست', description: 'مشاهده قیمت محصولات وال‌پست، انتخاب اقلام و ساخت پیش‌فاکتور.', heading: 'قیمت محصولات وال‌پست و پیش‌فاکتور', body: 'محصول موردنظر خود را انتخاب کنید؛ مبلغ نهایی، گزینهٔ ضدزنگ و مالیات بر ارزش افزوده در پیش‌فاکتور محاسبه می‌شود.' },
   { path: '/regulations', title: 'قوانین و ضوابط وال‌پست | مهندس وال‌پست', description: 'راهنمای ضوابط فنی و نکات اجرایی وال‌پست.', heading: 'قوانین و ضوابط وال‌پست', body: 'منابع و نکات فنی وال‌پست را مطالعه کنید و برای تصمیم‌های اجرایی، متن رسمی ضوابط و نظر مهندس مسئول را ملاک قرار دهید.' },
@@ -61,7 +61,7 @@ export default defineConfig({
         const sitemap = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
           sitemapUrls.map((path) => '  <url><loc>' + siteUrl + path + '</loc><lastmod>' + lastmod + '</lastmod></url>').join('\n') +
           '\n</urlset>\n'
-        const robots = 'User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /account\nDisallow: /api\nDisallow: /projects\n\nSitemap: ' + siteUrl + '/sitemap.xml\n'
+        const robots = 'User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /account\nDisallow: /api\nDisallow: /projects\nDisallow: /plan-analysis\n\nSitemap: ' + siteUrl + '/sitemap.xml\n'
         writeFileSync(resolve(dist, 'sitemap.xml'), sitemap)
         writeFileSync(resolve(dist, 'robots.txt'), robots)
       },
