@@ -199,7 +199,7 @@ export default function ProductPricing() {
       )}
       {loadError && (
         <div className="customer-catalog-message" role="alert">
-          در حال حاضر دریافت فهرست قیمت امکان‌پذیر نیست. لطفاً دوباره صفحه را باز کن.
+          در حال حاضر دریافت فهرست قیمت امکان‌پذیر نیست. لطفاً صفحه را دوباره باز کنید.
         </div>
       )}
 
@@ -307,7 +307,7 @@ export default function ProductPricing() {
           <div className="customer-invoice-empty">
             <span className="customer-invoice-empty-icon" aria-hidden="true">▤</span>
             <strong>هنوز کالایی انتخاب نشده است</strong>
-            <p>محصول موردنظرت را انتخاب کن تا پیش‌فاکتور آماده شود.</p>
+            <p>محصول موردنظرت را انتخاب کنید تا پیش‌فاکتور آماده شود.</p>
           </div>
         ) : (
           <>
