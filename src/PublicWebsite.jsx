@@ -98,6 +98,7 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
           <button type="button" onClick={() => goTo('دستیار هوشمند مهندسی')}>دستیار هوشمند</button>
           <button type="button" onClick={openAnalysis}>تحلیل نقشه</button>
           <button type="button" onClick={() => goTo('قوانین و ضوابط وال‌پست')}>ضوابط</button>
+          <button type="button" onClick={() => goToAnchor('mw-about')}>درباره مجموعه</button>
           <button type="button" onClick={() => goToAnchor('mw-contact')}>تماس</button>
           <a className="mw-header-whatsapp" href="https://wa.me/989149458870" target="_blank" rel="noopener noreferrer">واتساپ</a>
           <button type="button" className="mw-home-account" onClick={onAccount}>{userEmail ? 'حساب من' : 'ورود مشتریان'}</button>
@@ -119,6 +120,26 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
           <figure className="mw-home-hero-photo">
             <img src="/images/IMG_20261112_125117.jpg" alt="تصویر واقعی کارگاه ساختمانی و اجرای وال‌پست فلزی" fetchPriority="high" decoding="async" />
           </figure>
+        </section>
+
+        <section className="mw-home-section mw-home-process mw-home-workflow" aria-labelledby="mw-workflow-title">
+          <div className="mw-home-section-heading">
+            <span>فرایند یکپارچه پروژه</span>
+            <h2 id="mw-workflow-title">از بارگذاری نقشه تا پیش‌فاکتور</h2>
+            <p>یک مسیر روشن برای ثبت نقشه، کنترل برآورد، انتخاب اقلام و ارسال درخواست سفارش.</p>
+          </div>
+          <ol className="mw-home-steps mw-home-workflow-steps">
+            <li><b>۱</b><h3>ثبت پروژه و نقشه</h3><p>فایل PDF یا تصویر نقشه را بارگذاری کنید و ارتفاع و ضخامت‌های مبنا را وارد کنید.</p></li>
+            <li><b>۲</b><h3>تحلیل و کنترل</h3><p>تحلیل هوشمند به‌صورت مقدماتی انجام می‌شود؛ ابهام‌ها و اندازه‌های نامطمئن برای کنترل مشخص می‌شوند.</p></li>
+            <li><b>۳</b><h3>تکمیل اقلام</h3><p>تعداد، ابعاد، مشخصات قطعات و قیمت‌های کاتالوگ را بازبینی و در صورت نیاز اصلاح کنید.</p></li>
+            <li><b>۴</b><h3>محاسبه مبلغ نهایی</h3><p>ضدزنگ به‌صورت ردیف مستقل، تخفیف و مالیات در جمع پیش‌فاکتور نمایش داده می‌شود.</p></li>
+            <li><b>۵</b><h3>ارسال و تأیید سفارش</h3><p>پیش‌فاکتور را چاپ یا از طریق واتساپ ارسال کنید؛ مبلغ و اقلام پیش از سفارش قطعی تأیید می‌شوند.</p></li>
+          </ol>
+          <div className="mw-home-workflow-actions">
+            <button type="button" className="mw-home-primary" onClick={() => goTo('محاسبات وال‌پست')}>شروع با بارگذاری نقشه</button>
+            <button type="button" className="mw-home-secondary" onClick={() => goTo('محاسبه توسط مهندس')}>درخواست بررسی توسط مهندس</button>
+          </div>
+          <p className="mw-home-workflow-disclaimer">تحلیل هوش مصنوعی و تعدادهای پیشنهادی، برآورد مقدماتی‌اند و پیش از سفارش یا اجرا باید توسط مهندس مسئول کنترل شوند.</p>
         </section>
 
         <section className="mw-home-section mw-home-services" aria-labelledby="mw-services-title">
@@ -151,29 +172,71 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
         </section>
         <section className="mw-home-section mw-home-gallery" aria-labelledby="mw-gallery-title">
           <div className="mw-home-section-heading">
-            <span>گالری پروژه‌ها</span>
-            <h2 id="mw-gallery-title">نمونه پروژه‌های اجرایی</h2>
-            <p>چند تصویر منتخب از اجرا و جزئیات وال‌پست.</p>
+            <span>گالری تصاویر</span>
+            <h2 id="mw-gallery-title">تصاویر و جزئیات پروژه‌ها</h2>
+            <p>عنوان، محل و مشخصات هر تصویر پس از تأیید اطلاعات پروژه تکمیل می‌شود.</p>
           </div>
           <div className="mw-home-gallery-grid">
             <figure className="mw-home-gallery-card">
               <img src="/images/IMG_20261112_125117.jpg" alt="نمای کلی ساختمان و اجرای وال‌پست‌های فلزی" loading="lazy" />
-              <figcaption><strong>نمای کلی پروژه</strong><span>اجرای وال‌پست در ساختمان</span></figcaption>
+              <figcaption><strong>تصویر ارسالی ۱</strong><span>شرح پروژه پس از تأیید تکمیل می‌شود</span></figcaption>
             </figure>
             <figure className="mw-home-gallery-card">
               <img src="/images/IMG_20261112_125122.jpg" alt="جزئیات وال‌پست‌های فلزی در طبقات ساختمان" loading="lazy" />
-              <figcaption><strong>جزئیات اجرا</strong><span>اتصالات و اعضای قائم</span></figcaption>
+              <figcaption><strong>تصویر ارسالی ۲</strong><span>شرح فنی پس از تأیید تکمیل می‌شود</span></figcaption>
             </figure>
             <figure className="mw-home-gallery-card">
               <img src="/images/IMG_20261112_125106.jpg" alt="نمای روبه‌روی پروژه ساختمانی در حال اجرا" loading="lazy" />
-              <figcaption><strong>نمای روبه‌رو</strong><span>تصویر واقعی از کارگاه</span></figcaption>
+              <figcaption><strong>تصویر ارسالی ۳</strong><span>محل و تاریخ پروژه درج نشده است</span></figcaption>
             </figure>
             <figure className="mw-home-gallery-card">
               <img src="/images/IMG_20261112_125115.jpg" alt="نمای جانبی سازه و وال‌پست‌های نصب‌شده" loading="lazy" />
-              <figcaption><strong>نمای جانبی</strong><span>وال‌پست پیرامون ساختمان</span></figcaption>
+              <figcaption><strong>تصویر ارسالی ۴</strong><span>اطلاعات پروژه در انتظار تکمیل است</span></figcaption>
             </figure>
           </div>
         </section>
+        <section className="mw-home-section mw-home-about" id="mw-about" aria-labelledby="mw-about-title">
+          <div className="mw-home-section-heading">
+            <span>معرفی مجموعه</span>
+            <h2 id="mw-about-title">مهندس وال‌پست؛ مسیر تخصصی از بررسی تا تأمین</h2>
+            <p>این بخش با ساختار نهایی آماده شده است. اطلاعات تاریخچه، سوابق، مجوزها و موقعیت کارگاه پس از تأیید مدیریت جایگزین می‌شوند.</p>
+          </div>
+          <div className="mw-home-profile-grid">
+            <article>
+              <span className="mw-profile-kicker">معرفی و رویکرد</span>
+              <h3>خدمات مهندسی و تأمین وال‌پست</h3>
+              <p>مسیر سامانه برای ثبت نقشه، برآورد اولیه، کنترل مهندسی، انتخاب اقلام و تهیه پیش‌فاکتور طراحی شده است.</p>
+              <small className="mw-profile-placeholder">متن معرفی نهایی مجموعه: در انتظار تأیید مدیریت</small>
+            </article>
+            <article>
+              <span className="mw-profile-kicker">تاریخچه و سوابق</span>
+              <h3>شناسنامه فعالیت مجموعه</h3>
+              <ul>
+                <li><strong>سال آغاز فعالیت:</strong> [سال تأییدشده درج شود]</li>
+                <li><strong>سوابق اجرایی:</strong> [شرح پروژه‌های قابل استناد]</li>
+                <li><strong>تعداد پروژه‌ها:</strong> [آمار تأییدشده]</li>
+              </ul>
+              <small className="mw-profile-placeholder">مقادیر داخل کروشه جای‌نگهدار هستند و ادعای واقعی محسوب نمی‌شوند.</small>
+            </article>
+            <article>
+              <span className="mw-profile-kicker">دفتر و کارگاه</span>
+              <h3>اطلاعات تماس و موقعیت</h3>
+              <ul>
+                <li><strong>نشانی دفتر:</strong> [پس از تأیید برای انتشار درج شود]</li>
+                <li><strong>نشانی کارگاه:</strong> [پس از تأیید برای انتشار درج شود]</li>
+                <li><strong>ساعات پاسخ‌گویی:</strong> [بازه زمانی تأییدشده]</li>
+              </ul>
+              <small className="mw-profile-placeholder">تا زمان تکمیل، نشانی یا موقعیت فرضی نمایش داده نمی‌شود.</small>
+            </article>
+            <article>
+              <span className="mw-profile-kicker">گالری و مدارک</span>
+              <h3>تصاویر و مستندات قابل ارائه</h3>
+              <p>جای تصویر کارگاه، نمونه محصول، جزئیات اتصال، مدارک و تصاویر پروژه‌های تأییدشده در این قسمت آماده است.</p>
+              <small className="mw-profile-placeholder">تصاویر و مدارک پس از انتخاب و تأیید مدیریت بارگذاری می‌شوند.</small>
+            </article>
+          </div>
+        </section>
+
         <section className="mw-home-section mw-home-faq" aria-labelledby="mw-faq-title">
           <div className="mw-home-section-heading"><span>پاسخ پرسش‌های رایج</span><h2 id="mw-faq-title">سؤالات متداول</h2></div>
           <div className="mw-home-faq-list">{faqs.map(([question, answer], index) => <details key={question} className="mw-home-faq-item" open={openFaq === index} onToggle={(event) => { if (event.currentTarget.open) setOpenFaq(index); else if (openFaq === index) setOpenFaq(-1) }}><summary>{question}<span aria-hidden="true">＋</span></summary><p>{answer}</p></details>)}</div>
@@ -190,15 +253,14 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
         <div className="mw-home-footer-main">
           <div className="mw-home-footer-about"><h3>درباره ما</h3><a className="mw-brand mw-home-logo mw-footer-logo" href="#mw-main" aria-label="صفحه نخست مهندس وال‌پست"><img src="/images/mohandes-wallpost-logo.svg" alt="مهندس وال‌پست" /></a><p>سامانه‌ای برای محاسبه، برآورد، دسترسی به قیمت محصولات و راهنمایی مهندسی وال‌پست.</p></div>
           <div><h3>دسترسی سریع</h3><button onClick={() => goTo('محاسبات وال‌پست')}>محاسبهٔ وال‌پست</button><button onClick={() => goTo('دستیار هوشمند مهندسی')}>دستیار هوشمند</button><button onClick={openAnalysis}>تحلیل نقشه</button><button onClick={() => goTo('قیمت روز محصولات')}>قیمت روز محصولات</button><button onClick={onAccount}>پروژه‌ها و حساب کاربری</button></div>
-          <div><h3>خدمات و راهنما</h3><button onClick={() => goTo('محاسبه توسط مهندس')}>درخواست بررسی مهندس</button><button onClick={() => goTo('قوانین و ضوابط وال‌پست')}>قوانین و ضوابط</button><a href="/terms.html">شرایط استفاده</a><a href="/privacy.html">حریم خصوصی</a></div>
+          <div><h3>خدمات و راهنما</h3><button onClick={() => goTo('محاسبه توسط مهندس')}>درخواست بررسی مهندس</button><button onClick={() => goTo('قوانین و ضوابط وال‌پست')}>قوانین و ضوابط</button><button onClick={() => goToAnchor('mw-about')}>درباره مجموعه</button><a href="/terms.html">شرایط استفاده</a><a href="/privacy.html">حریم خصوصی</a></div>
           <div className="mw-home-footer-contact"><h3>تماس با ما</h3>
             <p><LineIcon name="phone" /> تلفن ثابت: <a href="tel:04437567233" dir="ltr">۰۴۴۳۷۵۶۷۲۳۳</a></p>
             <p><LineIcon name="phone" /> موبایل فروش: <a href="tel:09149458870" dir="ltr">۰۹۱۴۹۴۵۸۸۷۰</a></p>
             <p><LineIcon name="phone" /> موبایل دوم: <a href="tel:09361941975" dir="ltr">۰۹۳۶۱۹۴۱۹۷۵</a></p>
             <p><LineIcon name="chat" /> واتس‌اپ: <a href="https://wa.me/989149458870" target="_blank" rel="noopener noreferrer" dir="ltr">۰۹۱۴۹۴۵۸۸۷۰</a></p>
             <p>ایمیل: <a href="mailto:shahoob13@gmail.com" dir="ltr">shahoob13@gmail.com</a></p>
-            <p><LineIcon name="location" /> دفتر: <span>خیابان قدس، ساختمان ریزدنس</span></p>
-            <p><LineIcon name="location" /> کارگاه: <span>چهارراه نیروگاه، خیابان توانیر</span></p>
+            <p><LineIcon name="location" /> نشانی دفتر و کارگاه: <span>پس از تأیید اطلاعات، در این بخش درج می‌شود.</span></p>
           </div>
         </div>
         <div className="mw-home-footer-bottom"><span>© مهندس وال‌پست</span><span>کلیهٔ حقوق محفوظ است.</span><a href="/privacy.html">حریم خصوصی</a><a href="/terms.html">شرایط استفاده</a></div>
