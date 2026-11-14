@@ -168,7 +168,7 @@ export default function EngineerRequest() {
     anchor.click()
     anchor.remove()
     URL.revokeObjectURL(url)
-    setEstimateMessage('فایل متنی برآورد آماده شد؛ می‌توانید آن را همراه پیام برای مشتری ارسال کنیدی.')
+    setEstimateMessage('فایل متنی برآورد آماده شد؛ می‌توانید آن را همراه پیام برای مشتری ارسال کنید.')
     setEstimateMessageType('success')
   }
 
@@ -211,22 +211,22 @@ export default function EngineerRequest() {
     setMessage('')
     const normalizedPhone = normalizeDigits(phone).replace(/[\\s()-]/g, '')
     if (customerName.trim().length < 2) {
-      setMessage('نام درخواست‌کننده را وارد کنیدید.')
+      setMessage('نام درخواست‌کننده را وارد کنید.')
       setMessageType('error')
       return
     }
     if (!/^09\\d{9}$/.test(normalizedPhone)) {
-      setMessage('شماره موبایل باید با قالب ۰۹xxxxxxxxx وارد شود.')
+      setMessage('شماره موبایل باید با قالب ۰۹xxxxxxxxx ورودد.')
       setMessageType('error')
       return
     }
     if (city.trim().length < 2) {
-      setMessage('شهر پروژه را وارد کنیدید.')
+      setMessage('شهر پروژه را وارد کنید.')
       setMessageType('error')
       return
     }
     if (!planFile) {
-      setMessage('ابتدا فایل نقشه را انتخاب کنیدید.')
+      setMessage('ابتدا فایل نقشه را انتخاب کنیدد.')
       setMessageType('error')
       return
     }
@@ -246,7 +246,7 @@ export default function EngineerRequest() {
       })
       const data = await response.json().catch(() => ({}))
       if (!response.ok || data.ok !== true) {
-        throw new Error(data.message || 'ارسال درخواست انجام نشد. لطفاً دوباره تلاش کنیددید.')
+        throw new Error(data.message || 'ارسال درخواست انجام نشد. لطفاً دوباره تلاش کنید.')
       }
       setMessage(data.message || 'درخواست شما ثبت شد.')
       setMessageType(data.delivery?.email ? 'success' : 'info')
@@ -272,7 +272,7 @@ export default function EngineerRequest() {
         <div>
           <span className="pricing-eyebrow">خدمات مهندسی</span>
           <h2>محاسبه توسط مهندس</h2>
-          <p>نقشه را بفرست تا بررسی و فهرست اقلام وال‌پست و برآورد آن توسط مهندس آماده شود.</p>
+          <p>نقشه را ارسال کنید تا بررسی و فهرست اقلام وال‌پست و برآورد آن توسط مهندس آماده شود.</p>
         </div>
       </div>
 
@@ -353,7 +353,7 @@ export default function EngineerRequest() {
         <button className="engineer-share-button" type="submit" disabled={sharing}>
           {sharing ? 'در حال ارسال درخواست و فایل نقشه به ایمیل…' : 'ارسال درخواست و فایل نقشه'}
         </button>
-        <p className="engineer-share-hint">درخواست و فایل نقشه به‌صورت خودکار به ایمیل دفتر ارسال می‌شود. برای گفت‌وگوی آزاد و مستقیم، واتساپ را باز کن.</p>
+        <p className="engineer-share-hint">درخواست و فایل نقشه به‌صورت خودکار به ایمیل دفتر ارسال می‌شود. برای گفت‌وگوی آزاد و مستقیم، واتساپ را باز کنید.</p>
 
         {whatsappHref && <>
           <a className="engineer-whatsapp-button" href={whatsappHref} target="_blank" rel="noopener noreferrer" onClick={() => trackSiteEvent('whatsapp_click')}>
@@ -418,12 +418,12 @@ export default function EngineerRequest() {
         <div className="engineer-estimate-messenger-links">
           <a className="engineer-whatsapp-button" href={estimateWhatsAppHref} target="_blank" rel="noopener noreferrer">ارسال برآورد برای مشتری در واتساپ</a>
         </div>
-        <p className="engineer-share-hint">برای برنامه‌های دیگر از «اشتراک‌گذاری در پیام‌رسان» استفاده کن؛ فایل PDF را می‌توانید با گزینهٔ چاپ/ذخیره به PDF بسازی و جداگانه پیوست کنی.</p>
+        <p className="engineer-share-hint">برای برنامه‌های دیگر از «اشتراک‌گذاری در پیام‌رسان» استفاده کن؛ فایل PDF را می‌توانید با گزینهٔ چاپ/ذخیره به PDF ایجاد کنید و جداگانه پیوست کنید.</p>
       </section>
 
       <div className="engineer-request-privacy">
         <strong>نکتهٔ مهم دربارهٔ فایل</strong>
-        <p>این فرم از هوش مصنوعی پولی استفاده نمی‌کند و نقشه را روی سرور سایت ذخیره نمی‌کند. فایل فقط زمانی به پیام‌رسان منتقل می‌شود که خودت اشتراک‌گذاری را انتخاب و ارسال را تأیید کنی.</p>
+        <p>این فرم از هوش مصنوعی پولی استفاده نمی‌کند و نقشه را روی سرور سایت ذخیره نمی‌کند. فایل فقط زمانی به پیام‌رسان منتقل می‌شود که خودتان اشتراک‌گذاری را انتخاب و ارسال را تأیید کنی.</p>
       </div>
 
       {createPortal(
