@@ -3,6 +3,7 @@ import { DEFAULT_WALLPOST_RULES } from './engineering/wallpostRules.js'
 import EngineeringReviewPanel from './EngineeringReviewPanel.jsx'
 import { SITE_CONFIG, hasSiteValue } from './config/site.ts'
 import { trackSiteEvent } from './config/analytics.js'
+import { formatFaNumber } from './utils/formatFaNumber.js'
 
 const MAX_FILE_BYTES = 10 * 1024 * 1024
 const allowedTypes = new Set(['application/pdf', 'image/jpeg', 'image/png'])
@@ -19,11 +20,11 @@ function invoiceNumber(value) {
 }
 
 function invoiceMoney(value) {
-  return Number(value || 0).toLocaleString('fa-IR', { maximumFractionDigits: 0 })
+  return formatFaNumber(Number(value || 0), { maximumFractionDigits: 0 })
 }
 
 function invoiceDecimal(value, digits = 2) {
-  return Number(value || 0).toLocaleString('fa-IR', { maximumFractionDigits: digits })
+  return formatFaNumber(Number(value || 0), { maximumFractionDigits: digits })
 }
 
 const initialMaterialItems = [
