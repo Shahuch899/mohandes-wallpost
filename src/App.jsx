@@ -1149,13 +1149,14 @@ async function openSavedFile(file) {
   }
 
   if (!selected || selected === '__services__') {
-    const openAccount = () => {
+    const openAccount = (nextSection) => {
       if (authEnabled && !authUser) {
+        if (nextSection) navigateTo(nextSection)
         setAuthMode('login')
         setAuthPanelOpen(true)
         return
       }
-      navigateTo('مدیریت پروژه‌ها')
+      navigateTo(nextSection || 'مدیریت پروژه‌ها')
     }
 
     return (
