@@ -53,7 +53,17 @@ jobs:
       - name: Run Lighthouse mobile audit
         run: |
           CHROME_PATH="$(node -e "console.log(require('playwright').chromium.executablePath())")"
-          npx lighthouse "$BASE_URL" --chrome-path="$CHROME_PATH" --chrome-flags="--headless --no-sandbox" --form-factor=mobile --only-categories=performance,accessibility,seo --output=json --output-path=/tmp/lighthouse-mobile.json --quiet
+          for attempt in 1 2 3; do
+            if npx lighthouse "$BASE_URL" --chrome-path="$CHROME_PATH" --chrome-flags="--headless --no-sandbox" --form-factor=mobile --only-categories=performance,accessibility,seo --output=json --output-path=/tmp/lighthouse-mobile.json --quiet; then
+              break
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              echo "Lighthouse failed after three attempts."
+              exit 1
+            fi
+            echo "Lighthouse run failed; retrying transient browser/navigation error ($attempt/3)."
+            sleep 5
+          done
       - name: Enforce requested score thresholds
         run: node scripts/check-lighthouse.mjs /tmp/lighthouse-mobile.json
       - name: Upload Lighthouse report
