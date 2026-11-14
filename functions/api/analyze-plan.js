@@ -7,7 +7,7 @@ import {
 
 const MAX_FILE_BYTES = 10 * 1024 * 1024
 const MAX_JSON_BYTES = 15 * 1024 * 1024
-const ALLOWED_TYPES = new Set(['application/pdf', 'image/jpeg', 'image/png'])
+const ALLOWED_TYPES = new Set(['application/pdf', 'image/jpeg', 'image/png', 'image/webp'])
 
 function validateFileBytes(bytes, mimeType) {
   if (!(bytes instanceof Uint8Array) || bytes.length === 0 || bytes.length > MAX_FILE_BYTES) return 'حجم یا محتوای فایل معتبر نیست.'
