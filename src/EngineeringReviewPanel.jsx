@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { formatFaNumber } from './utils/formatFaNumber.js'
 import {
   DEFAULT_WALLPOST_RULES,
   evaluateWallpostReview,
@@ -6,7 +7,7 @@ import {
 import './EngineeringReviewPanel.css'
 
 function fa(value, maximumFractionDigits = 2) {
-  return Number(value).toLocaleString('fa-IR', { maximumFractionDigits })
+  return formatFaNumber(Number(value), { maximumFractionDigits })
 }
 
 function StatusLabel({ status }) {
