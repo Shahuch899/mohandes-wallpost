@@ -25,7 +25,7 @@ function browserSpeechRecognition() {
 
 export default function EngineeringAssistant({ onNavigate, initialPrompt = '', onPromptConsumed }) {
   const [messages, setMessages] = useState([
-    makeMessage('assistant', 'سلام! من دستیار هوشمند مهندس وال‌پست هستم. می‌توانید پرسش فنی مطرح کنید، تصویر نقشه ارسال کنید، قیمت محصولات را بررسی کنیدی یا از من بخواهید به بخش مناسب سایت راهنمایی کنم.\n\nپاسخ‌های فنی و تحلیل تصویر مقدماتی‌اند و جایگزین بررسی نقشه و تأیید مهندس مسئول نیستند.'),
+    makeMessage('assistant', 'سلام! من دستیار هوشمند مهندس وال‌پست هستم. می‌توانید پرسش فنی مطرح کنید، تصویر نقشه ارسال کنید، قیمت محصولات را بررسی کنید یا از من بخواهید به بخش مناسب سایت راهنمایی کنم.\n\nپاسخ‌های فنی و تحلیل تصویر مقدماتی‌اند و جایگزین بررسی نقشه و تأیید مهندس مسئول نیستند.'),
   ])
   const [input, setInput] = useState('')
   const [pendingImage, setPendingImage] = useState(null)
@@ -67,13 +67,13 @@ export default function EngineeringAssistant({ onNavigate, initialPrompt = '', o
     const reader = new FileReader()
     reader.onload = () => {
       if (typeof reader.result !== 'string') {
-        showNotice('خواندن تصویر ناموفق بود؛ دوباره تلاش کنیدد.', 'error')
+        showNotice('خواندن تصویر ناموفق بود؛ دوباره تلاش کنید.', 'error')
         return
       }
       setPendingImage({ name: file.name, mimeType: file.type, dataUrl: reader.result })
-      showNotice('فایل آماده ارسال است. پرسش خود را بنویسید یا مستقیم ارسال کنیدید.', 'success')
+      showNotice('فایل آماده ارسال است. پرسش خود را بنویسید یا مستقیم ارسال کنید.', 'success')
     }
-    reader.onerror = () => showNotice('خواندن تصویر ناموفق بود؛ دوباره تلاش کنیدد.', 'error')
+    reader.onerror = () => showNotice('خواندن تصویر ناموفق بود؛ دوباره تلاش کنید.', 'error')
     reader.readAsDataURL(file)
   }
 
@@ -109,15 +109,15 @@ export default function EngineeringAssistant({ onNavigate, initialPrompt = '', o
       let data
       try { data = await response.json() } catch { data = null }
       if (!response.ok || data?.ok !== true || typeof data.answer !== 'string') {
-        throw new Error(data?.message || 'سرویس دستیار پاسخ مناسبی نداد. کمی بعد دوباره تلاش کنیدد.')
+        throw new Error(data?.message || 'سرویس دستیار پاسخ مناسبی نداد. کمی بعد دوباره تلاش کنید.')
       }
       setMessages((current) => [...current, makeMessage('assistant', data.answer, {
         suggestedAction: data.suggestedAction || null,
       })])
-      showNotice('پاسخ آماده شد. برای محاسبه نهایی، اطلاعات نقشه را با مهندس مسئول کنترل کن.', 'success')
+      showNotice('پاسخ آماده شد. برای محاسبه نهایی، اطلاعات نقشه را با مهندس مسئول کنترل کنید.', 'success')
     } catch (error) {
       const message = error?.message || 'ارتباط با دستیار برقرار نشد.'
-      setMessages((current) => [...current, makeMessage('assistant', `متأسفانه پاسخ دریافت نشد: ${message}\n\nمی‌توانید دوباره تلاش کنیددی یا از یکی از بخش‌های موجود سایت استفاده کنی.`)])
+      setMessages((current) => [...current, makeMessage('assistant', `متأسفانه پاسخ دریافت نشد: ${message}\n\nمی‌توانید دوباره تلاش کنید یا از یکی از بخش‌های موجود سایت استفاده کنی.`)])
       showNotice(message, 'error')
     } finally {
       setBusy(false)
@@ -162,7 +162,7 @@ export default function EngineeringAssistant({ onNavigate, initialPrompt = '', o
       }
       recognition.onerror = () => {
         setListening(false)
-        showNotice('دریافت صدا انجام نشد. اجازه میکروفون را بررسی کنید یا پیام را تایپ کن.', 'error')
+        showNotice('دریافت صدا انجام نشد. اجازه میکروفون را بررسی کنید یا پیام را تایپ کنید.', 'error')
       }
       recognition.onend = () => setListening(false)
       recognitionRef.current = recognition
@@ -280,7 +280,7 @@ export default function EngineeringAssistant({ onNavigate, initialPrompt = '', o
         <aside className="mw-assistant-sidebar">
           <section className="mw-assistant-side-card">
             <h3>شروع سریع</h3>
-            <p>یکی از موضوعات زیر را انتخاب کنید تا گفتگو شروع شود.</p>
+            <p>یکی از موضوعات زیر را انتخاب کنیدد تا گفتگو شروع شود.</p>
             {QUICK_PROMPTS.map((prompt) => (
               <button type="button" className="mw-assistant-prompt" key={prompt} onClick={() => sendMessage(null, prompt)}>{prompt}</button>
             ))}
