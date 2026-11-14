@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react'
+import { formatFaNumber, formatFaMoney } from './utils/formatFaNumber.js'
 import './PublicWebsite.css'
 
-const faNumber = new Intl.NumberFormat('fa-IR')
-export const formatFaNumber = (value) => String(value ?? '').replace(/[0-9]/g, (digit) => '۰۱۲۳۴۵۶۷۸۹'[Number(digit)]).replace(/,/g, '٬')
 const faDigits = formatFaNumber
-const faMoney = (value) => Number.isFinite(Number(value)) ? formatFaNumber(faNumber.format(Math.round(Number(value)))) + ' تومان' : '—'
+const faMoney = formatFaMoney
 
 function LineIcon({ name }) {
   const common = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.7, strokeLinecap: 'round', strokeLinejoin: 'round' }
