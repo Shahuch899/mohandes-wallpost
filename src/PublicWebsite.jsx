@@ -99,6 +99,10 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
           <button type="button" onClick={() => goTo('قوانین و ضوابط وال‌پست')}>ضوابط</button>
           <button type="button" onClick={() => goToAnchor('mw-contact')}>تماس</button>
         </nav>
+        <div className="mw-header-contact">
+          <a className="mw-header-phone" href="tel:09149458870" dir="ltr" aria-label="تماس با موبایل فروش"><LineIcon name="phone" />۰۹۱۴۹۴۵۸۸۷۰</a>
+          <a className="mw-header-whatsapp" href="https://wa.me/989149458870" target="_blank" rel="noopener noreferrer">واتس‌اپ</a>
+        </div>
         <button type="button" className="mw-home-account" onClick={onAccount}>{userEmail ? 'حساب من' : 'ورود مشتریان'}</button>
       </header>
 
@@ -178,6 +182,12 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
       </main>
 
       <footer className="mw-home-footer" id="mw-contact">
+        <section className="mw-home-inquiry-contact" aria-label="استعلام و ارتباط">
+          <strong>استعلام و سفارش</strong>
+          <a href="https://wa.me/989149458870" target="_blank" rel="noopener noreferrer">استعلام از طریق واتس‌اپ</a>
+          <a href="mailto:shahoob13@gmail.com">ارسال ایمیل: shahoob13@gmail.com</a>
+        </section>
+
         <div className="mw-home-footer-main">
           <div className="mw-home-footer-about"><h3>درباره ما</h3><a className="mw-brand mw-home-logo mw-footer-logo" href="#mw-main" aria-label="صفحه نخست مهندس وال‌پست"><img src="/images/mohandes-wallpost-logo.svg" alt="مهندس وال‌پست" /></a><p>سامانه‌ای برای محاسبه، برآورد، دسترسی به قیمت محصولات و راهنمایی مهندسی وال‌پست.</p><div className="mw-home-footer-enamad" aria-label="جایگاه اطلاع‌رسانی نماد اعتماد الکترونیکی؛ نماد رسمی هنوز دریافت نشده است">
               <strong>نماد اعتماد الکترونیکی</strong><span>در حال دریافت؛ نشان رسمی پس از اخذ درج می‌شود.</span>
@@ -185,10 +195,13 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
           <div><h3>دسترسی سریع</h3><button onClick={() => goTo('محاسبات وال‌پست')}>محاسبهٔ وال‌پست</button><button onClick={() => goTo('دستیار هوشمند مهندسی')}>دستیار هوشمند</button><button onClick={openAnalysis}>تحلیل نقشه</button><button onClick={() => goTo('قیمت روز محصولات')}>قیمت روز محصولات</button><button onClick={onAccount}>پروژه‌ها و حساب کاربری</button></div>
           <div><h3>خدمات و راهنما</h3><button onClick={() => goTo('محاسبه توسط مهندس')}>درخواست بررسی مهندس</button><button onClick={() => goTo('قوانین و ضوابط وال‌پست')}>قوانین و ضوابط</button><a href="/terms.html">شرایط استفاده</a><a href="/privacy.html">حریم خصوصی</a></div>
           <div className="mw-home-footer-contact"><h3>تماس با ما</h3>
-            <p><LineIcon name="phone" /> تلفن: <a href="tel:+989149458870" dir="ltr">۰۹۱۴۹۴۵۸۸۷۰</a></p>
+            <p><LineIcon name="phone" /> تلفن ثابت: <a href="tel:04437567233" dir="ltr">۰۴۴۳۷۵۶۷۲۳۳</a></p>
+            <p><LineIcon name="phone" /> موبایل فروش: <a href="tel:09149458870" dir="ltr">۰۹۱۴۹۴۵۸۸۷۰</a></p>
+            <p><LineIcon name="phone" /> موبایل دوم: <a href="tel:09361941975" dir="ltr">۰۹۳۶۱۹۴۱۹۷۵</a></p>
+            <p><LineIcon name="chat" /> واتس‌اپ: <a href="https://wa.me/989149458870" target="_blank" rel="noopener noreferrer" dir="ltr">۰۹۱۴۹۴۵۸۸۷۰</a></p>
+            <p>ایمیل: <a href="mailto:shahoob13@gmail.com" dir="ltr">shahoob13@gmail.com</a></p>
             <p><LineIcon name="location" /> دفتر: <span>خیابان قدس، ساختمان ریزدنس</span></p>
             <p><LineIcon name="location" /> کارگاه: <span>چهارراه نیروگاه، خیابان توانیر</span></p>
-            <p>ساعت کاری: <span>در حال تکمیل</span></p>
           </div>
         </div>
         <div className="mw-home-footer-bottom"><span>© مهندس وال‌پست</span><span>کلیهٔ حقوق محفوظ است.</span><a href="/privacy.html">حریم خصوصی</a><a href="/terms.html">شرایط استفاده</a></div>

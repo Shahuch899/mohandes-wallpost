@@ -736,3 +736,25 @@ html:has(.mw-home-redesign), body:has(.mw-home-redesign), #root:has(.mw-home-red
     color-scheme:light !important;background:#fff !important;color:#202a33 !important;
   }
 }
+
+
+/* Exact contact details in header, inquiry and footer */
+.mw-header-contact {display:flex;align-items:center;gap:10px;flex:0 0 auto}
+.mw-header-phone,.mw-header-whatsapp {display:inline-flex;align-items:center;justify-content:center;gap:7px;text-decoration:none;font-weight:800;white-space:nowrap}
+.mw-header-phone {color:#263746;font-size:14px;direction:ltr}
+.mw-header-phone svg {width:18px;height:18px}
+.mw-header-whatsapp {background:#168b55;color:#fff;padding:9px 13px;border-radius:9px;font-size:13px}
+.mw-home-inquiry-contact {display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:12px 20px;margin:0 auto 22px;padding:16px 20px;max-width:1240px;border:1px solid #e1e8ed;border-radius:12px;background:#fff;color:#263746}
+.mw-home-inquiry-contact a {color:#176b4a;text-decoration:underline;text-underline-offset:3px;font-weight:700}
+.mw-home-footer-contact p a {color:#fff;text-decoration:underline;text-underline-offset:3px;direction:ltr}
+@media(max-width:767px) {
+ .mw-home-header {flex-wrap:wrap}
+ .mw-header-contact {gap:6px}
+ .mw-header-phone {font-size:12px}
+ .mw-header-phone svg {width:16px;height:16px}
+ .mw-header-whatsapp {padding:7px 9px;font-size:12px}
+ .mw-home-inquiry-contact {margin:0 12px 18px;padding:13px;gap:10px;justify-content:flex-start;font-size:13px}
+}
+@media(max-width:390px) {
+ .mw-header-contact {order:4;width:100%;justify-content:flex-end;padding:0 0 8px}
+}
