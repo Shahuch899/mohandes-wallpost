@@ -268,7 +268,7 @@ function AuthScreen({ mode, setMode, form, setForm, message, busy, onSubmit, onC
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', marginTop: '18px', color: '#596273', fontSize: '14px' }}>
           <span>{registerMode ? 'قبلاً حساب ساخته‌ای؟' : 'حساب نداری؟'}</span>
           <button type="button" onClick={() => setMode(registerMode ? 'login' : 'register')} style={{ border: 0, background: 'transparent', padding: '5px', color: '#8a6500', fontWeight: 800, cursor: 'pointer' }}>
-            {registerMode ? 'وارد شو' : 'حساب بساز'}
+            {registerMode ? 'ورود' : 'ساخت حساب'}
           </button>
         </div>
         <p style={{ margin: '20px 0 0', paddingTop: '14px', borderTop: '1px solid #eceff3', color: '#737d8e', fontSize: '11px', lineHeight: 1.8 }}>
@@ -553,7 +553,7 @@ export default function App() {
     try {
       localStorage.setItem(key, JSON.stringify(projects))
     } catch {
-      setMessage('ذخیره اطلاعات پروژه ناموفق بود. فضای ذخیره مرورگر را بررسی کنیدید.')
+      setMessage('ذخیره اطلاعات پروژه ناموفق بود. فضای ذخیره مرورگر را بررسی کنید.')
     }
   }, [projects, authEnabled, authUser?.id, authLoading, userStorageReady])
 
@@ -586,7 +586,7 @@ export default function App() {
       })
       const data = await response.json().catch(() => ({}))
       if (!response.ok || !data.ok || !data.user) {
-        setAuthMessage(data.message || 'درخواست انجام نشد؛ دوباره تلاش کنیدد.')
+        setAuthMessage(data.message || 'درخواست انجام نشد؛ دوباره تلاش کنید.')
         return
       }
       setUserStorageReady(false)
@@ -595,7 +595,7 @@ export default function App() {
       setAuthMessage('')
       setAuthPanelOpen(false)
     } catch {
-      setAuthMessage('در حال حاضر امکان ارتباط با حساب کاربری وجود ندارد. لطفاً کمی بعد دوباره تلاش کنیددید.')
+      setAuthMessage('در حال حاضر امکان ارتباط با حساب کاربری وجود ندارد. لطفاً کمی بعد دوباره تلاش کنید.')
     } finally {
       setAuthBusy(false)
     }
@@ -640,7 +640,7 @@ export default function App() {
         ['image/jpeg', 'image/png', 'image/webp'].includes(file.type)
 
       if (!validType) {
-        setMessage(`فرمت «${file.name}» پشتیبانی نمی‌شود. PDF، JPG، PNG یا WebP انتخاب کنید.`)
+        setMessage(`فرمت «${file.name}» پشتیبانی نمی‌شود. PDF، JPG، PNG یا WebP انتخاب کنیدد.`)
         return false
       }
 
@@ -664,7 +664,7 @@ export default function App() {
       )
 
       if (unique.length > 10) {
-        setMessage('برای هر پروژه حداکثر ۱۰ فایل انتخاب کنید.')
+        setMessage('برای هر پروژه حداکثر ۱۰ فایل انتخاب کنیدد.')
         return unique.slice(0, 10)
       }
 
@@ -740,7 +740,7 @@ export default function App() {
           if (!response.ok || !data.ok) throw new Error(data.message || 'ذخیره مشخصات پروژه ناموفق بود.')
           projectSyncMessage = 'مشخصات پروژه در فضای ابری حساب ذخیره شد؛ فایل‌های نقشه فعلاً فقط در حافظه همین مرورگر نگهداری می‌شوند.'
         } catch (error) {
-          projectSyncMessage = 'نسخه محلی پروژه حفظ شد، اما همگام‌سازی فضای ابری در حال حاضر انجام نشد. لطفاً کمی بعد دوباره تلاش کنیددید.'
+          projectSyncMessage = 'نسخه محلی پروژه حفظ شد، اما همگام‌سازی فضای ابری در حال حاضر انجام نشد. لطفاً کمی بعد دوباره تلاش کنید.'
         }
       }
 
@@ -749,7 +749,7 @@ export default function App() {
       setFiles([])
       setMessage(projectSyncMessage)
     } catch (error) {
-      setMessage('ذخیره فایل ناموفق بود. فضای مرورگر را بررسی کنید و دوباره تلاش کنیدد.')
+      setMessage('ذخیره فایل ناموفق بود. فضای مرورگر را بررسی کنید و دوباره تلاش کنید.')
     } finally {
       setSaving(false)
     }
@@ -861,7 +861,7 @@ async function openSavedFile(file) {
 
   function calculateMissingDimension() {
     if (!currentAnalysisFile) {
-      setMessage('ابتدا یک فایل نقشه انتخاب کنید.')
+      setMessage('ابتدا یک فایل نقشه انتخاب کنیدد.')
       return
     }
 
@@ -928,7 +928,7 @@ async function openSavedFile(file) {
   async function analyzeSelectedPlan() {
     if (!currentAnalysisProject || !currentAnalysisFile || analyzingPlan) return
     if (!TURNSTILE_SITE_KEY || !analysisTurnstileToken) {
-      setMessage('برای تحلیل خودکار، تأیید امنیتی لازم است. لطفاً تأیید را انجام دهید یا درخواست بررسی توسط مهندس را ثبت کنیدید.')
+      setMessage('برای تحلیل خودکار، تأیید امنیتی لازم است. لطفاً تأیید را انجام دهید یا درخواست بررسی توسط مهندس را ثبت کنید.')
       return
     }
 
@@ -972,7 +972,7 @@ async function openSavedFile(file) {
       })
       const data = await response.json().catch(() => ({}))
       if (!response.ok || !data.ok || !data.analysis) {
-        setMessage(data.message || 'در حال حاضر تحلیل نقشه انجام نشد. لطفاً کمی بعد تلاش کنیدید.')
+        setMessage(data.message || 'در حال حاضر تحلیل نقشه انجام نشد. لطفاً کمی بعد تلاش کنید.')
         return
       }
 
@@ -1016,7 +1016,7 @@ async function openSavedFile(file) {
       }))
       setMessage(`تحلیل اولیه تمام شد: ${formatFaNumber(detectedEntities.length)} عنصر شناسایی‌شده به فهرست اضافه شد. همه موارد نیازمند بررسی مهندس هستند.`)
     } catch {
-      setMessage('در حال حاضر ارتباط با سرویس تحلیل برقرار نشد. لطفاً کمی بعد دوباره تلاش کنیددید یا درخواست بررسی توسط مهندس را ثبت کنیدید.')
+      setMessage('در حال حاضر ارتباط با سرویس تحلیل برقرار نشد. لطفاً کمی بعد دوباره تلاش کنید یا درخواست بررسی توسط مهندس را ثبت کنید.')
     } finally {
       setAnalyzingPlan(false)
     }
@@ -1024,7 +1024,7 @@ async function openSavedFile(file) {
 
   function saveAnalysisRecord() {
     if (!currentAnalysisProject) {
-      setMessage('ابتدا یک پروژه انتخاب کنید.')
+      setMessage('ابتدا یک پروژه انتخاب کنیدد.')
       return
     }
     if (!currentAnalysisFile) {
@@ -1097,7 +1097,7 @@ async function openSavedFile(file) {
 
   function exportAnalysisFileRecord() {
     if (!currentAnalysisProject || !currentAnalysisFile) {
-      setMessage('ابتدا پروژه و فایل نقشه را انتخاب کنید.')
+      setMessage('ابتدا پروژه و فایل نقشه را انتخاب کنیدد.')
       return
     }
 
@@ -1286,7 +1286,7 @@ async function openSavedFile(file) {
             <div className="section-heading">
               <div>
                 <h2>ابزارهای نرم‌افزار</h2>
-                <p>بخش موردنظر خود را انتخاب کنید.</p>
+                <p>بخش موردنظر خود را انتخاب کنیدد.</p>
               </div>
               <span className="version-tag">نسخه اولیه</span>
             </div>
@@ -1317,7 +1317,7 @@ async function openSavedFile(file) {
         {selected === 'مدیریت پروژه‌ها' && authUser && (
           <section className="work-panel">
             <h2>ثبت پروژه و بارگذاری نقشه</h2>
-            <p>اطلاعات ساختمان را وارد کنید و نقشه‌های PDF یا عکس را به پروژه پیوست کن.</p>
+            <p>اطلاعات ساختمان را وارد کنید و نقشه‌های PDF یا عکس را به پروژه پیوست کنید.</p>
             {authEnabled && <p className="form-message" role="note">مشخصات پروژه‌ها با حساب کاربری در D1 همگام می‌شود؛ فایل‌های نقشه فعلاً در حافظه مرورگر همین دستگاه (IndexedDB) نگهداری می‌شوند و هنوز فضای فایل ابری ندارند.</p>}
 
             <form className="project-form" onSubmit={saveProject}>
@@ -1447,13 +1447,13 @@ async function openSavedFile(file) {
             <button className="close-button" onClick={() => setSelected(null)}>بازگشت به داشبورد ×</button>
             <h2>آماده‌سازی نقشه برای بررسی</h2>
             <p>
-              پروژه و فایل نقشه را انتخاب کنید و نوع نقشه و یادداشت‌های مهندسی را ثبت کنید.
+              پروژه و فایل نقشه را انتخاب کنیدد و نوع نقشه و یادداشت‌های مهندسی را ثبت کنید.
               اطلاعات این بخش در همین مرورگر ذخیره می‌شود.
             </p>
 
             {projects.length === 0 ? (
               <div>
-                <p>هنوز پروژه‌ای ثبت نشده است. ابتدا یک پروژه بساز و نقشه را به آن پیوست کن.</p>
+                <p>هنوز پروژه‌ای ثبت نشده است. ابتدا یک پروژه بساز و نقشه را به آن پیوست کنید.</p>
                 <button className="primary-button" type="button" onClick={() => setSelected('مدیریت پروژه‌ها')}>
                   رفتن به مدیریت پروژه‌ها
                 </button>
@@ -1540,7 +1540,7 @@ async function openSavedFile(file) {
                   {TURNSTILE_SITE_KEY ? (
                     <div id="mw-account-turnstile" aria-label="تأیید امنیتی" />
                   ) : (
-                    <p className="form-message" role="note">تحلیل خودکار پس از تنظیم تأیید امنیتی فعال می‌شود؛ می‌توانیدد درخواست بررسی توسط مهندس را ثبت کنیدید.</p>
+                    <p className="form-message" role="note">تحلیل خودکار پس از تنظیم تأیید امنیتی فعال می‌شود؛ می‌توانید درخواست بررسی توسط مهندس را ثبت کنید.</p>
                   )}
                   <button
                     className="primary-button"
@@ -1656,7 +1656,7 @@ async function openSavedFile(file) {
                 <section className="dimension-tool" aria-labelledby="plan-elements-title" style={{ marginTop: '24px' }}>
                   <h3 id="plan-elements-title">فهرست عناصر نقشه و وضعیت بررسی</h3>
                   <p>
-                    این فهرست فعلاً برای ثبت دستی اطلاعات قابل مشاهده روی نقشه است. هر عنصر به‌صورت مستقل ذخیره می‌شود و می‌توانید وضعیت تأیید آن را مشخص کنی.
+                    این فهرست فعلاً برای ثبت دستی اطلاعات قابل مشاهده روی نقشه است. هر عنصر به‌صورت مستقل ذخیره می‌شود و می‌توانید وضعیت تأیید آن را مشخص کنید.
                     برای استخراج اولیه عناصر از دکمه «تحلیل هوشمند نقشه» استفاده کن؛ نتایج خودکار قطعی نیستند و باید بررسی شوند.
                   </p>
 
@@ -1766,7 +1766,7 @@ async function openSavedFile(file) {
 
                 {currentAnalysisFile && (
                   <div className="form-message" role="status">
-                    <strong>وضعیت فعلی:</strong> فایل انتخاب شده و می‌توانید اطلاعات اولیه‌اش را ثبت کنیدی.
+                    <strong>وضعیت فعلی:</strong> فایل انتخاب شده و می‌توانید اطلاعات اولیه‌اش را ثبت کنید.
                     <br />
                     <strong>مرحله بعدی توسعه:</strong> تشخیص خودکار دیوارها، ستون‌ها، اندازه‌ها و ابعاد ناقص، همراه با نمایش موارد حدسی برای تأیید مهندس.
                     <br />
