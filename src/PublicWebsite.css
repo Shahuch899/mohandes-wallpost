@@ -820,3 +820,63 @@ html:has(.mw-home-redesign), body:has(.mw-home-redesign), #root:has(.mw-home-red
  .mw-home-redesign .mw-floating-assistant {max-width:calc(100vw - 140px);font-size:12px;white-space:nowrap;padding:11px 12px}
  .mw-home-redesign .customer-mobile-invoice-bar {bottom:68px}
 }
+
+
+@font-face {
+  font-family: 'Vazirmatn';
+  src: url('/fonts/Vazirmatn.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+.mw-home-hero-photo img {
+  display: block;
+  width: 100%;
+  height: min(470px, 48vw);
+  min-height: 280px;
+  object-fit: cover;
+  object-position: center;
+  border-radius: 22px;
+}
+.mw-home-hero-photo {margin:0;overflow:hidden;border-radius:22px}
+.mw-home-service-grid {grid-template-columns:repeat(4,minmax(0,1fr))}
+.mw-home-price-table {width:100%;border-collapse:collapse;min-width:620px}
+.mw-home-price-table th,.mw-home-price-table td {padding:12px 14px;text-align:right;border-bottom:1px solid #e6ebef;white-space:nowrap}
+.mw-home-price-table th {background:#f0f4f7;color:#243d52;font-weight:800}
+.mw-home-price-table td {color:#344b60}
+.mw-home-price-table-wrap {overflow-x:auto;border:1px solid #dce4eb;border-radius:12px;background:#fff}
+.mw-home-prices .mw-home-outline-link {margin-top:14px;cursor:pointer}
+.mw-home-price-message,.mw-home-price-updated {color:#617282;font-size:13px}
+.mw-home-redesign {padding-bottom:92px}
+.mw-mobile-call {display:none}
+.mw-home-nav .mw-home-account {margin-inline-start:4px}
+.mw-floating-contact {position:fixed;z-index:1000;left:16px;bottom:18px;display:flex;flex-direction:column;align-items:flex-start;gap:10px}
+.mw-floating-contact-toggle {display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:50px;padding:12px 17px;border:0;border-radius:999px;background:#173c53;color:#fff;box-shadow:0 8px 28px rgba(16,43,62,.25);font:inherit;font-weight:800;cursor:pointer}
+.mw-floating-contact-toggle svg,.mw-floating-contact-menu svg {width:20px;height:20px}
+.mw-floating-contact-menu {display:grid;gap:7px;min-width:190px;padding:9px;border:1px solid #dce4eb;border-radius:14px;background:#fff;box-shadow:0 8px 28px rgba(16,43,62,.16)}
+.mw-floating-contact-menu button,.mw-floating-contact-menu a {display:flex;align-items:center;gap:9px;padding:11px 12px;border:0;border-radius:9px;background:#f5f8fa;color:#20394d;text-decoration:none;font:inherit;font-weight:750;cursor:pointer}
+@media(max-width:767px) {
+  .mw-home-header {flex-wrap:nowrap;min-height:68px !important;gap:10px}
+  .mw-home-header .mw-brand {margin-left:auto;flex:0 1 auto}
+  .mw-mobile-call {display:grid;place-items:center;flex:0 0 40px;width:40px;height:40px;border:1px solid #d4dee6;border-radius:10px;background:#fff;color:#243d52}
+  .mw-mobile-call svg {width:20px;height:20px}
+  .mw-mobile-menu {flex:0 0 40px;width:40px;height:40px}
+  .mw-home-nav {grid-template-columns:repeat(2,minmax(0,1fr));max-height:calc(100vh - 90px);overflow:auto}
+  .mw-home-nav .mw-home-account {grid-column:1/-1;width:100%;margin:5px 0 0}
+  .mw-home-nav .mw-header-whatsapp {justify-content:center;min-height:42px;margin-top:5px}
+  .mw-home-redesign .mw-home-main {padding-bottom:20px}
+  .mw-home-hero-photo img {height:260px;min-height:220px}
+  .mw-home-service-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .mw-floating-contact {left:12px;bottom:14px}
+  .mw-floating-contact-toggle {min-height:46px;padding:10px 14px;font-size:13px}
+  .mw-home-redesign {padding-bottom:100px}
+}
+@media(max-width:420px) {
+  .mw-home-header {padding:0 10px}
+  .mw-home-header .mw-home-logo img {max-width:135px;height:auto}
+  .mw-home-service-grid {grid-template-columns:1fr}
+  .mw-home-actions {grid-template-columns:1fr}
+  .mw-home-price-table th,.mw-home-price-table td {padding:10px}
+  .mw-floating-contact {left:10px;bottom:12px}
+}
