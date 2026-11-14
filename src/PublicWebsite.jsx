@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import './PublicWebsite.css'
-import ProductPricing from './ProductPricing.jsx'
 
 const faNumber = new Intl.NumberFormat('fa-IR')
-const faDigits = (value) => String(value ?? '').replace(/[0-9]/g, (digit) => '۰۱۲۳۴۵۶۷۸۹'[Number(digit)])
-const faMoney = (value) => Number.isFinite(Number(value)) ? faNumber.format(Math.round(Number(value))) + ' تومان' : '—'
+export const formatFaNumber = (value) => String(value ?? '').replace(/[0-9]/g, (digit) => '۰۱۲۳۴۵۶۷۸۹'[Number(digit)]).replace(/,/g, '٬')
+const faDigits = formatFaNumber
+const faMoney = (value) => Number.isFinite(Number(value)) ? formatFaNumber(faNumber.format(Math.round(Number(value)))) + ' تومان' : '—'
 
 function LineIcon({ name }) {
   const common = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.7, strokeLinecap: 'round', strokeLinejoin: 'round' }
@@ -27,21 +27,23 @@ function LineIcon({ name }) {
 
 const services = [
   { icon: 'calculator', title: 'محاسبهٔ وال‌پست', description: 'محاسبهٔ اجزا، تعداد و برآورد اولیهٔ اقلام موردنیاز.', target: 'محاسبات وال‌پست', action: 'شروع محاسبه' },
-  { icon: 'spark', title: 'مشاوره آنلاین با مهندس', description: 'گفتگو برای پرسش‌های فنی و دریافت راهنمایی مرحله‌به‌مرحله.', target: 'دستیار هوشمند مهندسی', action: 'شروع گفتگو' },
-  { icon: 'book', title: 'قوانین و ضوابط', description: 'دسترسی به منابع و نکات فنی مرتبط با وال‌پست.', target: 'قوانین و ضوابط وال‌پست', action: 'مطالعهٔ ضوابط' },
+  { icon: 'spark', title: 'دستیار مهندسی', description: 'طرح پرسش‌های فنی و دریافت راهنمایی مرحله‌به‌مرحله.', target: 'دستیار هوشمند مهندسی', action: 'گفت‌وگو با مهندس' },
+  { icon: 'plan', title: 'تحلیل نقشه با هوش مصنوعی', description: 'ثبت نقشه برای تحلیل مقدماتی و بررسی موارد نیازمند کنترل.', target: 'تحلیل هوشمند نقشه', action: 'تحلیل نقشه' },
+  { icon: 'engineer', title: 'درخواست بررسی مهندس', description: 'ارسال اطلاعات پروژه برای بررسی و برآورد توسط مهندس.', target: 'محاسبه توسط مهندس', action: 'ثبت درخواست' },
 ]
 
 const faqs = [
   ['برای محاسبهٔ وال‌پست چه اطلاعاتی لازم است؟', 'ابعاد و طول دیوارها، ارتفاع طبقه، ضخامت دیوار و محل ستون‌ها یا بازشوها به برآورد دقیق‌تر کمک می‌کند. هرجا اطلاعات کافی نباشد، نتیجه باید توسط مهندس بررسی شود.'],
-  ['آیا برای یک محاسبه باید ثبت‌نام کنم؟', 'خیر؛ برای استفاده از محاسبهٔ سریع می‌توانی بدون ساخت حساب شروع کنی. حساب کاربری برای نگهداری پروژه‌ها و استفادهٔ مکرر در نظر گرفته شده است.'],
-  ['آیا می‌توانم نقشهٔ PDF یا تصویر ارسال کنم؟', 'بله؛ در بخش مدیریت پروژه‌ها می‌توانی نقشه را بارگذاری کنی. برای بررسی نقشه، فایل خود را در بخش مدیریت پروژه‌ها بارگذاری کنید.'],
+  ['آیا برای یک محاسبه باید ثبت‌نام کنم؟', 'خیر؛ برای استفاده از محاسبهٔ سریع می‌توانید بدون ساخت حساب شروع کنید. حساب کاربری برای نگهداری پروژه‌ها و استفادهٔ مکرر در نظر گرفته شده است.'],
+  ['آیا می‌توانم نقشهٔ PDF یا تصویر ارسال کنم؟', 'بله؛ می‌توانید نقشهٔ PDF یا تصویر را در بخش تحلیل نقشه یا فرم درخواست بررسی مهندس بارگذاری کنید.'],
   ['قیمت محصولات هر چند وقت به‌روزرسانی می‌شود؟', 'تاریخ آخرین به‌روزرسانی کنار جدول قیمت نمایش داده می‌شود. قیمت‌ها بر اساس دادهٔ موجود سامانه‌اند و پیش از سفارش باید تأیید شوند.'],
   ['آیا نتیجهٔ دستیار هوش مصنوعی تأیید نهایی مهندسی است؟', 'خیر؛ پاسخ‌ها و تحلیل‌های هوش مصنوعی راهنمای اولیه‌اند و جایگزین کنترل نقشه، ضوابط و تأیید مهندس مسئول نیستند.'],
-  ['چطور درخواست بررسی توسط مهندس ثبت کنم؟', 'از کارت «درخواست بررسی توسط مهندس» وارد بخش مربوط شو و اطلاعات و فایل‌های موردنیاز پروژه را ثبت کن.'],
+  ['چطور درخواست بررسی توسط مهندس ثبت کنم؟', 'از بخش «درخواست بررسی مهندس» وارد فرم شوید و اطلاعات تماس، توضیحات و فایل‌های موردنیاز پروژه را ثبت کنید.'],
 ]
 
 export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
   const [menuOpen, setMenuOpen] = useState(false)
+  const [floatingOpen, setFloatingOpen] = useState(false)
   const [openFaq, setOpenFaq] = useState(-1)
   const [products, setProducts] = useState([])
   const [updatedAt, setUpdatedAt] = useState('')
@@ -87,6 +89,7 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
         <a className="mw-brand mw-home-logo" href="#mw-main" aria-label="صفحه نخست مهندس وال‌پست">
           <img src="/images/mohandes-wallpost-logo.svg" alt="مهندس وال‌پست" />
         </a>
+        <a className="mw-mobile-call" href="tel:09149458870" aria-label="تماس با مهندس"><LineIcon name="phone" /></a>
         <button className="mw-mobile-menu" type="button" aria-label={menuOpen ? 'بستن منو' : 'بازکردن منو'} aria-expanded={menuOpen} aria-controls="mw-primary-nav" onClick={() => setMenuOpen((value) => !value)}>
           <LineIcon name={menuOpen ? 'close' : 'menu'} />
         </button>
@@ -97,12 +100,9 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
           <button type="button" onClick={openAnalysis}>تحلیل نقشه</button>
           <button type="button" onClick={() => goTo('قوانین و ضوابط وال‌پست')}>ضوابط</button>
           <button type="button" onClick={() => goToAnchor('mw-contact')}>تماس</button>
+          <a className="mw-header-whatsapp" href="https://wa.me/989149458870" target="_blank" rel="noopener noreferrer">واتساپ</a>
+          <button type="button" className="mw-home-account" onClick={onAccount}>{userEmail ? 'حساب من' : 'ورود مشتریان'}</button>
         </nav>
-        <div className="mw-header-contact">
-          <a className="mw-header-phone" href="tel:09149458870" dir="ltr" aria-label="تماس با موبایل فروش"><LineIcon name="phone" />۰۹۱۴۹۴۵۸۸۷۰</a>
-          <a className="mw-header-whatsapp" href="https://wa.me/989149458870" target="_blank" rel="noopener noreferrer">واتس‌اپ</a>
-        </div>
-        <button type="button" className="mw-home-account" onClick={onAccount}>{userEmail ? 'حساب من' : 'ورود مشتریان'}</button>
       </header>
 
       <main id="mw-main" className="mw-home-main">
@@ -113,20 +113,13 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
             <p>محاسبه، قیمت روز و مشاورهٔ مهندسی وال‌پست در چند دقیقه</p>
             <div className="mw-home-actions">
               <button type="button" className="mw-home-primary" onClick={() => goTo('محاسبات وال‌پست')}>شروع محاسبه</button>
+              <button type="button" className="mw-home-secondary" onClick={openAnalysis}>تحلیل نقشه با هوش مصنوعی</button>
             </div>
             <div className="mw-home-hero-note"><span aria-hidden="true">✓</span> شروع محاسبهٔ سریع بدون نیاز به ثبت‌نام</div>
           </div>
           <figure className="mw-home-hero-photo">
-            <img src="/images/Duck-ai-image-2026-11-12-17-35.jpeg" alt="پوستر افقی معرفی خدمات مهندس وال‌پست" fetchPriority="high" />
+            <img src="/images/IMG_20261112_125117.jpg" alt="تصویر واقعی کارگاه ساختمانی و اجرای وال‌پست فلزی" fetchPriority="high" decoding="async" />
           </figure>
-        </section>
-
-        <section className="mw-home-section mw-home-cart-section" aria-labelledby="mw-home-cart-title">
-          <div className="mw-home-section-heading mw-home-row-heading"><div><span>سبد خرید و پیش‌فاکتور</span><h2 id="mw-home-cart-title">انتخاب محصولات و مشاهده قیمت نهایی</h2><p>محصولات را انتخاب کن؛ ضدزنگ و مالیات در مبلغ نهایی محاسبه می‌شوند و امکان چاپ پیش‌فاکتور وجود دارد.</p></div></div>
-          <details className="mw-home-cart-accordion" open>
-            <summary><span>نمایش فهرست قیمت‌ها و انتخاب کالا</span><span className="mw-cart-chevron" aria-hidden="true">⌄</span></summary>
-            <ProductPricing />
-          </details>
         </section>
 
         <section className="mw-home-section mw-home-services" aria-labelledby="mw-services-title">
@@ -143,6 +136,20 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
           </div>
         </section>
 
+
+        <section className="mw-home-section mw-home-prices" aria-labelledby="mw-prices-title">
+          <div className="mw-home-section-heading mw-home-row-heading">
+            <div><span>کاتالوگ فروش</span><h2 id="mw-prices-title">قیمت روز محصولات</h2><p>قیمت‌های ثبت‌شده را مشاهده و برای ساخت پیش‌فاکتور، محصولات موردنظر خود را انتخاب کنید.</p></div>
+          </div>
+          {priceState === 'loading' && <p className="mw-home-price-message" role="status">در حال دریافت قیمت‌های ثبت‌شده…</p>}
+          {priceState === 'error' && <p className="mw-home-price-message" role="alert">دریافت قیمت‌ها در حال حاضر ممکن نیست. لطفاً صفحهٔ قیمت محصولات را بررسی کنید.</p>}
+          {priceState === 'empty' && <p className="mw-home-price-message">در حال حاضر قیمت تأییدشده‌ای برای نمایش وجود ندارد.</p>}
+          {priceState === 'ready' && <>
+            <div className="mw-home-price-table-wrap"><table className="mw-home-price-table"><thead><tr><th>محصول</th><th>ابعاد</th><th>قیمت پایه</th><th>قیمت با ضدزنگ</th><th>واحد</th></tr></thead><tbody>{products.map((product) => <tr key={product.id}><td>{product.name}</td><td>{faDigits(product.dimensions)}</td><td>{faMoney(product.priceToman)}</td><td>{faMoney(product.priceTomanWithAntiRust)}</td><td>{product.unit}</td></tr>)}</tbody></table></div>
+            <p className="mw-home-price-updated">آخرین به‌روزرسانی منبع قیمت: <strong>{updatedAt || 'در منبع ثبت نشده'}</strong> · قیمت نهایی پیش از سفارش تأیید می‌شود.</p>
+          </>}
+          <button type="button" className="mw-home-outline-link" onClick={() => goTo('قیمت روز محصولات')}>مشاهدهٔ همه و ساخت پیش‌فاکتور<LineIcon name="arrow" /></button>
+        </section>
         <section className="mw-home-section mw-home-gallery" aria-labelledby="mw-gallery-title">
           <div className="mw-home-section-heading">
             <span>گالری پروژه‌ها</span>
@@ -182,9 +189,7 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
         </section>
 
         <div className="mw-home-footer-main">
-          <div className="mw-home-footer-about"><h3>درباره ما</h3><a className="mw-brand mw-home-logo mw-footer-logo" href="#mw-main" aria-label="صفحه نخست مهندس وال‌پست"><img src="/images/mohandes-wallpost-logo.svg" alt="مهندس وال‌پست" /></a><p>سامانه‌ای برای محاسبه، برآورد، دسترسی به قیمت محصولات و راهنمایی مهندسی وال‌پست.</p><div className="mw-home-footer-enamad" aria-label="جایگاه اطلاع‌رسانی نماد اعتماد الکترونیکی؛ نماد رسمی هنوز دریافت نشده است">
-              <strong>نماد اعتماد الکترونیکی</strong><span>در حال دریافت؛ نشان رسمی پس از اخذ درج می‌شود.</span>
-            </div></div>
+          <div className="mw-home-footer-about"><h3>درباره ما</h3><a className="mw-brand mw-home-logo mw-footer-logo" href="#mw-main" aria-label="صفحه نخست مهندس وال‌پست"><img src="/images/mohandes-wallpost-logo.svg" alt="مهندس وال‌پست" /></a><p>سامانه‌ای برای محاسبه، برآورد، دسترسی به قیمت محصولات و راهنمایی مهندسی وال‌پست.</p></div>
           <div><h3>دسترسی سریع</h3><button onClick={() => goTo('محاسبات وال‌پست')}>محاسبهٔ وال‌پست</button><button onClick={() => goTo('دستیار هوشمند مهندسی')}>دستیار هوشمند</button><button onClick={openAnalysis}>تحلیل نقشه</button><button onClick={() => goTo('قیمت روز محصولات')}>قیمت روز محصولات</button><button onClick={onAccount}>پروژه‌ها و حساب کاربری</button></div>
           <div><h3>خدمات و راهنما</h3><button onClick={() => goTo('محاسبه توسط مهندس')}>درخواست بررسی مهندس</button><button onClick={() => goTo('قوانین و ضوابط وال‌پست')}>قوانین و ضوابط</button><a href="/terms.html">شرایط استفاده</a><a href="/privacy.html">حریم خصوصی</a></div>
           <div className="mw-home-footer-contact"><h3>تماس با ما</h3>
@@ -200,8 +205,13 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
         <div className="mw-home-footer-bottom"><span>© مهندس وال‌پست</span><span>کلیهٔ حقوق محفوظ است.</span><a href="/privacy.html">حریم خصوصی</a><a href="/terms.html">شرایط استفاده</a></div>
       </footer>
 
-      <a className="mw-floating-whatsapp" href="https://wa.me/989149458870" target="_blank" rel="noopener noreferrer" aria-label="ارتباط در واتساپ">واتساپ</a>
-      <button type="button" className="mw-floating-assistant" onClick={() => goTo('دستیار هوشمند مهندسی')} aria-label="بازکردن دستیار هوشمند"><LineIcon name="chat" /><span>گفت‌وگو با مهندس</span></button>
+      <div className="mw-floating-contact">
+        {floatingOpen && <div className="mw-floating-contact-menu">
+          <button type="button" onClick={() => { setFloatingOpen(false); goTo('دستیار هوشمند مهندسی') }}><LineIcon name="chat" /> گفت‌وگو با مهندس</button>
+          <a href="https://wa.me/989149458870" target="_blank" rel="noopener noreferrer"><LineIcon name="phone" /> واتساپ</a>
+        </div>}
+        <button type="button" className="mw-floating-contact-toggle" aria-expanded={floatingOpen} onClick={() => setFloatingOpen((value) => !value)}><LineIcon name={floatingOpen ? 'close' : 'chat'} /><span>{floatingOpen ? 'بستن' : 'ارتباط با مهندس'}</span></button>
+      </div>
     </div>
   )
 }
