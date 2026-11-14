@@ -88,10 +88,10 @@ try {
     printBackground: true,
     preferCSSPageSize: true,
   })
-  const pageCount = (pdf.toString('latin1').match(/\\/Type\\s*\\/Page\\b/g) || []).length
+  const pageCount = (pdf.toString('latin1').match(/\/Type\s*\/Page\b/g) || []).length
   await writeFile(
     '/tmp/customer-invoice-page-count.txt',
-    `products=${selectedProducts.size}\\nrows=${diagnostics.invoiceRows}\\npages=${pageCount}\\n`,
+    `products=${selectedProducts.size}\nrows=${diagnostics.invoiceRows}\npages=${pageCount}\n`,
   )
   assert.equal(pageCount, 1, `Invoice with ${selectedProducts.size} products must fit on exactly one A4 page; printed ${pageCount} pages.`)
   await page.screenshot({ path: '/tmp/customer-invoice-print.png', fullPage: true })
@@ -107,7 +107,7 @@ try {
   await requestPage.locator('.engineer-upload-box input[type="file"]').setInputFiles({
     name: 'test-plan.pdf',
     mimeType: 'application/pdf',
-    buffer: Buffer.from('%PDF-1.4\\n% engineer request smoke test\\n%%EOF'),
+    buffer: Buffer.from('%PDF-1.4\n% engineer request smoke test\n%%EOF'),
   })
   await requestPage.locator('.engineer-request-field input[type="tel"]').fill('09123456789')
   await requestPage.locator('.engineer-request-field input[type="text"]').fill('آزمایش مشتری')
