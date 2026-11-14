@@ -35,6 +35,7 @@ function loadInvoiceDraft() {
       projectAddress: typeof saved.data.projectAddress === 'string' ? saved.data.projectAddress.slice(0, 300) : '',
       discounts: saved.data.discounts && typeof saved.data.discounts === 'object' ? saved.data.discounts : {},
       invoiceNotes: typeof saved.data.invoiceNotes === 'string' ? saved.data.invoiceNotes.slice(0, 1200) : '',
+      antiRust: saved.data.antiRust === true,
     }
   } catch {
     return {}
@@ -48,7 +49,7 @@ export default function ProductPricing() {
   const [loadError, setLoadError] = useState(false)
   const [priceUpdatedAt, setPriceUpdatedAt] = useState('')
   const [activeWall, setActiveWall] = useState('10')
-  const [antiRust, setAntiRust] = useState(false)
+  const [antiRust, setAntiRust] = useState(initialDraft.antiRust === true)
   const [quantities, setQuantities] = useState(initialDraft.quantities || {})
   const [customerName, setCustomerName] = useState(initialDraft.customerName || '')
   const [customerPhone, setCustomerPhone] = useState(initialDraft.customerPhone || '')
@@ -84,12 +85,12 @@ export default function ProductPricing() {
     try {
       localStorage.setItem(INVOICE_DRAFT_KEY, JSON.stringify({
         version: 1,
-        data: { quantities, customerName, customerPhone, projectAddress, discounts, invoiceNotes },
+        data: { quantities, customerName, customerPhone, projectAddress, discounts, invoiceNotes, antiRust },
       }))
     } catch {
       // The invoice remains usable if browser storage is unavailable.
     }
-  }, [quantities, customerName, customerPhone, projectAddress, discounts, invoiceNotes])
+  }, [quantities, customerName, customerPhone, projectAddress, discounts, invoiceNotes, antiRust])
 
   function currentPrice(product) {
     return Number.isFinite(product.priceToman) ? product.priceToman : null
