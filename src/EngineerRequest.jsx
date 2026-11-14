@@ -226,7 +226,7 @@ export default function EngineerRequest() {
       return
     }
     if (!planFile) {
-      setMessage('ابتدا فایل نقشه را انتخاب کنیدد.')
+      setMessage('ابتدا فایل نقشه را انتخاب کنید.')
       setMessageType('error')
       return
     }
@@ -423,7 +423,7 @@ export default function EngineerRequest() {
 
       <div className="engineer-request-privacy">
         <strong>نکتهٔ مهم دربارهٔ فایل</strong>
-        <p>این فرم از هوش مصنوعی پولی استفاده نمی‌کند و نقشه را روی سرور سایت ذخیره نمی‌کند. فایل فقط زمانی به پیام‌رسان منتقل می‌شود که خودتان اشتراک‌گذاری را انتخاب و ارسال را تأیید کنی.</p>
+        <p>این فرم از هوش مصنوعی پولی استفاده نمی‌کند و نقشه را روی سرور سایت ذخیره نمی‌کند. فایل فقط زمانی به پیام‌رسان منتقل می‌شود که خودتان اشتراک‌گذاری را انتخاب و ارسال را تأیید کنید.</p>
       </div>
 
       {createPortal(
