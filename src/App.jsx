@@ -350,6 +350,10 @@ export default function App() {
     if (socialTitle) socialTitle.content = meta[0]
     const socialDescription = document.querySelector('meta[property="og:description"]')
     if (socialDescription) socialDescription.content = meta[1]
+    const twitterTitle = document.querySelector('meta[name="twitter:title"]')
+    if (twitterTitle) twitterTitle.content = meta[0]
+    const twitterDescription = document.querySelector('meta[name="twitter:description"]')
+    if (twitterDescription) twitterDescription.content = meta[1]
     const socialUrl = document.querySelector('meta[property="og:url"]')
     if (socialUrl) socialUrl.content = window.location.origin + (SECTION_TO_ROUTE[selected] || '/')
     let canonical = document.querySelector('link[rel="canonical"]')
