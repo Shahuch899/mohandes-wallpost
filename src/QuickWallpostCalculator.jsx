@@ -293,7 +293,7 @@ export default function QuickWallpostCalculator({ onOpenAccount, onEngineerReque
 
         {busy && (
           <div className="quick-upload-progress" role="status" aria-live="polite">
-            <span>ارسال نقشه: {uploadProgress.toLocaleString('fa-IR')}٪</span>
+            <span>ارسال نقشه: {formatFaNumber(uploadProgress)}٪</span>
             <progress max="100" value={uploadProgress} aria-label="درصد ارسال نقشه" />
             <button className="secondary-button quick-submit" type="button" onClick={() => analysisAbortController.current?.abort()}>لغو درخواست</button>
           </div>
