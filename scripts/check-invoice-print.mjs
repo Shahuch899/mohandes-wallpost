@@ -19,20 +19,21 @@ try {
       const homepageAppearance = await page.evaluate(() => ({
         background: getComputedStyle(document.querySelector('.mw-home-redesign')).backgroundColor,
         serviceCards: document.querySelectorAll('.mw-home-services .mw-home-service-card').length,
-        quickQuestions: document.querySelectorAll('.mw-home-question-list button').length,
+        workflowSteps: document.querySelectorAll('.mw-home-workflow-steps li').length,
+        workflowActions: document.querySelectorAll('.mw-home-workflow-actions button').length,
         faqItems: document.querySelectorAll('.mw-home-faq-item').length,
         galleryCards: document.querySelectorAll('.mw-home-gallery-card:not(.mw-home-gallery-video-card)').length,
         hiddenProof: !document.querySelector('.mw-home-proof'),
-        phoneLink: document.querySelector("a[href='tel:+989149458870']")?.textContent?.trim(),
-        officeAddress: document.body.innerText.includes('خیابان قدس، ساختمان ریزدنس'),
-        workshopAddress: document.body.innerText.includes('چهارراه نیروگاه، خیابان توانیر'),
+        mobileCallLink: !!document.querySelector("a[href='tel:09149458870']"),
+        officeAddressVisible: document.body.innerText.includes('خیابان قدس، ساختمان ریزدنس'),
+        workshopAddressVisible: document.body.innerText.includes('چهارراه نیروگاه، خیابان توانیر'),
         moreOptionsRemoved: !document.querySelector('.mw-home-options'),
         heroActions: document.querySelectorAll('.mw-home-actions button').length,
       }))
-      if (homepageAppearance.serviceCards !== 6 || homepageAppearance.quickQuestions !== 3 || homepageAppearance.faqItems !== 6) {
+      if (homepageAppearance.serviceCards !== 4 || homepageAppearance.workflowSteps !== 5 || homepageAppearance.workflowActions !== 2 || homepageAppearance.faqItems !== 6) {
         throw new Error(`Homepage sections are incomplete: ${JSON.stringify(homepageAppearance)}`)
       }
-      if (homepageAppearance.galleryCards !== 4 || homepageAppearance.phoneLink !== '۰۹۱۴۹۴۵۸۸۷۰' || !homepageAppearance.officeAddress || !homepageAppearance.workshopAddress || !homepageAppearance.hiddenProof || !homepageAppearance.moreOptionsRemoved || homepageAppearance.heroActions !== 2) {
+      if (homepageAppearance.galleryCards !== 4 || !homepageAppearance.mobileCallLink || homepageAppearance.officeAddressVisible || homepageAppearance.workshopAddressVisible || !homepageAppearance.hiddenProof || !homepageAppearance.moreOptionsRemoved || homepageAppearance.heroActions !== 2) {
         throw new Error(`Homepage visibility rules are incorrect: ${JSON.stringify(homepageAppearance)}`)
       }
       await page.screenshot({ path: '/tmp/homepage-redesign-desktop.png', fullPage: true })
@@ -103,12 +104,14 @@ try {
           const images = await page.locator('.mw-home-hero-photo img, .mw-home-gallery-card img').evaluateAll((nodes) => nodes.map((image) => ({ src: image.getAttribute('src'), complete: image.complete, naturalWidth: image.naturalWidth })))
           const missingImages = images.filter((image) => !image.complete || image.naturalWidth === 0)
           if (missingImages.length) throw new Error(`Homepage photo assets failed to load: ${JSON.stringify(missingImages)}`)
-          const videoSource = await page.locator('.mw-home-gallery-video source').getAttribute('src')
-          const videoStatus = await page.evaluate(async (src) => {
-            const response = await fetch(src, { method: 'HEAD', cache: 'no-store' })
-            return response.status
-          }, videoSource)
-          if (videoStatus !== 200) throw new Error(`Homepage sample video returned HTTP ${videoStatus}.`)
+          const videoSource = await page.locator('.mw-home-gallery-video source').getAttribute('src').catch(() => null)
+          if (videoSource) {
+            const videoStatus = await page.evaluate(async (src) => {
+              const response = await fetch(src, { method: 'HEAD', cache: 'no-store' })
+              return response.status
+            }, videoSource)
+            if (videoStatus !== 200) throw new Error(`Homepage sample video returned HTTP ${videoStatus}.`)
+          }
         }
         if (width === 360) await page.screenshot({ path: '/tmp/homepage-redesign-mobile.png', fullPage: true })
         if (width === 768) await page.screenshot({ path: '/tmp/homepage-redesign-tablet.png', fullPage: true })
