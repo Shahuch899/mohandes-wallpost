@@ -20,6 +20,42 @@ const DB_NAME = 'mohandes-wallpost-files'
 const STORE_NAME = 'attachments'
 const ANALYSIS_KEY = 'mohandes-wallpost-analysis'
 
+const ROUTE_TO_SECTION = Object.freeze({
+  '/services': '__services__',
+  '/calculator': 'محاسبات وال‌پست',
+  '/assistant': 'دستیار هوشمند مهندسی',
+  '/plan-analysis': 'تحلیل هوشمند نقشه',
+  '/engineer-request': 'محاسبه توسط مهندس',
+  '/products': 'قیمت روز محصولات',
+  '/regulations': 'قوانین و ضوابط وال‌پست',
+  '/projects': 'مدیریت پروژه‌ها',
+})
+const SECTION_TO_ROUTE = Object.freeze({
+  '__services__': '/services',
+  'محاسبات وال‌پست': '/calculator',
+  'دستیار هوشمند مهندسی': '/assistant',
+  'تحلیل هوشمند نقشه': '/plan-analysis',
+  'محاسبه توسط مهندس': '/engineer-request',
+  'قیمت روز محصولات': '/products',
+  'قوانین و ضوابط وال‌پست': '/regulations',
+  'مدیریت پروژه‌ها': '/projects',
+  'پنل مدیریت': '/projects',
+})
+const ROUTE_META = Object.freeze({
+  '__services__': ['خدمات وال‌پست | مهندس وال‌پست', 'معرفی خدمات محاسبه، دستیار مهندسی، تحلیل نقشه و بررسی تخصصی وال‌پست.'],
+  'محاسبات وال‌پست': ['محاسبه وال‌پست | مهندس وال‌پست', 'محاسبه و برآورد اولیه اجزای وال‌پست با ابزار تخصصی مهندس وال‌پست.'],
+  'دستیار هوشمند مهندسی': ['دستیار مهندسی وال‌پست | مهندس وال‌پست', 'پرسش‌های فنی وال‌پست را با دستیار مهندسی مطرح کنید؛ پاسخ‌ها نیازمند بررسی مهندس مسئول هستند.'],
+  'تحلیل هوشمند نقشه': ['تحلیل نقشه ساختمان | مهندس وال‌پست', 'ثبت نقشه برای تحلیل مقدماتی و بررسی مهندسی وال‌پست.'],
+  'محاسبه توسط مهندس': ['درخواست بررسی مهندس | مهندس وال‌پست', 'ثبت درخواست بررسی نقشه و برآورد وال‌پست توسط مهندس.'],
+  'قیمت روز محصولات': ['قیمت محصولات و پیش‌فاکتور | مهندس وال‌پست', 'مشاهده قیمت محصولات وال‌پست، انتخاب اقلام و ساخت پیش‌فاکتور.'],
+  'قوانین و ضوابط وال‌پست': ['قوانین و ضوابط وال‌پست | مهندس وال‌پست', 'راهنمای ضوابط فنی و نکات اجرایی وال‌پست.'],
+  'مدیریت پروژه‌ها': ['پروژه‌های مشتریان | مهندس وال‌پست', 'مدیریت پروژه‌ها و فایل‌های ثبت‌شده در حساب کاربری.'],
+})
+function getRouteSection(pathname) {
+  const path = pathname.replace(/\\/+$/, '') || '/'
+  return path === '/' ? null : (ROUTE_TO_SECTION[path] ?? null)
+}
+
 const emptyForm = {
   name: '',
   city: '',
@@ -253,7 +289,7 @@ export default function App() {
   const [authMessage, setAuthMessage] = useState('')
   const [authBusy, setAuthBusy] = useState(false)
   const [userStorageReady, setUserStorageReady] = useState(!authEnabled)
-  const [selected, setSelected] = useState(null)
+  const [selected, setSelected] = useState(() => getRouteSection(window.location.pathname))
   const navigationInitialized = useRef(false)
   const skipNextHistoryPush = useRef(false)
   const [assistantPrompt, setAssistantPrompt] = useState('')
@@ -262,7 +298,7 @@ export default function App() {
   useEffect(() => {
     const currentState = window.history.state || {}
     if (!navigationInitialized.current) {
-      window.history.replaceState({ ...currentState, mwAppNavigation: true, selected }, '')
+      window.history.replaceState({ ...currentState, mwAppNavigation: true, selected }, '', SECTION_TO_ROUTE[selected] || '/')
       navigationInitialized.current = true
       return
     }
@@ -272,14 +308,15 @@ export default function App() {
       return
     }
 
-    window.history.pushState({ ...currentState, mwAppNavigation: true, selected }, '')
+    window.history.pushState({ ...currentState, mwAppNavigation: true, selected }, '', SECTION_TO_ROUTE[selected] || '/')
   }, [selected])
 
   useEffect(() => {
     function handleAppPopState(event) {
-      if (!event.state?.mwAppNavigation) return
       skipNextHistoryPush.current = true
-      setSelected(typeof event.state.selected === 'string' ? event.state.selected : null)
+      setSelected(event.state?.mwAppNavigation && typeof event.state.selected === 'string'
+        ? event.state.selected
+        : getRouteSection(window.location.pathname))
       setMobileMenuOpen(false)
     }
 
@@ -288,7 +325,7 @@ export default function App() {
   }, [])
 
   useEffect(() => {
-    const privatePanel = Boolean(authUser || selected)
+    const privatePanel = Boolean(authUser || (selected && selected !== '__services__'))
     let robots = document.querySelector('meta[name="robots"]')
     if (!robots) {
       robots = document.createElement('meta')
@@ -297,6 +334,20 @@ export default function App() {
     }
     robots.content = privatePanel ? 'noindex,nofollow' : 'index,follow'
   }, [authUser, selected])
+
+  useEffect(() => {
+    const meta = ROUTE_META[selected] || ['مهندس وال‌پست | فروش و اجرای تخصصی وال‌پست', 'فروش و اجرای تخصصی وال‌پست؛ محاسبه، برآورد قیمت، خدمات مهندسی و بررسی نقشه‌های ساختمانی.']
+    document.title = meta[0]
+    let description = document.querySelector('meta[name="description"]')
+    if (!description) {
+      description = document.createElement('meta')
+      description.name = 'description'
+      document.head.appendChild(description)
+    }
+    description.content = meta[1]
+    let canonical = document.querySelector('link[rel="canonical"]')
+    if (canonical) canonical.href = window.location.origin + (SECTION_TO_ROUTE[selected] || '/')
+  }, [selected])
 
   useEffect(() => {
     if (selected !== 'تحلیل هوشمند نقشه' || !authUser || !TURNSTILE_SITE_KEY) return undefined
@@ -1086,7 +1137,7 @@ async function openSavedFile(file) {
     return <AuthScreen mode={authMode} setMode={(mode) => { setAuthMode(mode); setAuthMessage('') }} form={authForm} setForm={setAuthForm} message={authMessage} busy={authBusy} onSubmit={submitAuth} onCancel={() => setAuthPanelOpen(false)} />
   }
 
-  if (!selected) {
+  if (!selected || selected === '__services__') {
     const openAccount = () => {
       if (authEnabled && !authUser) {
         setAuthMode('login')
