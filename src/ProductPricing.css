@@ -168,3 +168,18 @@
     line-height: 1.2 !important;
   }
 }
+
+.customer-invoice-addon-row {background:#fff9e8}
+.customer-invoice-addon-row td {border-top:1px dashed #d4b957}
+.customer-invoice-addon-row small {display:block;color:#6d7480;line-height:1.7}
+.customer-invoice-warning {
+  margin:12px 0;
+  padding:11px 13px;
+  border:1px solid #e7c4a5;
+  border-radius:9px;
+  background:#fff7ed;
+  color:#89451d;
+  font-size:13px;
+  line-height:1.9;
+}
+.customer-print-addon-row {background:#fff9e8}
