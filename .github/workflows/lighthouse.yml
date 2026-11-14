@@ -11,6 +11,16 @@ on:
       - 'index.html'
       - 'scripts/check-lighthouse.mjs'
       - '.github/workflows/lighthouse.yml'
+  pull_request:
+    branches: [master]
+    paths:
+      - 'src/PublicWebsite.jsx'
+      - 'src/PublicWebsite.css'
+      - 'src/ThemeRefresh.css'
+      - 'src/App.jsx'
+      - 'index.html'
+      - 'scripts/check-lighthouse.mjs'
+      - '.github/workflows/lighthouse.yml'
   workflow_dispatch:
 
 permissions:
@@ -33,6 +43,12 @@ jobs:
         run: |
           npm install --no-save lighthouse playwright
           npx playwright install --with-deps chromium
+      - name: Select deployed site for this run
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            branch_slug="$(printf '%s' "$GITHUB_HEAD_REF" | tr '[:upper:]' '[:lower:]' | tr '/' '-')"
+            echo "BASE_URL=https://${branch_slug}.mohandes-wallpost.pages.dev" >> "$GITHUB_ENV"
+          fi
       - name: Run Lighthouse mobile audit
         env:
           BASE_URL: https://mohandes-wallpost.pages.dev
