@@ -3477,3 +3477,19 @@ footer span:first-child {
 @media(max-width:620px) {
   .invoice-live-breakdown {grid-template-columns:1fr}
 }
+
+.regulations-current-version {
+  display:grid;
+  gap:7px;
+  margin:18px 0 24px;
+  padding:15px 17px;
+  border:1px solid #d8e1e8;
+  border-right:4px solid #a27d16;
+  border-radius:12px;
+  background:#f8fafc;
+  color:#284054;
+  line-height:1.9;
+}
+.regulations-current-version strong {font-size:15px}
+.regulations-current-version span {font-size:14px}
+.regulations-current-version small {color:#647789;font-size:12px;line-height:1.9}
