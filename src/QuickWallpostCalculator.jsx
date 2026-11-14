@@ -286,7 +286,7 @@ export default function QuickWallpostCalculator({ onOpenAccount, onEngineerReque
 
         <label className="quick-notes">
           توضیحات <span>(اختیاری)</span>
-          <textarea rows="2" value={notes} maxLength={1000} onChange={(event) => setNotes(event.target.value)} placeholder="اگر نکته خاصی هست اینجا بنویس؛ در غیر این صورت خالی بگذارید." />
+          <textarea rows="2" value={notes} maxLength={1000} onChange={(event) => setNotes(event.target.value)} placeholder="اگر نکته خاصی هست اینجا بنویسید؛ در غیر این صورت خالی بگذارید." />
         </label>
 
         <p className="form-message" role="note">تحلیل با Gemini انجام می‌شود؛ نتیجه تخمینی است و باید توسط مهندس مسئول بررسی شود.</p>
