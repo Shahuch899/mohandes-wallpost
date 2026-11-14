@@ -48,6 +48,7 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
             branch_slug="$(printf '%s' "$GITHUB_HEAD_REF" | tr '[:upper:]' '[:lower:]' | tr '/' '-')"
             echo "BASE_URL=https://${branch_slug}.mohandes-wallpost.pages.dev" >> "$GITHUB_ENV"
+            echo "ALLOW_PREVIEW_NOINDEX=true" >> "$GITHUB_ENV"
           fi
       - name: Run Lighthouse mobile audit
         run: |
