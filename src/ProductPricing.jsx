@@ -110,10 +110,13 @@ export default function ProductPricing() {
     })
   const invoiceSubtotal = invoiceItems.reduce((total, item) => total + item.lineTotal, 0)
   const invoiceDiscountTotal = invoiceItems.reduce((total, item) => total + item.discountToman, 0)
+  const antiRustMissingCount = antiRust
+    ? invoiceItems.filter((item) => item.priceTomanWithAntiRust == null || !Number.isFinite(Number(item.priceTomanWithAntiRust))).length
+    : 0
   const antiRustSubtotal = antiRust
     ? invoiceItems.reduce((total, item) => {
-      const withRust = Number(products.find((product) => product.id === item.id)?.priceTomanWithAntiRust)
-      const base = Number(products.find((product) => product.id === item.id)?.priceToman)
+      const withRust = item.priceTomanWithAntiRust == null ? NaN : Number(item.priceTomanWithAntiRust)
+      const base = Number(item.priceToman)
       return Number.isFinite(withRust) && Number.isFinite(base)
         ? total + Math.max(0, withRust - base) * item.quantity
         : total
@@ -139,7 +142,7 @@ export default function ProductPricing() {
     `مبلغ قابل پرداخت با مالیات: ${formatToman(invoiceTotal)}`,
     'قیمت نهایی پس از تأیید کارشناس اعلام می‌شود.',
   ].join('\n')
-  const invoiceWhatsAppHref = hasSiteValue(SITE_CONFIG.contact.whatsapp)
+  const invoiceWhatsAppHref = antiRustMissingCount === 0 && hasSiteValue(SITE_CONFIG.contact.whatsapp)
     ? `https://wa.me/${String(SITE_CONFIG.contact.whatsapp).replace(/\D/g, '')}?text=${encodeURIComponent(invoiceWhatsAppText)}`
     : ''
 
@@ -188,8 +191,8 @@ export default function ProductPricing() {
           aria-label="محاسبه قیمت با ضدزنگ"
         />
         <span>
-          <strong>محاسبه با ضدزنگ</strong>
-          <small>هزینهٔ ضدزنگ از اختلاف قیمت ساده و قیمت پوشش‌دار کاتالوگ محاسبه و در پیش‌فاکتور به‌صورت ردیف جداگانه نمایش داده می‌شود.</small>
+          <strong>افزودن ضدزنگ به پیش‌فاکتور</strong>
+          <small>اختلاف قیمت ساده و پوشش‌دار کاتالوگ به‌صورت ردیف جداگانه محاسبه می‌شود؛ اگر قیمت پوشش‌دار قلمی ثبت نشده باشد، پیش‌فاکتور تا تکمیل آن قابل ارسال نیست.</small>
         </span>
       </label>
 
@@ -391,6 +394,11 @@ export default function ProductPricing() {
                 </tbody>
               </table>
             </div>
+            {antiRustMissingCount > 0 && (
+              <p className="customer-invoice-warning" role="alert">
+                قیمت ضدزنگ برای {formatNumber(antiRustMissingCount)} قلم در کاتالوگ ثبت نشده است. پیش از چاپ یا ارسال پیش‌فاکتور، قیمت پوشش‌دار این اقلام باید تکمیل شود.
+              </p>
+            )}
             <div className="customer-invoice-total customer-invoice-summary-screen">
               <span>جمع کل اقلام</span><strong>{formatToman(invoiceSubtotal)}</strong>
               <span>تخفیف اقلام</span><strong>− {formatToman(invoiceDiscountTotal)}</strong>
@@ -400,7 +408,7 @@ export default function ProductPricing() {
               <span>مبلغ قابل پرداخت با مالیات</span><strong>{formatToman(invoiceTotal)}</strong>
             </div>
             {invoiceWhatsAppHref && <a className="customer-print-button customer-whatsapp-button" href={invoiceWhatsAppHref} target="_blank" rel="noopener noreferrer">ارسال در واتساپ</a>}
-            <button type="button" className="customer-print-button" onClick={() => window.print()}>
+            <button type="button" className="customer-print-button" onClick={() => window.print()} disabled={antiRustMissingCount > 0}>
               چاپ / ذخیره پیش‌فاکتور
             </button>
           </>
@@ -409,7 +417,7 @@ export default function ProductPricing() {
 
       {invoiceItems.length > 0 && (
         <div className="customer-mobile-invoice-bar" role="status" aria-live="polite">
-          <span>پیش‌فاکتور · {formatFaNumber(invoiceItems.length)} قلم · {formatToman(invoiceTotal)}</span>
+          <span>{antiRustMissingCount > 0 ? 'قیمت ضدزنگ نیازمند تکمیل است' : `پیش‌فاکتور · ${formatFaNumber(invoiceItems.length)} قلم · ${formatToman(invoiceTotal)}`}</span>
           <button type="button" onClick={() => document.querySelector('.customer-invoice-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>مشاهده</button>
         </div>
       )}
@@ -500,6 +508,7 @@ export default function ProductPricing() {
               <section className="customer-print-description">
                 <h4>توضیحات</h4>
                 <p>{invoiceNotes.trim() || '—'}</p>
+                <small>این سند پیش‌فاکتور است، نه صورتحساب رسمی مالیاتی. نرخ پیش‌فرض مالیات ۱۰٪ است؛ شمول و نرخ قابل اعمال باید پیش از صدور رسمی کنترل شود.</small>
                 <small>{SITE_CONFIG.pricing.shippingAndInstallationMessage}</small>
               </section>
             </div>
