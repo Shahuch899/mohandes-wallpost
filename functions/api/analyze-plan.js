@@ -278,7 +278,7 @@ export async function onRequestPost({ request, env }) {
           { group: 'ناودانی منقطع', quantity: wallSummary.channelCount },
         ].map((entry) => {
           const product = products.find((item) => item.group === entry.group && Number(item.wallCm) === wallCm && Number.isFinite(Number(antiRust ? item.priceTomanWithAntiRust : item.priceToman)))
-          return product ? { name: product.name, quantity: entry.quantity, unitPriceToman: Number(antiRust ? product.priceTomanWithAntiRust : product.priceToman), amountToman: Math.round(entry.quantity * Number(antiRust ? product.priceTomanWithAntiRust : product.priceToman)) } : null
+          return product ? { productId: String(product.id), name: product.name, group: product.group, unit: product.unit, quantity: entry.quantity, unitPriceToman: Number(antiRust ? product.priceTomanWithAntiRust : product.priceToman), amountToman: Math.round(entry.quantity * Number(antiRust ? product.priceTomanWithAntiRust : product.priceToman)) } : null
         })
         if (selectedProducts.every(Boolean)) {
           priceEstimate = {
