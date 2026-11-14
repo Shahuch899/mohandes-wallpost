@@ -8,8 +8,8 @@ export const SITE_CONFIG = {
     phone: '09149458870',
     whatsapp: '989149458870',
     email: 'TODO',
-    officeAddress: 'خیابان قدس، ساختمان ریزدنس',
-    workshopAddress: 'چهارراه نیروگاه، خیابان توانیر',
+    officeAddress: 'TODO',
+    workshopAddress: 'TODO',
     businessHours: 'TODO',
   },
   engineer: {
