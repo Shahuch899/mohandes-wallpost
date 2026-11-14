@@ -1,15 +1,19 @@
 import {
   checkGeminiRateLimit,
   hasDatabase,
-  isSameOrigin,
   jsonResponse,
 } from '../_shared/auth.js'
 
 const MODEL = 'gemini-2.5-flash'
 
-// Accept the original Cloudflare Secret spelling during migration.
-function getGeminiApiKey(env) {
-  return env.GEMINI_API_KEY || env?.Gemini_API_Key || env?.Gemini_API_KEY || env?.gemini_api_key || ''
+function isExternalOrigin(request) {
+  const origin = request.headers.get('Origin')
+  if (!origin) return false
+  try {
+    return new URL(origin).origin !== new URL(request.url).origin
+  } catch {
+    return true
+  }
 }
 const MAX_BODY_BYTES = 15 * 1024 * 1024
 const MAX_MESSAGES = 12
@@ -72,13 +76,16 @@ function validFile(file) {
 }
 
 export async function onRequestPost({ request, env }) {
-  if (!isSameOrigin(request)) {
+  if (isExternalOrigin(request)) {
     return jsonResponse({ ok: false, code: 'ORIGIN_REJECTED', message: 'مبدأ درخواست معتبر نیست.' }, 403)
+  }
+  if (!request.headers.get('Origin')) {
+    return jsonResponse({ ok: false, code: 'ORIGIN_REQUIRED', message: 'برای این درخواست، مبدأ مرورگر قابل تشخیص نیست.' }, 403)
   }
   if (!hasDatabase(env)) {
     return jsonResponse({ ok: false, code: 'SERVICE_UNAVAILABLE', message: 'کنترل ایمنی سرویس موقتاً در دسترس نیست.' }, 503)
   }
-  const geminiApiKey = getGeminiApiKey(env)
+  const geminiApiKey = env.GEMINI_API_KEY || ''
   if (!geminiApiKey) {
     return jsonResponse({ ok: false, code: 'GEMINI_NOT_CONFIGURED', message: 'کلید Gemini در تنظیمات امن Cloudflare ثبت نشده است.' }, 503)
   }
