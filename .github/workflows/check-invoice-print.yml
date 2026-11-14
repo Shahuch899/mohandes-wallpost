@@ -56,8 +56,6 @@ jobs:
             echo "BASE_URL=https://${branch_slug}.mohandes-wallpost.pages.dev" >> "$GITHUB_ENV"
           fi
       - name: Check that all priced products print clearly across one or two A4 pages
-        env:
-          BASE_URL: https://mohandes-wallpost.pages.dev
         run: node scripts/check-invoice-print.mjs
       - name: Upload invoice print diagnostics
         if: always()
