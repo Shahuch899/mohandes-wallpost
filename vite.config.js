@@ -30,8 +30,7 @@ export default defineConfig({
         mkdirSync(fontTargetDir, { recursive: true })
         const fontBase64 = readFileSync(fontSource, 'utf8').trim()
         writeFileSync(resolve(fontTargetDir, 'Vazirmatn.woff2'), Buffer.from(fontBase64, 'base64'))
-        const copiedBase64 = resolve(dist, 'fonts/Vazirmatn.woff2.base64')
-        try { rmSync(copiedBase64) } catch { /* public file may not be copied by Vite */ }
+        try { rmSync(resolve(dist, 'fonts/Vazirmatn.woff2.base64')) } catch { /* already absent */ }
 
         for (const file of readdirSync(dist).filter((name) => name.endsWith('.html'))) {
           const filePath = resolve(dist, file)
@@ -42,21 +41,23 @@ export default defineConfig({
         for (const route of staticRoutes) {
           const routeDir = resolve(dist, route.path.slice(1))
           mkdirSync(routeDir, { recursive: true })
-          const body = `<main id="seo-fallback" lang="fa" dir="rtl"><h1>${route.heading}</h1><p>${route.body}</p><p><a href="/">بازگشت به صفحهٔ اصلی مهندس وال‌پست</a></p></main>`
-          let page = rootHtml
-            .replace(/<title>[^<]*<\\/title>/, `<title>${route.title}</title>`)
-            .replace(/<meta name="description" content="[^"]*"\\s*\\/>/, `<meta name="description" content="${route.description}" />`)
-            .replace(/<link rel="canonical" href="[^"]*"\\s*\\/>/, `<link rel="canonical" href="${siteUrl}${route.path}" />`)
-            .replace(/<meta property="og:url" content="[^"]*"\\s*\\/>/, `<meta property="og:url" content="${siteUrl}${route.path}" />`)
-            .replace(/<meta name="robots" content="[^"]*"\\s*\\/>/, `<meta name="robots" content="${route.noindex ? 'noindex,nofollow' : 'index,follow'}" />`)
-            .replace(/<div id="root">[\\s\\S]*?<\\/div>/, `<div id="root">${body}</div>`)
+          const body = '<main id="seo-fallback" lang="fa" dir="rtl"><h1>' + route.heading + '</h1><p>' + route.body + '</p><p><a href="/">بازگشت به صفحهٔ اصلی مهندس وال‌پست</a></p></main>'
+          const page = rootHtml
+            .replace(/<title>[^<]*<\/title>/, '<title>' + route.title + '</title>')
+            .replace(/<meta name="description" content="[^"]*"\s*\/>/, '<meta name="description" content="' + route.description + '" />')
+            .replace(/<link rel="canonical" href="[^"]*"\s*\/>/, '<link rel="canonical" href="' + siteUrl + route.path + '" />')
+            .replace(/<meta property="og:url" content="[^"]*"\s*\/>/, '<meta property="og:url" content="' + siteUrl + route.path + '" />')
+            .replace(/<meta name="robots" content="[^"]*"\s*\/>/, '<meta name="robots" content="' + (route.noindex ? 'noindex,nofollow' : 'index,follow') + '" />')
+            .replace(/<div id="root">[\s\S]*?<\/div>/, '<div id="root">' + body + '</div>')
           writeFileSync(resolve(routeDir, 'index.html'), page)
         }
 
         const lastmod = new Date().toISOString().slice(0, 10)
         const sitemapUrls = ['/', ...staticRoutes.filter((route) => !route.noindex).map((route) => route.path)]
-        const sitemap = `<?xml version="1.0" encoding="UTF-8"?>\\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\\n${sitemapUrls.map((path) => `  <url><loc>${siteUrl}${path}</loc><lastmod>${lastmod}</lastmod></url>`).join('\\n')}\\n</urlset>\\n`
-        const robots = `User-agent: *\\nAllow: /\\nDisallow: /admin\\nDisallow: /account\\nDisallow: /api\\nDisallow: /projects\\n\\nSitemap: ${siteUrl}/sitemap.xml\\n`
+        const sitemap = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+          sitemapUrls.map((path) => '  <url><loc>' + siteUrl + path + '</loc><lastmod>' + lastmod + '</lastmod></url>').join('\n') +
+          '\n</urlset>\n'
+        const robots = 'User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /account\nDisallow: /api\nDisallow: /projects\n\nSitemap: ' + siteUrl + '/sitemap.xml\n'
         writeFileSync(resolve(dist, 'sitemap.xml'), sitemap)
         writeFileSync(resolve(dist, 'robots.txt'), robots)
       },
