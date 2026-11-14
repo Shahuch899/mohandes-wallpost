@@ -109,13 +109,17 @@ export default function ProductPricing() {
     })
   const invoiceSubtotal = invoiceItems.reduce((total, item) => total + item.lineTotal, 0)
   const invoiceDiscountTotal = invoiceItems.reduce((total, item) => total + item.discountToman, 0)
-  const invoiceTotal = invoiceSubtotal - invoiceDiscountTotal
+  const invoiceTaxableTotal = Math.max(0, invoiceSubtotal - invoiceDiscountTotal)
+  const vatRate = 0.10
+  const vatAmount = Math.round(invoiceTaxableTotal * vatRate)
+  const invoiceTotal = invoiceTaxableTotal + vatAmount
   const invoiceWhatsAppText = [
     'پیش‌فاکتور مهندس وال‌پست',
     ...invoiceItems.map((item) => `${item.name} | ${formatNumber(item.quantity)} ${item.unit} × ${formatToman(item.priceToman)}${item.discountToman ? ` | تخفیف: ${formatToman(item.discountToman)}` : ''}`),
     `جمع اقلام: ${formatToman(invoiceSubtotal)}`,
     `تخفیف: ${formatToman(invoiceDiscountTotal)}`,
-    `مبلغ قابل پرداخت: ${formatToman(invoiceTotal)}`,
+    `مالیات بر ارزش افزوده (۱۰٪): ${formatToman(vatAmount)}`,
+    `مبلغ قابل پرداخت با مالیات: ${formatToman(invoiceTotal)}`,
     'قیمت نهایی پس از تأیید کارشناس اعلام می‌شود.',
   ].join('\n')
   const invoiceWhatsAppHref = hasSiteValue(SITE_CONFIG.contact.whatsapp)
@@ -366,7 +370,8 @@ export default function ProductPricing() {
             <div className="customer-invoice-total customer-invoice-summary-screen">
               <span>جمع کل اقلام</span><strong>{formatToman(invoiceSubtotal)}</strong>
               <span>تخفیف اقلام</span><strong>− {formatToman(invoiceDiscountTotal)}</strong>
-              <span>مبلغ قابل پرداخت</span><strong>{formatToman(invoiceTotal)}</strong>
+              <span>مالیات بر ارزش افزوده (۱۰٪)</span><strong>{formatToman(vatAmount)}</strong>
+              <span>مبلغ قابل پرداخت با مالیات</span><strong>{formatToman(invoiceTotal)}</strong>
             </div>
             {invoiceWhatsAppHref && <a className="customer-print-button customer-whatsapp-button" href={invoiceWhatsAppHref} target="_blank" rel="noopener noreferrer">ارسال در واتساپ</a>}
             <button type="button" className="customer-print-button" onClick={() => window.print()}>
@@ -454,7 +459,8 @@ export default function ProductPricing() {
                 <h4>خلاصه مبالغ</h4>
                 <div><span>جمع کل اقلام</span><strong>{formatToman(invoiceSubtotal)}</strong></div>
                 <div><span>جمع تخفیف‌ها</span><strong>{formatToman(invoiceDiscountTotal)}</strong></div>
-                <div className="customer-print-summary-final"><span>جمع کل پس از تخفیف</span><strong>{formatToman(invoiceTotal)}</strong></div>
+                <div><span>مالیات بر ارزش افزوده (۱۰٪)</span><strong>{formatToman(vatAmount)}</strong></div>
+                <div className="customer-print-summary-final"><span>جمع کل با مالیات</span><strong>{formatToman(invoiceTotal)}</strong></div>
               </section>
               <section className="customer-print-description">
                 <h4>توضیحات</h4>
@@ -464,7 +470,7 @@ export default function ProductPricing() {
             </div>
 
             <div className="customer-print-payable">
-              <span>مبلغ قابل پرداخت</span>
+              <span>مبلغ قابل پرداخت با مالیات</span>
               <strong>{formatToman(invoiceTotal)}</strong>
             </div>
 

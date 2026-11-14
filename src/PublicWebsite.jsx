@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import './PublicWebsite.css'
+import ProductPricing from './ProductPricing.jsx'
 
 const faNumber = new Intl.NumberFormat('fa-IR')
 const faDigits = (value) => String(value ?? '').replace(/[0-9]/g, (digit) => '۰۱۲۳۴۵۶۷۸۹'[Number(digit)])
@@ -26,9 +27,7 @@ function LineIcon({ name }) {
 
 const services = [
   { icon: 'calculator', title: 'محاسبهٔ وال‌پست', description: 'محاسبهٔ اجزا، تعداد و برآورد اولیهٔ اقلام موردنیاز.', target: 'محاسبات وال‌پست', action: 'شروع محاسبه' },
-  { icon: 'spark', title: 'دستیار هوش مصنوعی', description: 'پرسش فنی، راهنمایی مرحله‌به‌مرحله و گفتگو به زبان فارسی.', target: 'دستیار هوشمند مهندسی', action: 'گفتگو با دستیار' },
-  { icon: 'plan', title: 'تحلیل هوشمند نقشه', description: 'ثبت نقشه و آماده‌سازی آن برای تحلیل و بررسی مهندسی.', target: 'تحلیل هوشمند نقشه', action: 'ورود به تحلیل نقشه' },
-  { icon: 'engineer', title: 'درخواست بررسی توسط مهندس', description: 'ارسال اطلاعات پروژه برای بررسی و برآورد توسط کارشناس.', target: 'محاسبه توسط مهندس', action: 'ثبت درخواست' },
+  { icon: 'spark', title: 'مشاوره آنلاین با مهندس', description: 'گفتگو برای پرسش‌های فنی و دریافت راهنمایی مرحله‌به‌مرحله.', target: 'دستیار هوشمند مهندسی', action: 'شروع گفتگو' },
   { icon: 'book', title: 'قوانین و ضوابط', description: 'دسترسی به منابع و نکات فنی مرتبط با وال‌پست.', target: 'قوانین و ضوابط وال‌پست', action: 'مطالعهٔ ضوابط' },
 ]
 
@@ -114,13 +113,20 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
             <p>محاسبه، قیمت روز و مشاورهٔ مهندسی وال‌پست در چند دقیقه</p>
             <div className="mw-home-actions">
               <button type="button" className="mw-home-primary" onClick={() => goTo('محاسبات وال‌پست')}>شروع محاسبه</button>
-              <button type="button" className="mw-home-secondary" onClick={() => goTo('دستیار هوشمند مهندسی')}><LineIcon name="chat" /> گفتگو با دستیار</button>
             </div>
             <div className="mw-home-hero-note"><span aria-hidden="true">✓</span> شروع محاسبهٔ سریع بدون نیاز به ثبت‌نام</div>
           </div>
           <figure className="mw-home-hero-photo">
             <img src="/images/Duck-ai-image-2026-11-12-17-35.jpeg" alt="پوستر افقی معرفی خدمات مهندس وال‌پست" fetchPriority="high" />
           </figure>
+        </section>
+
+        <section className="mw-home-section mw-home-cart-section" aria-labelledby="mw-home-cart-title">
+          <div className="mw-home-section-heading mw-home-row-heading"><div><span>سبد خرید و پیش‌فاکتور</span><h2 id="mw-home-cart-title">انتخاب محصولات و مشاهده قیمت نهایی</h2><p>محصولات را انتخاب کن؛ ضدزنگ و مالیات در مبلغ نهایی محاسبه می‌شوند و امکان چاپ پیش‌فاکتور وجود دارد.</p></div></div>
+          <details className="mw-home-cart-accordion" open>
+            <summary><span>نمایش فهرست قیمت‌ها و انتخاب کالا</span><span className="mw-cart-chevron" aria-hidden="true">⌄</span></summary>
+            <ProductPricing />
+          </details>
         </section>
 
         <section className="mw-home-section mw-home-services" aria-labelledby="mw-services-title">
@@ -131,23 +137,12 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
                 <span className="mw-home-service-icon"><LineIcon name={service.icon} /></span>
                 <h3>{service.title}</h3>
                 <p>{service.description}</p>
-                <button type="button" onClick={service.target === 'تحلیل هوشمند نقشه' ? openAnalysis : () => goTo(service.target)}>{service.action}<LineIcon name="arrow" /></button>
+                <button type="button" onClick={() => goTo(service.target)}>{service.action}<LineIcon name="arrow" /></button>
               </article>
             ))}
           </div>
         </section>
 
-        <div className="mw-home-catalog-layout">
-        <section id="mw-prices" className="mw-home-section mw-home-prices" aria-labelledby="mw-prices-title">
-          <div className="mw-home-section-heading mw-home-row-heading"><div><span>کاتالوگ فروش</span><h2 id="mw-prices-title">قیمت روز محصولات</h2><p>قیمت‌های ثبت‌شدهٔ محصولات را همراه با زمان آخرین به‌روزرسانی مشاهده کنید.</p></div><button type="button" className="mw-home-outline-link" onClick={() => goTo('قیمت روز محصولات')}>مشاهدهٔ همهٔ قیمت‌ها<LineIcon name="arrow" /></button></div>
-          {priceState === 'loading' && <p className="mw-home-price-message" role="status">در حال دریافت قیمت‌های ثبت‌شده…</p>}
-          {priceState === 'error' && <p className="mw-home-price-message" role="alert">دریافت قیمت‌ها در حال حاضر ممکن نیست؛ برای تلاش دوباره وارد صفحهٔ قیمت‌ها شو.</p>}
-          {priceState === 'empty' && <p className="mw-home-price-message">فعلاً قیمت تأییدشده‌ای برای نمایش در صفحهٔ اول وجود ندارد.</p>}
-          {priceState === 'ready' && <>
-            <div className="mw-home-price-table-wrap"><table className="mw-home-price-table"><thead><tr><th>محصول</th><th>ابعاد</th><th>قیمت ساده</th><th>قیمت با ضدزنگ</th><th>واحد</th></tr></thead><tbody>{products.map((product) => <tr key={product.id}><td>{product.name}</td><td>{faDigits(product.dimensions)}</td><td>{faMoney(product.priceToman)}</td><td>{faMoney(product.priceTomanWithAntiRust)}</td><td>{product.unit}</td></tr>)}</tbody></table></div>
-            <p className="mw-home-price-updated">آخرین به‌روزرسانی منبع قیمت: <strong>{updatedAt || 'در منبع ثبت نشده'}</strong> <span>·</span> قیمت نهایی پیش از سفارش تأیید می‌شود.</p>
-          </>}
-        </section>
         <section className="mw-home-section mw-home-gallery" aria-labelledby="mw-gallery-title">
           <div className="mw-home-section-heading">
             <span>گالری پروژه‌ها</span>
@@ -173,8 +168,6 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
             </figure>
           </div>
         </section>
-        </div>
-
         <section className="mw-home-section mw-home-faq" aria-labelledby="mw-faq-title">
           <div className="mw-home-section-heading"><span>پاسخ پرسش‌های رایج</span><h2 id="mw-faq-title">سؤالات متداول</h2></div>
           <div className="mw-home-faq-list">{faqs.map(([question, answer], index) => <details key={question} className="mw-home-faq-item" open={openFaq === index} onToggle={(event) => { if (event.currentTarget.open) setOpenFaq(index); else if (openFaq === index) setOpenFaq(-1) }}><summary>{question}<span aria-hidden="true">＋</span></summary><p>{answer}</p></details>)}</div>
@@ -208,7 +201,7 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
       </footer>
 
       <a className="mw-floating-whatsapp" href="https://wa.me/989149458870" target="_blank" rel="noopener noreferrer" aria-label="ارتباط در واتساپ">واتساپ</a>
-      <button type="button" className="mw-floating-assistant" onClick={() => goTo('دستیار هوشمند مهندسی')} aria-label="بازکردن دستیار هوشمند"><LineIcon name="chat" /><span>دستیار مهندسی</span></button>
+      <button type="button" className="mw-floating-assistant" onClick={() => goTo('دستیار هوشمند مهندسی')} aria-label="بازکردن دستیار هوشمند"><LineIcon name="chat" /><span>گفت‌وگو با مهندس</span></button>
     </div>
   )
 }
