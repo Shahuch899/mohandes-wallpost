@@ -92,7 +92,7 @@ function fileToBase64(file) {
   })
 }
 
-export default function QuickWallpostCalculator({ onOpenAccount, onEngineerRequest }) {
+export default function QuickWallpostCalculator({ onOpenAccount, onEngineerRequest, onOpenProducts }) {
   const [file, setFile] = useState(null)
   const [previewUrl, setPreviewUrl] = useState('')
   useEffect(() => () => { if (previewUrl) URL.revokeObjectURL(previewUrl) }, [previewUrl])
@@ -159,6 +159,39 @@ export default function QuickWallpostCalculator({ onOpenAccount, onEngineerReque
         ? { ...item, lengthCm }
         : item
     ))
+  }
+
+  function transferEstimateToInvoice() {
+    const estimateItems = Array.isArray(result?.priceEstimate?.items) ? result.priceEstimate.items : []
+    const transferable = estimateItems.filter((item) =>
+      typeof item.productId === 'string' && item.productId.length > 0 &&
+      Number.isFinite(Number(item.quantity)) && Number(item.quantity) > 0
+    )
+    if (!transferable.length || typeof onOpenProducts !== 'function') {
+      setMessage('برای انتقال خودکار، شناسه محصول و تعداد معتبر در برآورد لازم است. می‌توانید اقلام را در صفحه محصولات دستی انتخاب کنید.')
+      return
+    }
+
+    try {
+      const key = 'mohandes-wallpost-invoice-draft'
+      const saved = JSON.parse(window.localStorage.getItem(key) || 'null')
+      const existingData = saved?.version === 1 && saved.data && typeof saved.data === 'object' ? saved.data : {}
+      const quantities = { ...(existingData.quantities || {}) }
+      for (const item of transferable) {
+        quantities[item.productId] = Math.min(999, Math.max(0, Math.round(Number(item.quantity))))
+      }
+      const notes = [
+        existingData.invoiceNotes || '',
+        'اقلام منتقل‌شده از برآورد مقدماتی نقشه؛ تعدادها باید پیش از تأیید سفارش کنترل شوند.',
+      ].filter(Boolean).join('\n')
+      window.localStorage.setItem(key, JSON.stringify({
+        version: 1,
+        data: { ...existingData, quantities, antiRust, invoiceNotes: notes },
+      }))
+      onOpenProducts()
+    } catch {
+      setMessage('انتقال اقلام به پیش‌فاکتور انجام نشد؛ فضای ذخیره‌سازی مرورگر را بررسی کنید.')
+    }
   }
 
   function chooseFile(event) {
@@ -357,6 +390,10 @@ export default function QuickWallpostCalculator({ onOpenAccount, onEngineerReque
               </tbody></table></div>
               <strong>جمع برآورد: {invoiceMoney(result.priceEstimate.totalToman)} تومان</strong>
               <p>{result.priceEstimate.note} آخرین به‌روزرسانی قیمت: {result.priceEstimate.updatedAt}</p>
+              <button className="primary-button no-print" type="button" onClick={transferEstimateToInvoice}>
+                انتقال اقلام برآوردشده به سبد پیش‌فاکتور
+              </button>
+              <p className="form-message" role="note">در انتقال، شناسه و تعداد اقلام به سبد منتقل می‌شوند؛ قیمت پایه، هزینهٔ ضدزنگ و مالیات در صفحهٔ پیش‌فاکتور دوباره از کاتالوگ محاسبه می‌شوند.</p>
             </section>
           )}
           <p className="form-message" role="note">نتیجه تخمینی است و جای محاسبهٔ مهندس را نمی‌گیرد.</p>
