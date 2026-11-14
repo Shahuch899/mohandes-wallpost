@@ -307,7 +307,7 @@ export default function ProductPricing() {
           <div className="customer-invoice-empty">
             <span className="customer-invoice-empty-icon" aria-hidden="true">▤</span>
             <strong>هنوز کالایی انتخاب نشده است</strong>
-            <p>محصول موردنظر خود را انتخاب کنیدد تا پیش‌فاکتور آماده شود.</p>
+            <p>محصول موردنظر خود را انتخاب کنید تا پیش‌فاکتور آماده شود.</p>
           </div>
         ) : (
           <>
