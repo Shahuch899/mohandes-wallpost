@@ -814,3 +814,9 @@ html:has(.mw-home-redesign), body:has(.mw-home-redesign), #root:has(.mw-home-red
  .mw-home-cart-accordion .customer-product-grid {max-height:430px;overflow-y:auto}
  .mw-home-cart-accordion .customer-product-card {padding:12px !important}
 }
+
+@media(max-width:420px) {
+ .mw-home-redesign .mw-floating-assistant span {display:inline !important}
+ .mw-home-redesign .mw-floating-assistant {max-width:calc(100vw - 140px);font-size:12px;white-space:nowrap;padding:11px 12px}
+ .mw-home-redesign .customer-mobile-invoice-bar {bottom:68px}
+}
