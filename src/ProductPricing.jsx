@@ -264,11 +264,12 @@ export default function ProductPricing() {
               {product.wallCm && <span className="customer-wall-tag">مناسب دیوار {formatFaNumber(product.wallCm)} سانتی‌متر</span>}
               <div className="customer-product-price-row">
                 <div>
-                  <span className="customer-price-label">قیمت فروش</span>
+                  <span className="customer-price-label">قیمت پایه</span>
                   <strong className={product.priceToman == null ? 'customer-product-price is-pending' : 'customer-product-price'}>
                     {currentPrice(product) == null ? 'به‌زودی' : formatToman(currentPrice(product))}
                   </strong>
                   {currentPrice(product) != null && <small>برای هر {product.unit}</small>}
+                  {antiRust && <small className="customer-rust-note">هزینهٔ ضدزنگ به‌صورت ردیف جداگانه در پیش‌فاکتور محاسبه می‌شود.</small>}
                 </div>
                 {currentPrice(product) != null ? (
                   <div className="customer-card-buy-controls">
@@ -407,6 +408,7 @@ export default function ProductPricing() {
               <span>مالیات بر ارزش افزوده (۱۰٪)</span><strong>{formatToman(vatAmount)}</strong>
               <span>مبلغ قابل پرداخت با مالیات</span><strong>{formatToman(invoiceTotal)}</strong>
             </div>
+            <p className="customer-invoice-note">این سند پیش‌فاکتور است، نه صورتحساب رسمی مالیاتی. نرخ عمومی ۱۰٪ به‌عنوان پیش‌فرض در محاسبه اعمال می‌شود؛ شمول هر قلم و وضعیت قانونی فروشنده باید پیش از صدور رسمی کنترل شود.</p>
             {invoiceWhatsAppHref && <a className="customer-print-button customer-whatsapp-button" href={invoiceWhatsAppHref} target="_blank" rel="noopener noreferrer">ارسال در واتساپ</a>}
             <button type="button" className="customer-print-button" onClick={() => window.print()} disabled={antiRustMissingCount > 0}>
               چاپ / ذخیره پیش‌فاکتور
