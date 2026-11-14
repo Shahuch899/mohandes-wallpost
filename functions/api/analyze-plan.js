@@ -91,7 +91,7 @@ export async function onRequestPost({ request, env }) {
     fileName = String(uploadedFile.name || 'plan')
     fileType = String(uploadedFile.type || '')
     if (!ALLOWED_TYPES.has(fileType)) {
-      return jsonResponse({ ok: false, message: 'فقط PDF، JPG یا PNG قابل قبول است.' }, 400)
+      return jsonResponse({ ok: false, message: 'فقط PDF، JPG، PNG یا WebP قابل قبول است.' }, 400)
     }
     if (uploadedFile.size > MAX_FILE_BYTES) {
       return jsonResponse({ ok: false, message: 'حجم فایل باید حداکثر ۱۰ مگابایت باشد.' }, 413)
@@ -151,14 +151,14 @@ export async function onRequestPost({ request, env }) {
     !/^[A-Za-z0-9+/]+={0,2}$/.test(base64) ||
     base64.length > Math.ceil(MAX_FILE_BYTES / 3) * 4 + 8
   ) {
-    return jsonResponse({ ok: false, message: 'فایل ارسالی معتبر نیست؛ PDF، JPG یا PNG تا ۱۰ مگابایت پشتیبانی می‌شود.' }, 400)
+    return jsonResponse({ ok: false, message: 'فایل ارسالی معتبر نیست؛ PDF، JPG، PNG یا WebP تا ۱۰ مگابایت پشتیبانی می‌شود.' }, 400)
   }
 
   let decodedBytes
   try {
     const binary = atob(base64)
     if (binary.length > MAX_FILE_BYTES) {
-      return jsonResponse({ ok: false, message: 'حجم فایل باید حداکثر ۱۵ مگابایت باشد.' }, 413)
+      return jsonResponse({ ok: false, message: 'حجم فایل باید حداکثر ۱۰ مگابایت باشد.' }, 413)
     }
     decodedBytes = Uint8Array.from(binary, (character) => character.charCodeAt(0))
   } catch {
