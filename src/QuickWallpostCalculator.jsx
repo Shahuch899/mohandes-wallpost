@@ -217,16 +217,16 @@ export default function QuickWallpostCalculator({ onOpenAccount, onEngineerReque
       const response = await uploadPlanWithProgress('/api/analyze-plan', formData, controller.signal, setUploadProgress)
       const data = await response.json().catch(() => ({}))
       if (!response.ok || !data.ok || !data.analysis) {
-        setMessage(data.message || 'بررسی نقشه انجام نشد. کمی بعد دوباره تلاش کنیدد.')
+        setMessage(data.message || 'بررسی نقشه انجام نشد. کمی بعد دوباره تلاش کنید.')
         return
       }
       setResult({ ...data.analysis, priceEstimate: data.priceEstimate || null })
       setMessage('بررسی اولیه تمام شد. موارد نامطمئن باید توسط مهندس کنترل شوند.')
     } catch (error) {
       if (error?.name === 'AbortError') {
-        setMessage('درخواست تحلیل لغو شد. در صورت تمایل می‌توانیدد دوباره تلاش کنیددید.')
+        setMessage('درخواست تحلیل لغو شد. در صورت تمایل می‌توانید دوباره تلاش کنید.')
       } else {
-        setMessage('در حال حاضر تحلیل نقشه انجام نشد. لطفاً اتصال اینترنت را بررسی کنیدید و دوباره تلاش کنیددید یا درخواست بررسی توسط مهندس را ثبت کنیدید.')
+        setMessage('در حال حاضر تحلیل نقشه انجام نشد. لطفاً اتصال اینترنت را بررسی کنید و دوباره تلاش کنید یا درخواست بررسی توسط مهندس را ثبت کنید.')
       }
     } finally {
       setBusy(false)
@@ -312,7 +312,7 @@ export default function QuickWallpostCalculator({ onOpenAccount, onEngineerReque
               uncertainties: [],
               entities: [],
             })
-            setMessage('فاکتور دستی باز شد. تحلیل هوش مصنوعی اجرا نشده است؛ تعداد و قیمت‌ها را خودتان وارد و کنترل کن.')
+            setMessage('فاکتور دستی باز شد. تحلیل هوش مصنوعی اجرا نشده است؛ تعداد و قیمت‌ها را خودتان وارد و کنترل کنید.')
           }}
         >
           ساخت فاکتور دستی بدون تحلیل هوشمند
