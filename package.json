@@ -9,7 +9,7 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "test:engineering": "node scripts/test-engineering-rules.mjs",
-    "test": "npm run test:engineering && node scripts/test-security-baseline.mjs && node scripts/check-functions-syntax.mjs && node scripts/test-ai-assistant.mjs"
+    "test": "npm run test:engineering && node scripts/test-security-baseline.mjs && node scripts/check-functions-syntax.mjs && node scripts/test-ai-assistant.mjs && node scripts/test-quote-math.mjs"
   },
   "dependencies": {
     "react": "^19.2.8",

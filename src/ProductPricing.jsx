@@ -4,6 +4,7 @@ import './ProductPricing.css'
 import { trackSiteEvent } from './config/analytics.js'
 import { createPortal } from 'react-dom'
 import { formatFaNumber, formatFaMoney } from './utils/formatFaNumber.js'
+import { calculateQuoteTotals, GENERAL_VAT_RATE } from './utils/quoteMath.js'
 
 function formatNumber(value) {
   return formatFaNumber(Number(value) || 0, { maximumFractionDigits: 0 })
@@ -34,6 +35,7 @@ function loadInvoiceDraft() {
       projectAddress: typeof saved.data.projectAddress === 'string' ? saved.data.projectAddress.slice(0, 300) : '',
       discounts: saved.data.discounts && typeof saved.data.discounts === 'object' ? saved.data.discounts : {},
       invoiceNotes: typeof saved.data.invoiceNotes === 'string' ? saved.data.invoiceNotes.slice(0, 1200) : '',
+      antiRust: saved.data.antiRust === true,
     }
   } catch {
     return {}
@@ -47,7 +49,7 @@ export default function ProductPricing() {
   const [loadError, setLoadError] = useState(false)
   const [priceUpdatedAt, setPriceUpdatedAt] = useState('')
   const [activeWall, setActiveWall] = useState('10')
-  const [antiRust, setAntiRust] = useState(false)
+  const [antiRust, setAntiRust] = useState(initialDraft.antiRust === true)
   const [quantities, setQuantities] = useState(initialDraft.quantities || {})
   const [customerName, setCustomerName] = useState(initialDraft.customerName || '')
   const [customerPhone, setCustomerPhone] = useState(initialDraft.customerPhone || '')
@@ -83,16 +85,15 @@ export default function ProductPricing() {
     try {
       localStorage.setItem(INVOICE_DRAFT_KEY, JSON.stringify({
         version: 1,
-        data: { quantities, customerName, customerPhone, projectAddress, discounts, invoiceNotes },
+        data: { quantities, customerName, customerPhone, projectAddress, discounts, invoiceNotes, antiRust },
       }))
     } catch {
       // The invoice remains usable if browser storage is unavailable.
     }
-  }, [quantities, customerName, customerPhone, projectAddress, discounts, invoiceNotes])
+  }, [quantities, customerName, customerPhone, projectAddress, discounts, invoiceNotes, antiRust])
 
   function currentPrice(product) {
-    const price = antiRust ? product.priceTomanWithAntiRust : product.priceToman
-    return Number.isFinite(price) ? price : null
+    return Number.isFinite(product.priceToman) ? product.priceToman : null
   }
 
   const visibleProducts = products.filter((product) =>
@@ -109,20 +110,39 @@ export default function ProductPricing() {
     })
   const invoiceSubtotal = invoiceItems.reduce((total, item) => total + item.lineTotal, 0)
   const invoiceDiscountTotal = invoiceItems.reduce((total, item) => total + item.discountToman, 0)
-  const invoiceTaxableTotal = Math.max(0, invoiceSubtotal - invoiceDiscountTotal)
-  const vatRate = 0.10
-  const vatAmount = Math.round(invoiceTaxableTotal * vatRate)
-  const invoiceTotal = invoiceTaxableTotal + vatAmount
+  const antiRustMissingCount = antiRust
+    ? invoiceItems.filter((item) => item.priceTomanWithAntiRust == null || !Number.isFinite(Number(item.priceTomanWithAntiRust))).length
+    : 0
+  const antiRustSubtotal = antiRust
+    ? invoiceItems.reduce((total, item) => {
+      const withRust = item.priceTomanWithAntiRust == null ? NaN : Number(item.priceTomanWithAntiRust)
+      const base = Number(item.priceToman)
+      return Number.isFinite(withRust) && Number.isFinite(base)
+        ? total + Math.max(0, withRust - base) * item.quantity
+        : total
+    }, 0)
+    : 0
+  const invoiceTotals = calculateQuoteTotals({
+    subtotal: invoiceSubtotal,
+    discount: invoiceDiscountTotal,
+    addOns: antiRustSubtotal,
+    vatRate: GENERAL_VAT_RATE,
+  })
+  const invoiceTaxableTotal = invoiceTotals.taxableBase
+  const vatAmount = invoiceTotals.vatAmount
+  const invoiceTotal = invoiceTotals.total
   const invoiceWhatsAppText = [
     'پیش‌فاکتور مهندس وال‌پست',
     ...invoiceItems.map((item) => `${item.name} | ${formatNumber(item.quantity)} ${item.unit} × ${formatToman(item.priceToman)}${item.discountToman ? ` | تخفیف: ${formatToman(item.discountToman)}` : ''}`),
     `جمع اقلام: ${formatToman(invoiceSubtotal)}`,
     `تخفیف: ${formatToman(invoiceDiscountTotal)}`,
+    `هزینهٔ پوشش ضدزنگ: ${formatToman(antiRustSubtotal)}`,
+    `مبلغ مشمول مالیات: ${formatToman(invoiceTaxableTotal)}`,
     `مالیات بر ارزش افزوده (۱۰٪): ${formatToman(vatAmount)}`,
     `مبلغ قابل پرداخت با مالیات: ${formatToman(invoiceTotal)}`,
     'قیمت نهایی پس از تأیید کارشناس اعلام می‌شود.',
   ].join('\n')
-  const invoiceWhatsAppHref = hasSiteValue(SITE_CONFIG.contact.whatsapp)
+  const invoiceWhatsAppHref = antiRustMissingCount === 0 && hasSiteValue(SITE_CONFIG.contact.whatsapp)
     ? `https://wa.me/${String(SITE_CONFIG.contact.whatsapp).replace(/\D/g, '')}?text=${encodeURIComponent(invoiceWhatsAppText)}`
     : ''
 
@@ -171,8 +191,8 @@ export default function ProductPricing() {
           aria-label="محاسبه قیمت با ضدزنگ"
         />
         <span>
-          <strong>محاسبه با ضدزنگ</strong>
-          <small>در صورت انتخاب، ۱۵٬۰۰۰ تومان به قیمت هر کیلوگرم فولاد در محاسبه قیمت اقلام اضافه می‌شود.</small>
+          <strong>افزودن ضدزنگ به پیش‌فاکتور</strong>
+          <small>اختلاف قیمت ساده و پوشش‌دار کاتالوگ به‌صورت ردیف جداگانه محاسبه می‌شود؛ اگر قیمت پوشش‌دار قلمی ثبت نشده باشد، پیش‌فاکتور تا تکمیل آن قابل ارسال نیست.</small>
         </span>
       </label>
 
@@ -244,11 +264,12 @@ export default function ProductPricing() {
               {product.wallCm && <span className="customer-wall-tag">مناسب دیوار {formatFaNumber(product.wallCm)} سانتی‌متر</span>}
               <div className="customer-product-price-row">
                 <div>
-                  <span className="customer-price-label">قیمت فروش</span>
+                  <span className="customer-price-label">قیمت پایه</span>
                   <strong className={product.priceToman == null ? 'customer-product-price is-pending' : 'customer-product-price'}>
                     {currentPrice(product) == null ? 'به‌زودی' : formatToman(currentPrice(product))}
                   </strong>
                   {currentPrice(product) != null && <small>برای هر {product.unit}</small>}
+                  {antiRust && <small className="customer-rust-note">هزینهٔ ضدزنگ به‌صورت ردیف جداگانه در پیش‌فاکتور محاسبه می‌شود.</small>}
                 </div>
                 {currentPrice(product) != null ? (
                   <div className="customer-card-buy-controls">
@@ -364,17 +385,32 @@ export default function ProductPricing() {
                       </td>
                     </tr>
                   ))}
+                  {antiRustSubtotal > 0 && (
+                    <tr className="customer-invoice-addon-row">
+                      <td><strong>هزینهٔ پوشش ضدزنگ</strong><small>ردیف مستقل؛ محاسبه بر اساس اختلاف قیمت کاتالوگ</small></td>
+                      <td>—</td><td>خدمت</td><td>—</td><td>—</td>
+                      <td><strong>{formatToman(antiRustSubtotal)}</strong></td><td>—</td>
+                    </tr>
+                  )}
                 </tbody>
               </table>
             </div>
+            {antiRustMissingCount > 0 && (
+              <p className="customer-invoice-warning" role="alert">
+                قیمت ضدزنگ برای {formatNumber(antiRustMissingCount)} قلم در کاتالوگ ثبت نشده است. پیش از چاپ یا ارسال پیش‌فاکتور، قیمت پوشش‌دار این اقلام باید تکمیل شود.
+              </p>
+            )}
             <div className="customer-invoice-total customer-invoice-summary-screen">
               <span>جمع کل اقلام</span><strong>{formatToman(invoiceSubtotal)}</strong>
               <span>تخفیف اقلام</span><strong>− {formatToman(invoiceDiscountTotal)}</strong>
+              <span>هزینهٔ پوشش ضدزنگ</span><strong>{formatToman(antiRustSubtotal)}</strong>
+              <span>مبلغ مشمول مالیات</span><strong>{formatToman(invoiceTaxableTotal)}</strong>
               <span>مالیات بر ارزش افزوده (۱۰٪)</span><strong>{formatToman(vatAmount)}</strong>
               <span>مبلغ قابل پرداخت با مالیات</span><strong>{formatToman(invoiceTotal)}</strong>
             </div>
+            <p className="customer-invoice-note">این سند پیش‌فاکتور است، نه صورتحساب رسمی مالیاتی. نرخ عمومی ۱۰٪ به‌عنوان پیش‌فرض در محاسبه اعمال می‌شود؛ شمول هر قلم و وضعیت قانونی فروشنده باید پیش از صدور رسمی کنترل شود.</p>
             {invoiceWhatsAppHref && <a className="customer-print-button customer-whatsapp-button" href={invoiceWhatsAppHref} target="_blank" rel="noopener noreferrer">ارسال در واتساپ</a>}
-            <button type="button" className="customer-print-button" onClick={() => window.print()}>
+            <button type="button" className="customer-print-button" onClick={() => window.print()} disabled={antiRustMissingCount > 0}>
               چاپ / ذخیره پیش‌فاکتور
             </button>
           </>
@@ -383,7 +419,7 @@ export default function ProductPricing() {
 
       {invoiceItems.length > 0 && (
         <div className="customer-mobile-invoice-bar" role="status" aria-live="polite">
-          <span>پیش‌فاکتور · {formatFaNumber(invoiceItems.length)} قلم · {formatToman(invoiceTotal)}</span>
+          <span>{antiRustMissingCount > 0 ? 'قیمت ضدزنگ نیازمند تکمیل است' : `پیش‌فاکتور · ${formatFaNumber(invoiceItems.length)} قلم · ${formatToman(invoiceTotal)}`}</span>
           <button type="button" onClick={() => document.querySelector('.customer-invoice-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>مشاهده</button>
         </div>
       )}
@@ -411,7 +447,7 @@ export default function ProductPricing() {
 
             <div className="customer-print-ribbon">
               <span>شماره فاکتور: {invoiceNo}</span>
-              <strong>فاکتور فروش کالا و خدمات</strong>
+              <strong>پیش‌فاکتور فروش کالا و خدمات</strong>
               <span>واحد پول: تومان</span>
             </div>
 
@@ -451,6 +487,13 @@ export default function ProductPricing() {
                     <td><strong>{formatNumber(item.payableToman)}</strong></td>
                   </tr>
                 ))}
+                {antiRustSubtotal > 0 && (
+                  <tr className="customer-print-addon-row">
+                    <td>{formatNumber(invoiceItems.length + 1)}</td>
+                    <td><strong>هزینهٔ پوشش ضدزنگ</strong><small>محاسبهٔ جداگانه بر اساس اختلاف قیمت کاتالوگ</small></td>
+                    <td>—</td><td>خدمت</td><td>—</td><td>۰</td><td><strong>{formatNumber(antiRustSubtotal)}</strong></td>
+                  </tr>
+                )}
               </tbody>
             </table>
 
@@ -459,12 +502,15 @@ export default function ProductPricing() {
                 <h4>خلاصه مبالغ</h4>
                 <div><span>جمع کل اقلام</span><strong>{formatToman(invoiceSubtotal)}</strong></div>
                 <div><span>جمع تخفیف‌ها</span><strong>{formatToman(invoiceDiscountTotal)}</strong></div>
+                <div><span>هزینهٔ پوشش ضدزنگ</span><strong>{formatToman(antiRustSubtotal)}</strong></div>
+                <div><span>مبلغ مشمول مالیات</span><strong>{formatToman(invoiceTaxableTotal)}</strong></div>
                 <div><span>مالیات بر ارزش افزوده (۱۰٪)</span><strong>{formatToman(vatAmount)}</strong></div>
                 <div className="customer-print-summary-final"><span>جمع کل با مالیات</span><strong>{formatToman(invoiceTotal)}</strong></div>
               </section>
               <section className="customer-print-description">
                 <h4>توضیحات</h4>
                 <p>{invoiceNotes.trim() || '—'}</p>
+                <small>این سند پیش‌فاکتور است، نه صورتحساب رسمی مالیاتی. نرخ پیش‌فرض مالیات ۱۰٪ است؛ شمول و نرخ قابل اعمال باید پیش از صدور رسمی کنترل شود.</small>
                 <small>{SITE_CONFIG.pricing.shippingAndInstallationMessage}</small>
               </section>
             </div>
@@ -481,7 +527,7 @@ export default function ProductPricing() {
             </div>
             <footer className="customer-print-footer">
               <span>مهندس وال‌پست</span>
-              <span>قیمت نهایی پس از تأیید کارشناس معتبر است.</span>
+              <span>این سند پیش‌فاکتور است؛ شمول و نرخ مالیات باید پیش از صدور صورتحساب رسمی بررسی شود.</span>
               <i aria-hidden="true" />
             </footer>
           </section>

@@ -7,7 +7,7 @@ import {
 
 const MAX_FILE_BYTES = 10 * 1024 * 1024
 const MAX_JSON_BYTES = 15 * 1024 * 1024
-const ALLOWED_TYPES = new Set(['application/pdf', 'image/jpeg', 'image/png'])
+const ALLOWED_TYPES = new Set(['application/pdf', 'image/jpeg', 'image/png', 'image/webp'])
 
 function validateFileBytes(bytes, mimeType) {
   if (!(bytes instanceof Uint8Array) || bytes.length === 0 || bytes.length > MAX_FILE_BYTES) return 'حجم یا محتوای فایل معتبر نیست.'
@@ -57,8 +57,7 @@ export async function onRequestPost({ request, env }) {
   if (!analysisAllowed) {
     return jsonResponse({ ok: false, code: 'ANALYSIS_RATE_LIMIT', message: 'سقف ۲۰ درخواست تحلیل در ساعت برای این اتصال تکمیل شده است. لطفاً بعداً تلاش کنید یا درخواست بررسی توسط مهندس را ثبت کنید.' }, 429)
   }
-  // Accept the original Cloudflare Secret spelling during migration.
-  const geminiApiKey = env?.GEMINI_API_KEY || env?.Gemini_API_Key || env?.Gemini_API_KEY || env?.gemini_api_key || ''
+  const geminiApiKey = env?.GEMINI_API_KEY || ''
   if (!geminiApiKey) {
     return jsonResponse({ ok: false, code: 'GEMINI_NOT_CONFIGURED', message: 'کلید Gemini در تنظیمات امن Cloudflare ثبت نشده است.' }, 503)
   }
@@ -91,7 +90,7 @@ export async function onRequestPost({ request, env }) {
     fileName = String(uploadedFile.name || 'plan')
     fileType = String(uploadedFile.type || '')
     if (!ALLOWED_TYPES.has(fileType)) {
-      return jsonResponse({ ok: false, message: 'فقط PDF، JPG یا PNG قابل قبول است.' }, 400)
+      return jsonResponse({ ok: false, message: 'فقط PDF، JPG، PNG یا WebP قابل قبول است.' }, 400)
     }
     if (uploadedFile.size > MAX_FILE_BYTES) {
       return jsonResponse({ ok: false, message: 'حجم فایل باید حداکثر ۱۰ مگابایت باشد.' }, 413)
@@ -151,14 +150,14 @@ export async function onRequestPost({ request, env }) {
     !/^[A-Za-z0-9+/]+={0,2}$/.test(base64) ||
     base64.length > Math.ceil(MAX_FILE_BYTES / 3) * 4 + 8
   ) {
-    return jsonResponse({ ok: false, message: 'فایل ارسالی معتبر نیست؛ PDF، JPG یا PNG تا ۱۰ مگابایت پشتیبانی می‌شود.' }, 400)
+    return jsonResponse({ ok: false, message: 'فایل ارسالی معتبر نیست؛ PDF، JPG، PNG یا WebP تا ۱۰ مگابایت پشتیبانی می‌شود.' }, 400)
   }
 
   let decodedBytes
   try {
     const binary = atob(base64)
     if (binary.length > MAX_FILE_BYTES) {
-      return jsonResponse({ ok: false, message: 'حجم فایل باید حداکثر ۱۵ مگابایت باشد.' }, 413)
+      return jsonResponse({ ok: false, message: 'حجم فایل باید حداکثر ۱۰ مگابایت باشد.' }, 413)
     }
     decodedBytes = Uint8Array.from(binary, (character) => character.charCodeAt(0))
   } catch {
@@ -278,7 +277,7 @@ export async function onRequestPost({ request, env }) {
           { group: 'ناودانی منقطع', quantity: wallSummary.channelCount },
         ].map((entry) => {
           const product = products.find((item) => item.group === entry.group && Number(item.wallCm) === wallCm && Number.isFinite(Number(antiRust ? item.priceTomanWithAntiRust : item.priceToman)))
-          return product ? { name: product.name, quantity: entry.quantity, unitPriceToman: Number(antiRust ? product.priceTomanWithAntiRust : product.priceToman), amountToman: Math.round(entry.quantity * Number(antiRust ? product.priceTomanWithAntiRust : product.priceToman)) } : null
+          return product ? { productId: String(product.id), name: product.name, group: product.group, unit: product.unit, quantity: entry.quantity, unitPriceToman: Number(antiRust ? product.priceTomanWithAntiRust : product.priceToman), amountToman: Math.round(entry.quantity * Number(antiRust ? product.priceTomanWithAntiRust : product.priceToman)) } : null
         })
         if (selectedProducts.every(Boolean)) {
           priceEstimate = {

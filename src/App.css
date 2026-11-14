@@ -3450,3 +3450,46 @@ footer span:first-child {
 .quick-result-table-wrap th,.quick-result-table-wrap td{padding:10px 12px;border:1px solid #dce3e9;text-align:right;white-space:nowrap}
 .quick-result-price>strong{display:block;margin:12px 0;font-size:18px}
 @media(max-width:420px){.quick-result-summary,.quick-result-price{padding:12px}.quick-result-table-wrap th,.quick-result-table-wrap td{padding:9px;font-size:13px}}
+
+/* Transparent tax and add-on breakdown for the map-based pre-invoice */
+.invoice-live-breakdown {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:8px 14px;
+  margin:14px 0 8px;
+  padding:13px 15px;
+  border:1px solid #dbe4eb;
+  border-radius:10px;
+  background:#f8fafc;
+  color:#465b6d;
+  font-size:13px;
+}
+.invoice-live-breakdown span {display:flex;justify-content:space-between;gap:10px;line-height:1.8}
+.invoice-live-breakdown strong {color:#1f394e;white-space:nowrap}
+.invoice-tax-disclaimer {
+  margin:8px 0 14px;
+  color:#657687;
+  font-size:11px;
+  line-height:1.9;
+}
+.invoice-anti-rust-row {background:#fff9e8}
+.invoice-anti-rust-row small {display:block;color:#6c7280;line-height:1.7}
+@media(max-width:620px) {
+  .invoice-live-breakdown {grid-template-columns:1fr}
+}
+
+.regulations-current-version {
+  display:grid;
+  gap:7px;
+  margin:18px 0 24px;
+  padding:15px 17px;
+  border:1px solid #d8e1e8;
+  border-right:4px solid #a27d16;
+  border-radius:12px;
+  background:#f8fafc;
+  color:#284054;
+  line-height:1.9;
+}
+.regulations-current-version strong {font-size:15px}
+.regulations-current-version span {font-size:14px}
+.regulations-current-version small {color:#647789;font-size:12px;line-height:1.9}

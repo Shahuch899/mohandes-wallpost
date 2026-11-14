@@ -880,3 +880,99 @@ html:has(.mw-home-redesign), body:has(.mw-home-redesign), #root:has(.mw-home-red
   .mw-home-price-table th,.mw-home-price-table td {padding:10px}
   .mw-floating-contact {left:10px;bottom:12px}
 }
+
+
+/* Guided project workflow and editable company profile placeholders */
+.mw-home-workflow {
+  margin: 18px 0 10px;
+  padding: 54px 30px 34px;
+  border: 1px solid #dce4eb;
+  border-radius: 20px;
+  background: #fff;
+}
+.mw-home-workflow-steps {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+}
+.mw-home-workflow-steps li {
+  min-width: 0;
+  padding: 20px 16px;
+  border-color: #d8e2e9;
+  box-shadow: 0 6px 18px rgba(23,43,61,.045);
+}
+.mw-home-workflow-steps li>b {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  font-size: 16px;
+}
+.mw-home-workflow-steps h3 {font-size:16px;line-height:1.7}
+.mw-home-workflow-steps p {font-size:14px;line-height:1.9}
+.mw-home-workflow-actions {
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  gap:12px;
+  margin:26px 0 8px;
+}
+.mw-home-workflow-actions button {min-width:210px}
+.mw-home-workflow-disclaimer {
+  margin:14px auto 0;
+  max-width:900px;
+  text-align:center;
+  color:#6b7884;
+  font-size:13px !important;
+}
+.mw-home-about {padding-top:50px}
+.mw-home-profile-grid {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:16px;
+}
+.mw-home-profile-grid article {
+  min-width:0;
+  padding:23px;
+  background:#fff;
+  border:1px solid #dce4eb;
+  border-radius:15px;
+  box-shadow:0 6px 18px rgba(23,43,61,.045);
+}
+.mw-home-profile-grid h3 {margin:7px 0 9px;color:#1b3043;font-size:18px}
+.mw-home-profile-grid p,.mw-home-profile-grid li {
+  color:#526578;
+  font-size:14px;
+  line-height:1.95;
+}
+.mw-home-profile-grid ul {margin:7px 0 13px;padding-right:20px}
+.mw-home-profile-grid li {margin:5px 0}
+.mw-profile-kicker {
+  color:#806100;
+  font-size:12px;
+  font-weight:850;
+}
+.mw-profile-placeholder {
+  display:block;
+  margin-top:12px;
+  padding:9px 11px;
+  border:1px dashed #bfccd6;
+  border-radius:8px;
+  color:#657788;
+  background:#f7f9fb;
+  font-size:12px;
+  line-height:1.8;
+}
+.mw-home-footer-contact p span {line-height:1.8}
+@media(max-width:1050px) {
+  .mw-home-workflow-steps {grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:767px) {
+  .mw-home-workflow {padding:38px 15px 24px;margin:0;border-radius:15px}
+  .mw-home-workflow-steps {grid-template-columns:1fr;gap:10px}
+  .mw-home-workflow-steps li {padding:17px}
+  .mw-home-workflow-steps h3 {font-size:16px}
+  .mw-home-workflow-steps p {font-size:14px}
+  .mw-home-workflow-actions {display:grid;grid-template-columns:1fr}
+  .mw-home-workflow-actions button {width:100%;min-width:0}
+  .mw-home-profile-grid {grid-template-columns:1fr}
+  .mw-home-profile-grid article {padding:19px}
+}
