@@ -16,6 +16,7 @@ const staticRoutes = [
 ]
 
 export default defineConfig({
+  publicDir: '.optimized-public',
   plugins: [
     react(),
     {
