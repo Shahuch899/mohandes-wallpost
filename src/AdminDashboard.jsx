@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
+import { formatFaNumber } from './utils/formatFaNumber.js'
 import './AdminDashboard.css'
 
 function fa(value) {
-  return Number(value || 0).toLocaleString('fa-IR')
+  return formatFaNumber(Number(value || 0))
 }
 
 function persianDate(value) {
