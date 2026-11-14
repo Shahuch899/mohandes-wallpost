@@ -50,8 +50,6 @@ jobs:
             echo "BASE_URL=https://${branch_slug}.mohandes-wallpost.pages.dev" >> "$GITHUB_ENV"
           fi
       - name: Run Lighthouse mobile audit
-        env:
-          BASE_URL: https://mohandes-wallpost.pages.dev
         run: |
           CHROME_PATH="$(node -e "console.log(require('playwright').chromium.executablePath())")"
           npx lighthouse "$BASE_URL" --chrome-path="$CHROME_PATH" --chrome-flags="--headless --no-sandbox" --form-factor=mobile --only-categories=performance,accessibility,seo --output=json --output-path=/tmp/lighthouse-mobile.json --quiet
