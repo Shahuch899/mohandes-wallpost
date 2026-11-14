@@ -3,14 +3,14 @@ import { SITE_CONFIG, hasSiteValue } from './config/site.ts'
 import './ProductPricing.css'
 import { trackSiteEvent } from './config/analytics.js'
 import { createPortal } from 'react-dom'
+import { formatFaNumber, formatFaMoney } from './utils/formatFaNumber.js'
 
 function formatNumber(value) {
-  return new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 0 }).format(Number(value) || 0)
+  return formatFaNumber(Number(value) || 0, { maximumFractionDigits: 0 })
 }
 
 function formatToman(value) {
-  if (!Number.isFinite(Number(value))) return '—'
-  return formatNumber(value) + ' تومان'
+  return formatFaMoney(value)
 }
 
 function toPersianDate(date = new Date()) {
@@ -199,7 +199,7 @@ export default function ProductPricing() {
       )}
       {loadError && (
         <div className="customer-catalog-message" role="alert">
-          در حال حاضر دریافت فهرست قیمت امکان‌پذیر نیست. لطفاً دوباره صفحه را باز کن.
+          در حال حاضر دریافت فهرست قیمت امکان‌پذیر نیست. لطفاً صفحه را دوباره باز کنید.
         </div>
       )}
 
@@ -241,7 +241,7 @@ export default function ProductPricing() {
               </div>
               <h3>{product.name}</h3>
               <p className="customer-product-dimensions">{product.dimensions}</p>
-              {product.wallCm && <span className="customer-wall-tag">مناسب دیوار {new Intl.NumberFormat('fa-IR').format(product.wallCm)} سانتی‌متر</span>}
+              {product.wallCm && <span className="customer-wall-tag">مناسب دیوار {formatFaNumber(product.wallCm)} سانتی‌متر</span>}
               <div className="customer-product-price-row">
                 <div>
                   <span className="customer-price-label">قیمت فروش</span>
@@ -307,7 +307,7 @@ export default function ProductPricing() {
           <div className="customer-invoice-empty">
             <span className="customer-invoice-empty-icon" aria-hidden="true">▤</span>
             <strong>هنوز کالایی انتخاب نشده است</strong>
-            <p>محصول موردنظرت را انتخاب کن تا پیش‌فاکتور آماده شود.</p>
+            <p>محصول موردنظر خود را انتخاب کنید تا پیش‌فاکتور آماده شود.</p>
           </div>
         ) : (
           <>
@@ -383,7 +383,7 @@ export default function ProductPricing() {
 
       {invoiceItems.length > 0 && (
         <div className="customer-mobile-invoice-bar" role="status" aria-live="polite">
-          <span>پیش‌فاکتور · {new Intl.NumberFormat('fa-IR').format(invoiceItems.length)} قلم · {formatToman(invoiceTotal)}</span>
+          <span>پیش‌فاکتور · {formatFaNumber(invoiceItems.length)} قلم · {formatToman(invoiceTotal)}</span>
           <button type="button" onClick={() => document.querySelector('.customer-invoice-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>مشاهده</button>
         </div>
       )}

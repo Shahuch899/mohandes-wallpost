@@ -1,3 +1,11 @@
 /privacy  /privacy.html  200
 /terms    /terms.html    200
-/*        /index.html    200
+
+/services         /services/index.html         200
+/calculator       /calculator/index.html       200
+/assistant        /assistant/index.html        200
+/plan-analysis    /plan-analysis/index.html    200
+/engineer-request /engineer-request/index.html 200
+/products         /products/index.html         200
+/regulations      /regulations/index.html      200
+/projects         /projects/index.html         200

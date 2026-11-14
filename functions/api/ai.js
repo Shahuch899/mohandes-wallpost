@@ -1,15 +1,19 @@
 import {
   checkGeminiRateLimit,
   hasDatabase,
-  isSameOrigin,
   jsonResponse,
 } from '../_shared/auth.js'
 
 const MODEL = 'gemini-2.5-flash'
 
-// Accept the original Cloudflare Secret spelling during migration.
-function getGeminiApiKey(env) {
-  return env.GEMINI_API_KEY || env?.Gemini_API_Key || env?.Gemini_API_KEY || env?.gemini_api_key || ''
+function isExternalOrigin(request) {
+  const origin = request.headers.get('Origin')
+  if (!origin) return false
+  try {
+    return new URL(origin).origin !== new URL(request.url).origin
+  } catch {
+    return true
+  }
 }
 const MAX_BODY_BYTES = 15 * 1024 * 1024
 const MAX_MESSAGES = 12
@@ -17,15 +21,15 @@ const MAX_TEXT_LENGTH = 3500
 const MAX_FILE_BYTES = 10 * 1024 * 1024
 const ALLOWED_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'application/pdf'])
 
-const SYSTEM_PROMPT = `کارشناس وال‌پست طبق پیوست ششم استاندارد ۲۸۰۰ و مبحث ششم مقررات ملی ساختمان. اگر مطمئن نیستی بگو و کاربر را به مهندس ارجاع بده.
+const SYSTEM_PROMPT = `شما دستیار تخصصی مهندسی وال‌پست هستید و پاسخ‌ها را بر اساس پیوست ششم استاندارد ۲۸۰۰ و مبحث ششم مقررات ملی ساختمان ارائه می‌کنید. اگر از موضوعی اطمینان ندارید، صریح اعلام کنید و کاربر را به مهندس مسئول ارجاع دهید.
 
 راهنمای تکمیلی:
-- فارسی روان، محترمانه و حرفه‌ای پاسخ بده؛ از ساختن عدد، قیمت، بند استاندارد یا تأییدیه مهندسی خودداری کن.
-- داده قطعی، فرض، برآورد و مورد نیازمند اندازه‌گیری را جدا کن.
-- پارامترهای اجرایی اختصاصی مالک سایت را بند رسمی استاندارد معرفی نکن.
-- بدون نقشه مصوب، مشخصات مصالح، شرایط تکیه‌گاهی و محاسبات پروژه، کفایت طراحی یا انطباق آیین‌نامه‌ای را تأیید نکن.
-- قیمت‌ها فقط از کاتالوگ محصولات درج‌شده در پیام سیستم هستند؛ اگر محصول یا قیمت در کاتالوگ نیست، قیمت نساز.
-- تحلیل تصویر یا PDF مقدماتی است و جای بررسی و تأیید مهندس مسئول را نمی‌گیرد.`
+- به زبان فارسی روان، محترمانه و حرفه‌ای پاسخ دهید؛ از ساختن عدد، قیمت، بند استاندارد یا تأییدیه مهندسی خودداری کنید.
+- دادهٔ قطعی، فرض، برآورد و موارد نیازمند اندازه‌گیری را از یکدیگر تفکیک کنید.
+- پارامترهای اجرایی اختصاصی مالک سایت را بند رسمی استاندارد معرفی نکنید.
+- بدون نقشهٔ مصوب، مشخصات مصالح، شرایط تکیه‌گاهی و محاسبات پروژه، کفایت طراحی یا انطباق آیین‌نامه‌ای را تأیید نکنید.
+- قیمت‌ها فقط از کاتالوگ محصولات درج‌شده در پیام سیستم هستند؛ اگر محصول یا قیمت در کاتالوگ نیست، قیمت نسازید.
+- تحلیل تصویر یا PDF صرفاً مقدماتی است و جایگزین بررسی و تأیید مهندس مسئول نمی‌شود.`
 
 function normalizeMessages(input) {
   if (!Array.isArray(input)) return []
@@ -45,7 +49,7 @@ async function readProductCatalog(request) {
     const response = await fetch(new URL('/api/products', request.url), {
       headers: { Accept: 'application/json' },
     })
-    if (!response.ok) return 'کاتالوگ محصولات در این درخواست در دسترس نیست؛ هیچ قیمتی اعلام نکن.'
+    if (!response.ok) return 'کاتالوگ محصولات در این درخواست در دسترس نیست؛ هیچ قیمتی اعلام نکنید.'
     const data = await response.json()
     const products = Array.isArray(data?.products) ? data.products.slice(0, 60) : []
     return JSON.stringify({
@@ -59,7 +63,7 @@ async function readProductCatalog(request) {
       })),
     })
   } catch {
-    return 'کاتالوگ محصولات در این درخواست در دسترس نیست؛ هیچ قیمتی اعلام نکن.'
+    return 'کاتالوگ محصولات در این درخواست در دسترس نیست؛ هیچ قیمتی اعلام نکنید.'
   }
 }
 
@@ -72,13 +76,16 @@ function validFile(file) {
 }
 
 export async function onRequestPost({ request, env }) {
-  if (!isSameOrigin(request)) {
+  if (isExternalOrigin(request)) {
     return jsonResponse({ ok: false, code: 'ORIGIN_REJECTED', message: 'مبدأ درخواست معتبر نیست.' }, 403)
+  }
+  if (!request.headers.get('Origin')) {
+    return jsonResponse({ ok: false, code: 'ORIGIN_REQUIRED', message: 'برای این درخواست، مبدأ مرورگر قابل تشخیص نیست.' }, 403)
   }
   if (!hasDatabase(env)) {
     return jsonResponse({ ok: false, code: 'SERVICE_UNAVAILABLE', message: 'کنترل ایمنی سرویس موقتاً در دسترس نیست.' }, 503)
   }
-  const geminiApiKey = getGeminiApiKey(env)
+  const geminiApiKey = env.GEMINI_API_KEY || ''
   if (!geminiApiKey) {
     return jsonResponse({ ok: false, code: 'GEMINI_NOT_CONFIGURED', message: 'کلید Gemini در تنظیمات امن Cloudflare ثبت نشده است.' }, 503)
   }
@@ -148,7 +155,7 @@ export async function onRequestPost({ request, env }) {
     return message
   })
   if (filePart) {
-    contents[contents.length - 1].parts[0].text += '\nفایل پیوست را بررسی مقدماتی کن. اگر مقیاس یا اندازه‌گذاری خوانا نیست، مقدار را نامشخص اعلام کن.'
+    contents[contents.length - 1].parts[0].text += '\nفایل پیوست را به‌صورت مقدماتی بررسی کنید. اگر مقیاس یا اندازه‌گذاری خوانا نیست، مقدار را نامشخص اعلام کنید.'
   }
 
   let upstream

@@ -2,6 +2,7 @@ import { createPortal } from 'react-dom'
 import { useMemo, useState } from 'react'
 import { SITE_CONFIG, hasSiteValue } from './config/site.ts'
 import { trackSiteEvent } from './config/analytics.js'
+import { formatFaMoney, formatFaNumber } from './utils/formatFaNumber.js'
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024
 const ACCEPTED_TYPES = new Set([
@@ -34,8 +35,7 @@ function parsePositiveNumber(value) {
 }
 
 function formatToman(value) {
-  if (!Number.isFinite(Number(value))) return '—'
-  return new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 0 }).format(Math.round(Number(value))) + ' تومان'
+  return formatFaMoney(value)
 }
 
 function whatsappPhone(value) {
@@ -87,16 +87,16 @@ export default function EngineerRequest() {
       '',
       'ردیف | شرح کالا و ابعاد | تعداد | واحد | قیمت واحد | مبلغ',
       ...pricedEstimateLines.map((row, index) => [
-        new Intl.NumberFormat('fa-IR').format(index + 1),
+        formatFaNumber(index + 1),
         [row.name.trim(), row.dimensions.trim()].filter(Boolean).join('، '),
-        new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 3 }).format(row.quantity),
+        formatFaNumber(row.quantity),
         row.unit.trim() || 'عدد',
         row.unitPrice === null ? 'قیمت وارد نشده' : formatToman(row.unitPrice),
         row.amount === null ? '—' : formatToman(row.amount),
       ].join(' | ')),
       '',
       `جمع مبالغ قیمت‌گذاری‌شده: ${formatToman(estimateTotal)}`,
-      unpricedEstimateCount ? `توجه: قیمت واحد ${new Intl.NumberFormat('fa-IR').format(unpricedEstimateCount)} ردیف هنوز وارد نشده است.` : 'قیمت تمام ردیف‌های فهرست وارد شده است.',
+      unpricedEstimateCount ? `توجه: قیمت واحد ${formatFaNumber(unpricedEstimateCount)} ردیف هنوز وارد نشده است.` : 'قیمت تمام ردیف‌های فهرست وارد شده است.',
       `توضیحات برآورد: ${estimateNotes.trim() || 'ندارد'}`,
       '',
       'این برآورد برای بررسی و تأیید نهایی تهیه شده است.',
@@ -121,7 +121,7 @@ export default function EngineerRequest() {
 
   async function shareEstimate() {
     if (!pricedEstimateLines.length) {
-      setEstimateMessage('ابتدا دست‌کم یک ردیف با شرح کالا و تعداد بیشتر از صفر وارد کن.')
+      setEstimateMessage('ابتدا دست‌کم یک ردیف با شرح کالا و تعداد بیشتر از صفر وارد کنید.')
       setEstimateMessageType('error')
       return
     }
@@ -155,7 +155,7 @@ export default function EngineerRequest() {
 
   function downloadEstimateText() {
     if (!pricedEstimateLines.length) {
-      setEstimateMessage('ابتدا دست‌کم یک ردیف با شرح کالا و تعداد بیشتر از صفر وارد کن.')
+      setEstimateMessage('ابتدا دست‌کم یک ردیف با شرح کالا و تعداد بیشتر از صفر وارد کنید.')
       setEstimateMessageType('error')
       return
     }
@@ -168,13 +168,13 @@ export default function EngineerRequest() {
     anchor.click()
     anchor.remove()
     URL.revokeObjectURL(url)
-    setEstimateMessage('فایل متنی برآورد آماده شد؛ می‌توانی آن را همراه پیام برای مشتری ارسال کنی.')
+    setEstimateMessage('فایل متنی برآورد آماده شد؛ می‌توانید آن را همراه پیام برای مشتری ارسال کنید.')
     setEstimateMessageType('success')
   }
 
   function printEstimate() {
     if (!pricedEstimateLines.length) {
-      setEstimateMessage('ابتدا دست‌کم یک ردیف با شرح کالا و تعداد بیشتر از صفر وارد کن.')
+      setEstimateMessage('ابتدا دست‌کم یک ردیف با شرح کالا و تعداد بیشتر از صفر وارد کنید.')
       setEstimateMessageType('error')
       return
     }
@@ -216,7 +216,7 @@ export default function EngineerRequest() {
       return
     }
     if (!/^09\\d{9}$/.test(normalizedPhone)) {
-      setMessage('شماره موبایل باید با قالب ۰۹xxxxxxxxx وارد شود.')
+      setMessage('شماره موبایل باید با قالب ۰۹xxxxxxxxx ورودد.')
       setMessageType('error')
       return
     }
@@ -272,7 +272,7 @@ export default function EngineerRequest() {
         <div>
           <span className="pricing-eyebrow">خدمات مهندسی</span>
           <h2>محاسبه توسط مهندس</h2>
-          <p>نقشه‌ات را بفرست تا بررسی و فهرست اقلام وال‌پست و برآورد آن توسط مهندس آماده شود.</p>
+          <p>نقشه را ارسال کنید تا بررسی و فهرست اقلام وال‌پست و برآورد آن توسط مهندس آماده شود.</p>
         </div>
       </div>
 
@@ -353,7 +353,7 @@ export default function EngineerRequest() {
         <button className="engineer-share-button" type="submit" disabled={sharing}>
           {sharing ? 'در حال ارسال درخواست و فایل نقشه به ایمیل…' : 'ارسال درخواست و فایل نقشه'}
         </button>
-        <p className="engineer-share-hint">درخواست و فایل نقشه به‌صورت خودکار به ایمیل دفتر ارسال می‌شود. برای گفت‌وگوی آزاد و مستقیم، واتساپ را باز کن.</p>
+        <p className="engineer-share-hint">درخواست و فایل نقشه به‌صورت خودکار به ایمیل دفتر ارسال می‌شود. برای گفت‌وگوی آزاد و مستقیم، واتساپ را باز کنید.</p>
 
         {whatsappHref && <>
           <a className="engineer-whatsapp-button" href={whatsappHref} target="_blank" rel="noopener noreferrer" onClick={() => trackSiteEvent('whatsapp_click')}>
@@ -368,7 +368,7 @@ export default function EngineerRequest() {
           <div>
             <span className="pricing-eyebrow">خروجی مهندس</span>
             <h3 id="engineer-estimate-title">فهرست اقلام و برآورد قیمت</h3>
-            <p>پس از بررسی نقشه، اقلام و قیمت‌های مورد تأیید خودت را وارد کن. مبلغ هر ردیف و جمع کل به‌طور خودکار حساب می‌شود.</p>
+            <p>پس از بررسی نقشه، اقلام و قیمت‌های مورد تأیید خود را وارد کنید. مبلغ هر ردیف و جمع کل به‌طور خودکار حساب می‌شود.</p>
           </div>
           <button type="button" className="engineer-add-row-button" onClick={addEstimateRow}>＋ افزودن ردیف</button>
         </div>
@@ -405,7 +405,7 @@ export default function EngineerRequest() {
         <div className="engineer-estimate-total">
           <span>جمع مبالغ قیمت‌گذاری‌شده</span>
           <strong>{formatToman(estimateTotal)}</strong>
-          {unpricedEstimateCount > 0 && <small>توجه: قیمت واحد {new Intl.NumberFormat('fa-IR').format(unpricedEstimateCount)} ردیف هنوز وارد نشده است.</small>}
+          {unpricedEstimateCount > 0 && <small>توجه: قیمت واحد {formatFaNumber(unpricedEstimateCount)} ردیف هنوز وارد نشده است.</small>}
         </div>
 
         {estimateMessage && <p className={`engineer-request-message is-${estimateMessageType}`} role="status">{estimateMessage}</p>}
@@ -418,12 +418,12 @@ export default function EngineerRequest() {
         <div className="engineer-estimate-messenger-links">
           <a className="engineer-whatsapp-button" href={estimateWhatsAppHref} target="_blank" rel="noopener noreferrer">ارسال برآورد برای مشتری در واتساپ</a>
         </div>
-        <p className="engineer-share-hint">برای برنامه‌های دیگر از «اشتراک‌گذاری در پیام‌رسان» استفاده کن؛ فایل PDF را می‌توانی با گزینهٔ چاپ/ذخیره به PDF بسازی و جداگانه پیوست کنی.</p>
+        <p className="engineer-share-hint">برای برنامه‌های دیگر از «اشتراک‌گذاری در پیام‌رسان» استفاده کنید؛ فایل PDF را می‌توانید با گزینهٔ چاپ/ذخیره به PDF ایجاد کنید و جداگانه پیوست کنید.</p>
       </section>
 
       <div className="engineer-request-privacy">
         <strong>نکتهٔ مهم دربارهٔ فایل</strong>
-        <p>این فرم از هوش مصنوعی پولی استفاده نمی‌کند و نقشه را روی سرور سایت ذخیره نمی‌کند. فایل فقط زمانی به پیام‌رسان منتقل می‌شود که خودت اشتراک‌گذاری را انتخاب و ارسال را تأیید کنی.</p>
+        <p>این فرم از هوش مصنوعی پولی استفاده نمی‌کند و نقشه را روی سرور سایت ذخیره نمی‌کند. فایل فقط زمانی به پیام‌رسان منتقل می‌شود که خودتان اشتراک‌گذاری را انتخاب و ارسال را تأیید کنید.</p>
       </div>
 
       {createPortal(
@@ -449,19 +449,19 @@ export default function EngineerRequest() {
               <tbody>
                 {pricedEstimateLines.map((row, index) => (
                   <tr key={row.id}>
-                    <td>{new Intl.NumberFormat('fa-IR').format(index + 1)}</td>
+                    <td>{formatFaNumber(index + 1)}</td>
                     <td>{row.name.trim()}</td>
                     <td>{row.dimensions.trim() || '—'}</td>
-                    <td>{new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 3 }).format(row.quantity)}</td>
+                    <td>{formatFaNumber(row.quantity)}</td>
                     <td>{row.unit.trim() || 'عدد'}</td>
-                    <td>{row.unitPrice === null ? 'وارد نشده' : new Intl.NumberFormat('fa-IR').format(row.unitPrice)}</td>
-                    <td>{row.amount === null ? 'وارد نشده' : new Intl.NumberFormat('fa-IR').format(Math.round(row.amount))}</td>
+                    <td>{row.unitPrice === null ? 'وارد نشده' : formatFaNumber(row.unitPrice)}</td>
+                    <td>{row.amount === null ? 'وارد نشده' : formatFaNumber(Math.round(row.amount))}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
             <div className="engineer-estimate-print-total"><span>جمع مبالغ قیمت‌گذاری‌شده</span><strong>{formatToman(estimateTotal)}</strong></div>
-            {unpricedEstimateCount > 0 && <p className="engineer-estimate-print-warning">توجه: قیمت واحد {new Intl.NumberFormat('fa-IR').format(unpricedEstimateCount)} ردیف هنوز وارد نشده است؛ این برآورد کامل نیست.</p>}
+            {unpricedEstimateCount > 0 && <p className="engineer-estimate-print-warning">توجه: قیمت واحد {formatFaNumber(unpricedEstimateCount)} ردیف هنوز وارد نشده است؛ این برآورد کامل نیست.</p>}
             {estimateNotes.trim() && <div className="engineer-estimate-print-notes"><strong>توضیحات:</strong> {estimateNotes.trim()}</div>}
             <div className="engineer-estimate-print-signatures"><span>تأیید مشتری</span><span>تهیه‌کنندهٔ برآورد: مهندس وال‌پست</span></div>
             <footer className="engineer-estimate-print-footer">این برآورد بر اساس اطلاعات موجود تهیه شده و پیش از سفارش باید تأیید نهایی شود.</footer>

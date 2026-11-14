@@ -5,6 +5,7 @@ import './App.css'
 import './EliteDesignSystem.css'
 import './ThemeRefresh.css'
 import { trackSiteEvent } from './config/analytics.js'
+import { formatFaNumber } from './utils/formatFaNumber.js'
 const EngineeringAssistant = lazy(() => import('./EngineeringAssistant.jsx'))
 const QuickWallpostCalculator = lazy(() => import('./QuickWallpostCalculator.jsx'))
 const WallpostRegulations = lazy(() => import('./WallpostRegulations.jsx'))
@@ -19,6 +20,42 @@ const STORAGE_KEY = 'mohandes-wallpost-projects'
 const DB_NAME = 'mohandes-wallpost-files'
 const STORE_NAME = 'attachments'
 const ANALYSIS_KEY = 'mohandes-wallpost-analysis'
+
+const ROUTE_TO_SECTION = Object.freeze({
+  '/services': '__services__',
+  '/calculator': 'محاسبات وال‌پست',
+  '/assistant': 'دستیار هوشمند مهندسی',
+  '/plan-analysis': 'تحلیل هوشمند نقشه',
+  '/engineer-request': 'محاسبه توسط مهندس',
+  '/products': 'قیمت روز محصولات',
+  '/regulations': 'قوانین و ضوابط وال‌پست',
+  '/projects': 'مدیریت پروژه‌ها',
+})
+const SECTION_TO_ROUTE = Object.freeze({
+  '__services__': '/services',
+  'محاسبات وال‌پست': '/calculator',
+  'دستیار هوشمند مهندسی': '/assistant',
+  'تحلیل هوشمند نقشه': '/plan-analysis',
+  'محاسبه توسط مهندس': '/engineer-request',
+  'قیمت روز محصولات': '/products',
+  'قوانین و ضوابط وال‌پست': '/regulations',
+  'مدیریت پروژه‌ها': '/projects',
+  'پنل مدیریت': '/projects',
+})
+const ROUTE_META = Object.freeze({
+  '__services__': ['خدمات وال‌پست | مهندس وال‌پست', 'معرفی خدمات محاسبه، دستیار مهندسی، تحلیل نقشه و بررسی تخصصی وال‌پست.'],
+  'محاسبات وال‌پست': ['محاسبه وال‌پست | مهندس وال‌پست', 'محاسبه و برآورد اولیه اجزای وال‌پست با ابزار تخصصی مهندس وال‌پست.'],
+  'دستیار هوشمند مهندسی': ['دستیار مهندسی وال‌پست | مهندس وال‌پست', 'پرسش‌های فنی وال‌پست را با دستیار مهندسی مطرح کنید؛ پاسخ‌ها نیازمند بررسی مهندس مسئول هستند.'],
+  'تحلیل هوشمند نقشه': ['تحلیل نقشه ساختمان | مهندس وال‌پست', 'ثبت نقشه برای تحلیل مقدماتی و بررسی مهندسی وال‌پست.'],
+  'محاسبه توسط مهندس': ['درخواست بررسی مهندس | مهندس وال‌پست', 'ثبت درخواست بررسی نقشه و برآورد وال‌پست توسط مهندس.'],
+  'قیمت روز محصولات': ['قیمت محصولات و پیش‌فاکتور | مهندس وال‌پست', 'مشاهده قیمت محصولات وال‌پست، انتخاب اقلام و ساخت پیش‌فاکتور.'],
+  'قوانین و ضوابط وال‌پست': ['قوانین و ضوابط وال‌پست | مهندس وال‌پست', 'راهنمای ضوابط فنی و نکات اجرایی وال‌پست.'],
+  'مدیریت پروژه‌ها': ['پروژه‌های مشتریان | مهندس وال‌پست', 'مدیریت پروژه‌ها و فایل‌های ثبت‌شده در حساب کاربری.'],
+})
+function getRouteSection(pathname) {
+  const path = pathname.replace(/\/+$/, '') || '/'
+  return path === '/' ? null : (ROUTE_TO_SECTION[path] ?? null)
+}
 
 const emptyForm = {
   name: '',
@@ -206,7 +243,7 @@ function AuthScreen({ mode, setMode, form, setForm, message, busy, onSubmit, onC
         </div>
         <h2 style={{ margin: '0 0 8px', fontSize: '20px', color: '#20242b' }}>{registerMode ? 'ساخت حساب کاربری' : 'ورود به حساب کاربری'}</h2>
         <p style={{ margin: '0 0 22px', color: '#5e6878', lineHeight: 1.8, fontSize: '14px' }}>
-          {registerMode ? 'برای استفاده از محیط کاری یک حساب بساز.' : 'ایمیل و رمز عبور حساب خود را وارد کن.'}
+          {registerMode ? 'برای استفاده از محیط کاری یک حساب ایجاد کنید.' : 'ایمیل و رمز عبور حساب خود را وارد کنید.'}
         </p>
         {onCancel && <button type="button" onClick={onCancel} style={{ margin: '0 0 16px', border: '1px solid #e1e5eb', borderRadius: '9px', background: '#fff', padding: '9px 12px', color: '#596273', cursor: 'pointer', fontSize: '13px' }}>بازگشت به محاسبه بدون ثبت‌نام</button>}
         <form onSubmit={onSubmit} style={{ display: 'grid', gap: '15px' }}>
@@ -226,16 +263,16 @@ function AuthScreen({ mode, setMode, form, setForm, message, busy, onSubmit, onC
             />
           </label>
           {message && <p role="status" style={{ margin: 0, padding: '11px 12px', background: '#fff4e5', border: '1px solid #f2d1a3', borderRadius: '9px', color: '#7a4310', fontSize: '13px', lineHeight: 1.8 }}>{message}</p>}
-          <button type="submit" disabled={busy} style={buttonStyle}>{busy ? 'لطفاً صبر کن…' : registerMode ? 'ساخت حساب و ورود' : 'ورود'}</button>
+          <button type="submit" disabled={busy} style={buttonStyle}>{busy ? 'لطفاً منتظر بمانید…' : registerMode ? 'ساخت حساب و ورود' : 'ورود'}</button>
         </form>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', marginTop: '18px', color: '#596273', fontSize: '14px' }}>
           <span>{registerMode ? 'قبلاً حساب ساخته‌ای؟' : 'حساب نداری؟'}</span>
           <button type="button" onClick={() => setMode(registerMode ? 'login' : 'register')} style={{ border: 0, background: 'transparent', padding: '5px', color: '#8a6500', fontWeight: 800, cursor: 'pointer' }}>
-            {registerMode ? 'وارد شو' : 'حساب بساز'}
+            {registerMode ? 'ورود' : 'ساخت حساب'}
           </button>
         </div>
         <p style={{ margin: '20px 0 0', paddingTop: '14px', borderTop: '1px solid #eceff3', color: '#737d8e', fontSize: '11px', lineHeight: 1.8 }}>
-          نسخهٔ آزمایشی: تأیید ایمیل و بازیابی رمز عبور هنوز فعال نشده است. فعلاً اطلاعات محرمانه یا پرونده‌های حساس واقعی بارگذاری نکن.
+          نسخهٔ آزمایشی: تأیید ایمیل و بازیابی رمز عبور هنوز فعال نشده است. فعلاً اطلاعات محرمانه یا پرونده‌های حساس واقعی بارگذاری نکنید.
         </p>
       </section>
     </div>
@@ -248,12 +285,12 @@ export default function App() {
   const [analysisTurnstileToken, setAnalysisTurnstileToken] = useState('')
   const [authLoading, setAuthLoading] = useState(authEnabled)
   const [authMode, setAuthMode] = useState('register')
-  const [authPanelOpen, setAuthPanelOpen] = useState(false)
+  const [authPanelOpen, setAuthPanelOpen] = useState(() => ['/plan-analysis', '/projects'].includes(window.location.pathname.replace(/\/+$/, '') || '/'))
   const [authForm, setAuthForm] = useState({ email: '', password: '' })
   const [authMessage, setAuthMessage] = useState('')
   const [authBusy, setAuthBusy] = useState(false)
   const [userStorageReady, setUserStorageReady] = useState(!authEnabled)
-  const [selected, setSelected] = useState(null)
+  const [selected, setSelected] = useState(() => getRouteSection(window.location.pathname))
   const navigationInitialized = useRef(false)
   const skipNextHistoryPush = useRef(false)
   const [assistantPrompt, setAssistantPrompt] = useState('')
@@ -262,7 +299,7 @@ export default function App() {
   useEffect(() => {
     const currentState = window.history.state || {}
     if (!navigationInitialized.current) {
-      window.history.replaceState({ ...currentState, mwAppNavigation: true, selected }, '')
+      window.history.replaceState({ ...currentState, mwAppNavigation: true, selected }, '', SECTION_TO_ROUTE[selected] || '/')
       navigationInitialized.current = true
       return
     }
@@ -272,14 +309,15 @@ export default function App() {
       return
     }
 
-    window.history.pushState({ ...currentState, mwAppNavigation: true, selected }, '')
+    window.history.pushState({ ...currentState, mwAppNavigation: true, selected }, '', SECTION_TO_ROUTE[selected] || '/')
   }, [selected])
 
   useEffect(() => {
     function handleAppPopState(event) {
-      if (!event.state?.mwAppNavigation) return
       skipNextHistoryPush.current = true
-      setSelected(typeof event.state.selected === 'string' ? event.state.selected : null)
+      setSelected(event.state?.mwAppNavigation && typeof event.state.selected === 'string'
+        ? event.state.selected
+        : getRouteSection(window.location.pathname))
       setMobileMenuOpen(false)
     }
 
@@ -288,7 +326,7 @@ export default function App() {
   }, [])
 
   useEffect(() => {
-    const privatePanel = Boolean(authUser || selected)
+    const privatePanel = Boolean(authUser || ['تحلیل هوشمند نقشه', 'مدیریت پروژه‌ها', 'پنل مدیریت'].includes(selected))
     let robots = document.querySelector('meta[name="robots"]')
     if (!robots) {
       robots = document.createElement('meta')
@@ -297,6 +335,30 @@ export default function App() {
     }
     robots.content = privatePanel ? 'noindex,nofollow' : 'index,follow'
   }, [authUser, selected])
+
+  useEffect(() => {
+    const meta = ROUTE_META[selected] || ['مهندس وال‌پست | فروش و اجرای تخصصی وال‌پست', 'فروش و اجرای تخصصی وال‌پست؛ محاسبه، برآورد قیمت، خدمات مهندسی و بررسی نقشه‌های ساختمانی.']
+    document.title = meta[0]
+    let description = document.querySelector('meta[name="description"]')
+    if (!description) {
+      description = document.createElement('meta')
+      description.name = 'description'
+      document.head.appendChild(description)
+    }
+    description.content = meta[1]
+    const socialTitle = document.querySelector('meta[property="og:title"]')
+    if (socialTitle) socialTitle.content = meta[0]
+    const socialDescription = document.querySelector('meta[property="og:description"]')
+    if (socialDescription) socialDescription.content = meta[1]
+    const twitterTitle = document.querySelector('meta[name="twitter:title"]')
+    if (twitterTitle) twitterTitle.content = meta[0]
+    const twitterDescription = document.querySelector('meta[name="twitter:description"]')
+    if (twitterDescription) twitterDescription.content = meta[1]
+    const socialUrl = document.querySelector('meta[property="og:url"]')
+    if (socialUrl) socialUrl.content = window.location.origin + (SECTION_TO_ROUTE[selected] || '/')
+    let canonical = document.querySelector('link[rel="canonical"]')
+    if (canonical) canonical.href = window.location.origin + (SECTION_TO_ROUTE[selected] || '/')
+  }, [selected])
 
   useEffect(() => {
     if (selected !== 'تحلیل هوشمند نقشه' || !authUser || !TURNSTILE_SITE_KEY) return undefined
@@ -377,7 +439,7 @@ export default function App() {
         }
       })
       .catch(() => {
-        if (!cancelled) setAuthMessage('اتصال به سرویس حساب کاربری برقرار نشد. وضعیت انتشار آخرین نسخه را بررسی کن.')
+        if (!cancelled) setAuthMessage('اتصال به سرویس حساب کاربری برقرار نشد. وضعیت انتشار آخرین نسخه را بررسی کنید.')
       })
       .finally(() => {
         if (!cancelled) setAuthLoading(false)
@@ -505,7 +567,7 @@ export default function App() {
     try {
       localStorage.setItem(key, JSON.stringify(analysisRecords))
     } catch {
-      setMessage('ذخیره اطلاعات بررسی نقشه ناموفق بود. فضای ذخیره مرورگر را بررسی کن.')
+      setMessage('ذخیره اطلاعات بررسی نقشه ناموفق بود. فضای ذخیره مرورگر را بررسی کنید.')
     }
   }, [analysisRecords, authEnabled, authUser?.id, authLoading, userStorageReady])
 
@@ -528,7 +590,7 @@ export default function App() {
       })
       const data = await response.json().catch(() => ({}))
       if (!response.ok || !data.ok || !data.user) {
-        setAuthMessage(data.message || 'درخواست انجام نشد؛ دوباره امتحان کن.')
+        setAuthMessage(data.message || 'درخواست انجام نشد؛ دوباره تلاش کنید.')
         return
       }
       setUserStorageReady(false)
@@ -582,7 +644,7 @@ export default function App() {
         ['image/jpeg', 'image/png', 'image/webp'].includes(file.type)
 
       if (!validType) {
-        setMessage(`فرمت «${file.name}» پشتیبانی نمی‌شود. PDF، JPG، PNG یا WebP انتخاب کن.`)
+        setMessage(`فرمت «${file.name}» پشتیبانی نمی‌شود. PDF، JPG، PNG یا WebP انتخاب کنید.`)
         return false
       }
 
@@ -606,7 +668,7 @@ export default function App() {
       )
 
       if (unique.length > 10) {
-        setMessage('برای هر پروژه حداکثر ۱۰ فایل انتخاب کن.')
+        setMessage('برای هر پروژه حداکثر ۱۰ فایل انتخاب کنید.')
         return unique.slice(0, 10)
       }
 
@@ -625,7 +687,7 @@ export default function App() {
     if (saving) return
 
     if (!form.name.trim() || !form.city.trim()) {
-      setMessage('نام پروژه و شهر را وارد کن.')
+      setMessage('نام پروژه و شهر را وارد کنید.')
       return
     }
 
@@ -691,7 +753,7 @@ export default function App() {
       setFiles([])
       setMessage(projectSyncMessage)
     } catch (error) {
-      setMessage('ذخیره فایل ناموفق بود. فضای مرورگر را بررسی کن و دوباره تلاش کن.')
+      setMessage('ذخیره فایل ناموفق بود. فضای مرورگر را بررسی کنید و دوباره تلاش کنید.')
     } finally {
       setSaving(false)
     }
@@ -803,7 +865,7 @@ async function openSavedFile(file) {
 
   function calculateMissingDimension() {
     if (!currentAnalysisFile) {
-      setMessage('ابتدا یک فایل نقشه انتخاب کن.')
+      setMessage('ابتدا یک فایل نقشه انتخاب کنید.')
       return
     }
 
@@ -814,12 +876,12 @@ async function openSavedFile(file) {
       .filter((index) => index !== -1)
 
     if (!Number.isFinite(total) || total <= 0) {
-      setMessage('طول کلی را با عددی بزرگ‌تر از صفر وارد کن.')
+      setMessage('طول کلی را با عددی بزرگ‌تر از صفر وارد کنید.')
       return
     }
 
     if (missingIndexes.length !== 1) {
-      setMessage('برای محاسبه، دقیقاً مقدار یکی از سه بخش را خالی بگذار و دو مقدار دیگر را وارد کن.')
+      setMessage('برای محاسبه، دقیقاً مقدار یکی از سه بخش را خالی بگذارید و دو مقدار دیگر را وارد کنید.')
       return
     }
 
@@ -843,11 +905,11 @@ async function openSavedFile(file) {
         ...worksheet,
         result: {
           status: 'contradiction',
-          message: `تناقض: مجموع بخش‌های معلوم (${knownSum.toLocaleString('fa-IR')}) با طول کلی (${total.toLocaleString('fa-IR')}) سازگار نیست.`,
+          message: `تناقض: مجموع بخش‌های معلوم (${formatFaNumber(knownSum)}) با طول کلی (${formatFaNumber(total)}) سازگار نیست.`,
           updatedAt: stamp,
         },
       })
-      setMessage('تناقض ابعادی ثبت شد؛ اعداد ورودی را بررسی کن.')
+      setMessage('تناقض ابعادی ثبت شد؛ اعداد ورودی را بررسی کنید.')
       return
     }
 
@@ -860,7 +922,7 @@ async function openSavedFile(file) {
         missingIndex,
         missingLabel,
         value: rounded,
-        message: `مقدار محاسبه‌شده برای «${missingLabel}»: ${rounded.toLocaleString('fa-IR')} سانتی‌متر.`,
+        message: `مقدار محاسبه‌شده برای «${missingLabel}»: ${formatFaNumber(rounded)} سانتی‌متر.`,
         updatedAt: stamp,
       },
     })
@@ -880,7 +942,7 @@ async function openSavedFile(file) {
     try {
       const attachment = await getAttachment(currentAnalysisFile.id)
       if (!attachment?.blob) {
-        setMessage('فایل نقشه در حافظه مرورگر پیدا نشد. دوباره آن را از بخش مدیریت پروژه‌ها بارگذاری کن.')
+        setMessage('فایل نقشه در حافظه مرورگر پیدا نشد. دوباره آن را از بخش مدیریت پروژه‌ها بارگذاری کنید.')
         return
       }
 
@@ -956,7 +1018,7 @@ async function openSavedFile(file) {
           updatedAt: new Date().toLocaleString('fa-IR'),
         },
       }))
-      setMessage(`تحلیل اولیه تمام شد: ${detectedEntities.length.toLocaleString('fa-IR')} عنصر شناسایی‌شده به فهرست اضافه شد. همه موارد نیازمند بررسی مهندس هستند.`)
+      setMessage(`تحلیل اولیه تمام شد: ${formatFaNumber(detectedEntities.length)} عنصر شناسایی‌شده به فهرست اضافه شد. همه موارد نیازمند بررسی مهندس هستند.`)
     } catch {
       setMessage('در حال حاضر ارتباط با سرویس تحلیل برقرار نشد. لطفاً کمی بعد دوباره تلاش کنید یا درخواست بررسی توسط مهندس را ثبت کنید.')
     } finally {
@@ -966,7 +1028,7 @@ async function openSavedFile(file) {
 
   function saveAnalysisRecord() {
     if (!currentAnalysisProject) {
-      setMessage('ابتدا یک پروژه انتخاب کن.')
+      setMessage('ابتدا یک پروژه انتخاب کنید.')
       return
     }
     if (!currentAnalysisFile) {
@@ -1024,7 +1086,7 @@ async function openSavedFile(file) {
       source: 'ثبت دستی',
     }
     updatePlanEntities((entities) => [...entities, entity])
-    setMessage('یک ردیف جدید اضافه شد. اطلاعات را از روی نقشه وارد و بررسی کن.')
+    setMessage('یک ردیف جدید اضافه شد. اطلاعات را از روی نقشه وارد و بررسی کنید.')
   }
 
   function updatePlanEntity(entityId, field, value) {
@@ -1039,7 +1101,7 @@ async function openSavedFile(file) {
 
   function exportAnalysisFileRecord() {
     if (!currentAnalysisProject || !currentAnalysisFile) {
-      setMessage('ابتدا پروژه و فایل نقشه را انتخاب کن.')
+      setMessage('ابتدا پروژه و فایل نقشه را انتخاب کنید.')
       return
     }
 
@@ -1083,17 +1145,18 @@ async function openSavedFile(file) {
     return <div dir="rtl" style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', fontFamily: 'Tahoma, Arial, sans-serif', color: '#444' }}>در حال بررسی حساب کاربری…</div>
   }
   if (authEnabled && !authUser && authPanelOpen) {
-    return <AuthScreen mode={authMode} setMode={(mode) => { setAuthMode(mode); setAuthMessage('') }} form={authForm} setForm={setAuthForm} message={authMessage} busy={authBusy} onSubmit={submitAuth} onCancel={() => setAuthPanelOpen(false)} />
+    return <AuthScreen mode={authMode} setMode={(mode) => { setAuthMode(mode); setAuthMessage('') }} form={authForm} setForm={setAuthForm} message={authMessage} busy={authBusy} onSubmit={submitAuth} onCancel={() => { setAuthPanelOpen(false); if (selected === 'تحلیل هوشمند نقشه' || selected === 'مدیریت پروژه‌ها') navigateTo(null) }} />
   }
 
-  if (!selected) {
-    const openAccount = () => {
+  if (!selected || selected === '__services__') {
+    const openAccount = (nextSection) => {
       if (authEnabled && !authUser) {
+        if (nextSection) navigateTo(nextSection)
         setAuthMode('login')
         setAuthPanelOpen(true)
         return
       }
-      navigateTo('مدیریت پروژه‌ها')
+      navigateTo(nextSection || 'مدیریت پروژه‌ها')
     }
 
     return (
@@ -1228,7 +1291,7 @@ async function openSavedFile(file) {
             <div className="section-heading">
               <div>
                 <h2>ابزارهای نرم‌افزار</h2>
-                <p>بخش موردنظر خود را انتخاب کن.</p>
+                <p>بخش موردنظر خود را انتخاب کنید.</p>
               </div>
               <span className="version-tag">نسخه اولیه</span>
             </div>
@@ -1259,7 +1322,7 @@ async function openSavedFile(file) {
         {selected === 'مدیریت پروژه‌ها' && authUser && (
           <section className="work-panel">
             <h2>ثبت پروژه و بارگذاری نقشه</h2>
-            <p>اطلاعات ساختمان را وارد کن و نقشه‌های PDF یا عکس را به پروژه پیوست کن.</p>
+            <p>اطلاعات ساختمان را وارد کنید و نقشه‌های PDF یا عکس را به پروژه پیوست کنید.</p>
             {authEnabled && <p className="form-message" role="note">مشخصات پروژه‌ها با حساب کاربری در D1 همگام می‌شود؛ فایل‌های نقشه فعلاً در حافظه مرورگر همین دستگاه (IndexedDB) نگهداری می‌شوند و هنوز فضای فایل ابری ندارند.</p>}
 
             <form className="project-form" onSubmit={saveProject}>
@@ -1389,13 +1452,13 @@ async function openSavedFile(file) {
             <button className="close-button" onClick={() => setSelected(null)}>بازگشت به داشبورد ×</button>
             <h2>آماده‌سازی نقشه برای بررسی</h2>
             <p>
-              پروژه و فایل نقشه را انتخاب کن و نوع نقشه و یادداشت‌های مهندسی را ثبت کن.
+              پروژه و فایل نقشه را انتخاب کنید و نوع نقشه و یادداشت‌های مهندسی را ثبت کنید.
               اطلاعات این بخش در همین مرورگر ذخیره می‌شود.
             </p>
 
             {projects.length === 0 ? (
               <div>
-                <p>هنوز پروژه‌ای ثبت نشده است. ابتدا یک پروژه بساز و نقشه را به آن پیوست کن.</p>
+                <p>هنوز پروژه‌ای ثبت نشده است. ابتدا یک پروژه بساز و نقشه را به آن پیوست کنید.</p>
                 <button className="primary-button" type="button" onClick={() => setSelected('مدیریت پروژه‌ها')}>
                   رفتن به مدیریت پروژه‌ها
                 </button>
@@ -1513,7 +1576,7 @@ async function openSavedFile(file) {
                   <h3 id="dimension-tool-title">محاسبهٔ یک بُعد نامعلوم از ابعاد معلوم</h3>
                   <p>
                     این ابزار طولِ باقی‌مانده را از رابطهٔ طول کلی = مجموع سه بخش محاسبه می‌کند.
-                    دو بخش را وارد کن و مقدار بخش سوم را خالی بگذار. واحد همهٔ مقادیر سانتی‌متر است.
+                    دو بخش را وارد کنید و مقدار بخش سوم را خالی بگذارید. واحد همهٔ مقادیر سانتی‌متر است.
                   </p>
 
                   <div className="project-form">
@@ -1552,7 +1615,7 @@ async function openSavedFile(file) {
                             inputMode="decimal"
                             value={segment.value}
                             onChange={(event) => updateDimensionSegment(index, 'value', event.target.value)}
-                            placeholder={index === 2 ? 'اگر نامعلوم است خالی بگذار' : 'مثلاً ۱۸۰'}
+                            placeholder={index === 2 ? 'اگر نامعلوم است خالی بگذارید' : 'مثلاً ۱۸۰'}
                             disabled={!currentAnalysisFile}
                           />
                         </label>
@@ -1598,7 +1661,7 @@ async function openSavedFile(file) {
                 <section className="dimension-tool" aria-labelledby="plan-elements-title" style={{ marginTop: '24px' }}>
                   <h3 id="plan-elements-title">فهرست عناصر نقشه و وضعیت بررسی</h3>
                   <p>
-                    این فهرست فعلاً برای ثبت دستی اطلاعات قابل مشاهده روی نقشه است. هر عنصر به‌صورت مستقل ذخیره می‌شود و می‌توانی وضعیت تأیید آن را مشخص کنی.
+                    این فهرست فعلاً برای ثبت دستی اطلاعات قابل مشاهده روی نقشه است. هر عنصر به‌صورت مستقل ذخیره می‌شود و می‌توانید وضعیت تأیید آن را مشخص کنید.
                     برای استخراج اولیه عناصر از دکمه «تحلیل هوشمند نقشه» استفاده کن؛ نتایج خودکار قطعی نیستند و باید بررسی شوند.
                   </p>
 
@@ -1648,7 +1711,7 @@ async function openSavedFile(file) {
                   </div>
 
                   {activePlanEntities.length === 0 ? (
-                    <p className="form-message">هنوز عنصری ثبت نشده است. برای شروع روی «افزودن عنصر نقشه» کلیک کن.</p>
+                    <p className="form-message">هنوز عنصری ثبت نشده است. برای شروع روی «افزودن عنصر نقشه» کلیک کنید.</p>
                   ) : (
                     <div style={{ display: 'grid', gap: '14px', marginTop: '14px' }}>
                       {activePlanEntities.map((entity, index) => (
@@ -1708,7 +1771,7 @@ async function openSavedFile(file) {
 
                 {currentAnalysisFile && (
                   <div className="form-message" role="status">
-                    <strong>وضعیت فعلی:</strong> فایل انتخاب شده و می‌توانی اطلاعات اولیه‌اش را ثبت کنی.
+                    <strong>وضعیت فعلی:</strong> فایل انتخاب شده و می‌توانید اطلاعات اولیه‌اش را ثبت کنید.
                     <br />
                     <strong>مرحله بعدی توسعه:</strong> تشخیص خودکار دیوارها، ستون‌ها، اندازه‌ها و ابعاد ناقص، همراه با نمایش موارد حدسی برای تأیید مهندس.
                     <br />
