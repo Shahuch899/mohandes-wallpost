@@ -109,7 +109,10 @@ export default function ProductPricing() {
     })
   const invoiceSubtotal = invoiceItems.reduce((total, item) => total + item.lineTotal, 0)
   const invoiceDiscountTotal = invoiceItems.reduce((total, item) => total + item.discountToman, 0)
-  const invoiceTotal = invoiceSubtotal - invoiceDiscountTotal
+  const invoiceTaxableTotal = Math.max(0, invoiceSubtotal - invoiceDiscountTotal)
+  const vatRate = 0.10
+  const vatAmount = Math.round(invoiceTaxableTotal * vatRate)
+  const invoiceTotal = invoiceTaxableTotal + vatAmount
   const invoiceWhatsAppText = [
     'پیش‌فاکتور مهندس وال‌پست',
     ...invoiceItems.map((item) => `${item.name} | ${formatNumber(item.quantity)} ${item.unit} × ${formatToman(item.priceToman)}${item.discountToman ? ` | تخفیف: ${formatToman(item.discountToman)}` : ''}`),
