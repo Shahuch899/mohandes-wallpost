@@ -48,7 +48,7 @@ jobs:
           # Production pushes and manual runs must audit the live production host.
           echo "BASE_URL=https://mohandes-wallpost.pages.dev" >> "$GITHUB_ENV"
           if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
-            branch_slug="$(printf '%s' "$GITHUB_HEAD_REF" | tr '[:upper:]' '[:lower:]' | tr '/' '-')"
+            branch_slug="$(printf '%s' "$GITHUB_HEAD_REF" | tr '[:upper:]' '[:lower:]' | tr '/' '-' | cut -c1-28)"
             echo "BASE_URL=https://${branch_slug}.mohandes-wallpost.pages.dev" >> "$GITHUB_ENV"
             echo "ALLOW_PREVIEW_NOINDEX=true" >> "$GITHUB_ENV"
           fi
