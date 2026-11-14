@@ -29,12 +29,16 @@ try {
     const count = await rows.count()
     for (let rowIndex = 0; rowIndex < count; rowIndex += 1) {
       const row = rows.nth(rowIndex)
-      const name = (await row.locator('td').first().innerText()).trim()
-      if (selectedProducts.has(name)) continue
+      const name = (await row.locator('td').nth(0).innerText()).trim()
+      const dimensions = (await row.locator('td').nth(1).innerText()).trim()
+      // Products such as H and U posts share names across wall thicknesses;
+      // their dimensions make each catalogue SKU distinct.
+      const sku = `${name} | ${dimensions}`
+      if (selectedProducts.has(sku)) continue
       const addButton = row.locator('.customer-add-button')
       if (await addButton.isEnabled()) {
         await addButton.click()
-        selectedProducts.add(name)
+        selectedProducts.add(sku)
       }
     }
   }
