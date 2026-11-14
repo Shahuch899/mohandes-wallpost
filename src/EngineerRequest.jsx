@@ -418,7 +418,7 @@ export default function EngineerRequest() {
         <div className="engineer-estimate-messenger-links">
           <a className="engineer-whatsapp-button" href={estimateWhatsAppHref} target="_blank" rel="noopener noreferrer">ارسال برآورد برای مشتری در واتساپ</a>
         </div>
-        <p className="engineer-share-hint">برای برنامه‌های دیگر از «اشتراک‌گذاری در پیام‌رسان» استفاده کن؛ فایل PDF را می‌توانید با گزینهٔ چاپ/ذخیره به PDF ایجاد کنید و جداگانه پیوست کنید.</p>
+        <p className="engineer-share-hint">برای برنامه‌های دیگر از «اشتراک‌گذاری در پیام‌رسان» استفاده کنید؛ فایل PDF را می‌توانید با گزینهٔ چاپ/ذخیره به PDF ایجاد کنید و جداگانه پیوست کنید.</p>
       </section>
 
       <div className="engineer-request-privacy">
