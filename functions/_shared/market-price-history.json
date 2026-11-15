@@ -291,5 +291,20 @@
     },
     "average": 160000,
     "sourcesUsed": 2
+  },
+  {
+    "date": "2026-11-15",
+    "jalaliDate": "1405/08/24",
+    "prices": {
+      "ahanonline": 164550,
+      "ahanprice": 163636,
+      "markazeahan": null
+    },
+    "sourceDates": {
+      "ahanonline": "1405/08/24",
+      "ahanprice": "1405/08/23"
+    },
+    "average": 164093,
+    "sourcesUsed": 2
   }
 ]
