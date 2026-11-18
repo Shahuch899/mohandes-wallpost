@@ -21,4 +21,7 @@ assert.equal(resolved.name, snapshot.name, 'Existing invoice must retain its cap
 
 assert.equal(resolveInvoicePrices(updatedCatalog, null).basePriceToman, 245000, 'A new invoice without a snapshot uses the current catalogue price')
 assert.equal(createInvoicePriceSnapshot({ ...catalogItem, priceToman: null }), null, 'Unpriced products cannot be snapshotted')
+const withoutCoating = createInvoicePriceSnapshot({ ...catalogItem, priceTomanWithAntiRust: null })
+assert.equal(withoutCoating.priceTomanWithAntiRust, null, 'Missing anti-rust prices must not be coerced to zero')
+assert.equal(resolveInvoicePrices(updatedCatalog, withoutCoating).priceTomanWithAntiRust, null, 'A missing anti-rust snapshot must remain unavailable')
 console.log('Invoice price snapshot tests passed.')
