@@ -15,9 +15,8 @@ export function createInvoicePriceSnapshot(product, capturedAt = new Date().toIS
 export function resolveInvoicePrices(product, snapshot) {
   const validSnapshot = snapshot && snapshot.priceToman != null && Number.isFinite(Number(snapshot.priceToman)) && Number(snapshot.priceToman) >= 0
   const base = validSnapshot ? Number(snapshot.priceToman) : Number(product?.priceToman)
-  const coatedFromSnapshot = snapshot?.priceTomanWithAntiRust == null ? NaN : Number(snapshot.priceTomanWithAntiRust)
-  const coated = validSnapshot && Number.isFinite(coatedFromSnapshot) && coatedFromSnapshot >= 0
-    ? coatedFromSnapshot
+  const coated = validSnapshot
+    ? (snapshot.priceTomanWithAntiRust == null ? NaN : Number(snapshot.priceTomanWithAntiRust))
     : (product?.priceTomanWithAntiRust == null ? NaN : Number(product.priceTomanWithAntiRust))
   return {
     name: validSnapshot && snapshot.name ? snapshot.name : product?.name,
