@@ -5,6 +5,7 @@ import { trackSiteEvent } from './config/analytics.js'
 import { createPortal } from 'react-dom'
 import { formatFaNumber, formatFaMoney } from './utils/formatFaNumber.js'
 import { calculateQuoteTotals, GENERAL_VAT_RATE } from './utils/quoteMath.js'
+import { createInvoicePriceSnapshot, resolveInvoicePrices } from './utils/invoicePriceSnapshot.js'
 
 function formatNumber(value) {
   return formatFaNumber(Number(value) || 0, { maximumFractionDigits: 0 })
@@ -37,6 +38,21 @@ function loadInvoiceDraft() {
       invoiceNotes: typeof saved.data.invoiceNotes === 'string' ? saved.data.invoiceNotes.slice(0, 1200) : '',
       antiRust: saved.data.antiRust === true,
       vatEnabled: saved.data.vatEnabled === true,
+      priceSnapshots: saved.data.priceSnapshots && typeof saved.data.priceSnapshots === 'object' && !Array.isArray(saved.data.priceSnapshots)
+        ? Object.fromEntries(Object.entries(saved.data.priceSnapshots).slice(0, 100).flatMap(([id, value]) => {
+          const price = Number(value?.priceToman)
+          if (!/^[a-z0-9-]{1,80}$/.test(id) || !value || typeof value !== 'object' || !Number.isFinite(price) || price < 0) return []
+          const coated = Number(value.priceTomanWithAntiRust)
+          return [[id, {
+            name: String(value.name || '').slice(0, 160),
+            dimensions: String(value.dimensions || '').slice(0, 160),
+            unit: String(value.unit || 'عدد').slice(0, 24),
+            priceToman: Math.round(price),
+            priceTomanWithAntiRust: Number.isFinite(coated) && coated >= 0 ? Math.round(coated) : null,
+            capturedAt: String(value.capturedAt || '').slice(0, 40),
+          }]]
+        }))
+        : {},
     }
   } catch {
     return {}
@@ -53,6 +69,7 @@ export default function ProductPricing() {
   const [antiRust, setAntiRust] = useState(initialDraft.antiRust === true)
   const [vatEnabled, setVatEnabled] = useState(initialDraft.vatEnabled === true)
   const [quantities, setQuantities] = useState(initialDraft.quantities || {})
+  const [priceSnapshots, setPriceSnapshots] = useState(initialDraft.priceSnapshots || {})
   const [customerName, setCustomerName] = useState(initialDraft.customerName || '')
   const [customerPhone, setCustomerPhone] = useState(initialDraft.customerPhone || '')
   const [projectAddress, setProjectAddress] = useState(initialDraft.projectAddress || '')
@@ -87,12 +104,29 @@ export default function ProductPricing() {
     try {
       localStorage.setItem(INVOICE_DRAFT_KEY, JSON.stringify({
         version: 1,
-        data: { quantities, customerName, customerPhone, projectAddress, discounts, invoiceNotes, antiRust, vatEnabled },
+        data: { quantities, priceSnapshots, customerName, customerPhone, projectAddress, discounts, invoiceNotes, antiRust, vatEnabled },
       }))
     } catch {
       // The invoice remains usable if browser storage is unavailable.
     }
-  }, [quantities, customerName, customerPhone, projectAddress, discounts, invoiceNotes, antiRust])
+  }, [quantities, priceSnapshots, customerName, customerPhone, projectAddress, discounts, invoiceNotes, antiRust, vatEnabled])
+
+  useEffect(() => {
+    if (products.length === 0) return
+    setPriceSnapshots((current) => {
+      let changed = false
+      const next = { ...current }
+      for (const product of products) {
+        if (Number(quantities[product.id] || 0) <= 0 || next[product.id]) continue
+        const snapshot = createInvoicePriceSnapshot(product)
+        if (snapshot) {
+          next[product.id] = snapshot
+          changed = true
+        }
+      }
+      return changed ? next : current
+    })
+  }, [products, quantities])
 
   function currentPrice(product) {
     return Number.isFinite(product.priceToman) ? product.priceToman : null
@@ -106,12 +140,13 @@ export default function ProductPricing() {
     .filter((product) => Number(quantities[product.id] || 0) > 0 && Number.isFinite(currentPrice(product)))
     .map((product) => {
       const quantity = Number(quantities[product.id])
-      const basePrice = currentPrice(product)
-      const coatedPrice = product.priceTomanWithAntiRust == null ? NaN : Number(product.priceTomanWithAntiRust)
+      const resolved = resolveInvoicePrices(product, priceSnapshots[product.id])
+      const basePrice = resolved.basePriceToman
+      const coatedPrice = resolved.priceTomanWithAntiRust
       const unitPrice = antiRust && Number.isFinite(coatedPrice) ? coatedPrice : basePrice
       const lineTotal = unitPrice * quantity
       const discountToman = Math.min(lineTotal, Math.max(0, Number(discounts[product.id]) || 0))
-      return { ...product, basePriceToman: basePrice, priceToman: unitPrice, quantity, lineTotal, discountToman, payableToman: lineTotal - discountToman }
+      return { ...product, ...resolved, basePriceToman: basePrice, priceToman: unitPrice, quantity, lineTotal, discountToman, payableToman: lineTotal - discountToman }
     })
   const invoiceSubtotal = invoiceItems.reduce((total, item) => total + item.lineTotal, 0)
   const invoiceDiscountTotal = invoiceItems.reduce((total, item) => total + item.discountToman, 0)
@@ -146,6 +181,7 @@ export default function ProductPricing() {
   function addProduct(product) {
     if (!Number.isFinite(product.priceToman)) return
     trackSiteEvent('quote_add', { productId: product.id })
+    setPriceSnapshots((current) => current[product.id] ? current : ({ ...current, [product.id]: createInvoicePriceSnapshot(product) }))
     setQuantities((current) => ({
       ...current,
       [product.id]: Math.min(999, Number(current[product.id] || 0) || 1),
@@ -155,7 +191,18 @@ export default function ProductPricing() {
   function setQuantity(productId, value) {
     const quantity = Math.max(0, Math.min(999, Math.floor(Number(value) || 0)))
     setQuantities((current) => ({ ...current, [productId]: quantity }))
-    if (quantity === 0) setDiscounts((current) => ({ ...current, [productId]: 0 }))
+    if (quantity > 0) {
+      const product = products.find((item) => item.id === productId)
+      if (product) setPriceSnapshots((current) => current[productId] ? current : ({ ...current, [productId]: createInvoicePriceSnapshot(product) }))
+    } else {
+      setPriceSnapshots((current) => {
+        if (!current[productId]) return current
+        const next = { ...current }
+        delete next[productId]
+        return next
+      })
+      setDiscounts((current) => ({ ...current, [productId]: 0 }))
+    }
   }
 
   function setItemDiscount(productId, value) {
@@ -279,7 +326,7 @@ export default function ProductPricing() {
                     {currentPrice(product) == null ? 'به‌زودی' : formatToman(currentPrice(product))}
                   </strong>
                   {currentPrice(product) != null && <small>برای هر {product.unit}</small>}
-                  {antiRust && <small className="customer-rust-note">هزینهٔ ضدزنگ به‌صورت ردیف جداگانه در پیش‌فاکتور محاسبه می‌شود.</small>}
+                  {antiRust && <small className="customer-rust-note">قیمت با ضدزنگ بر اساس نرخ ثبت‌شده برای همان کالا محاسبه می‌شود.</small>}
                 </div>
                 {currentPrice(product) != null ? (
                   <div className="customer-card-buy-controls">
@@ -300,6 +347,7 @@ export default function ProductPricing() {
       )}
 
       <section className="customer-invoice-panel" aria-label="پیش‌فاکتور مشتری">
+        <p className="customer-invoice-note">قیمت هر کالا هنگام افزودن به پیش‌فاکتور ثبت می‌شود و با تغییر قیمت کاتالوگ عوض نمی‌شود. برای دریافت قیمت تازه، کالا را از سبد حذف و دوباره اضافه کنید.</p>
         <div className="customer-invoice-heading">
           <div>
             <span className="pricing-eyebrow">پیش‌فاکتور</span>
