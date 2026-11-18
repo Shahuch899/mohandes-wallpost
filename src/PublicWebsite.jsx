@@ -73,6 +73,7 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
         <div className="mw-home-minimal-footer-links" aria-label="راه‌های ارتباطی">
           <button type="button" onClick={() => goTo('دستیار هوشمند مهندسی')}>دستیار مهندسی</button>
           <a href="https://wa.me/989149458870" target="_blank" rel="noopener noreferrer">واتساپ</a>
+          <a href="https://t.me/Shahuch89" target="_blank" rel="noopener noreferrer">تلگرام</a>
           <a href="tel:09149458870">تماس</a>
           <a href="mailto:shahoob13@gmail.com">ایمیل</a>
           {userEmail
