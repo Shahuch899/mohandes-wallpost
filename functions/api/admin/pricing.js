@@ -23,10 +23,9 @@ async function ensurePricingTables(env) {
       created_at TEXT NOT NULL
     )`
   ).run()
-  try {
+  const columns = await env.DB.prepare('PRAGMA table_info(pricing_history)').all()
+  if (!(columns.results || []).some((column) => column.name === 'base_price_per_kg')) {
     await env.DB.prepare('ALTER TABLE pricing_history ADD COLUMN base_price_per_kg INTEGER NOT NULL DEFAULT 0').run()
-  } catch {
-    // The column already exists on databases created by this version.
   }
   await env.DB.prepare(
     'CREATE INDEX IF NOT EXISTS idx_pricing_history_created_at ON pricing_history(created_at DESC)'
@@ -35,7 +34,7 @@ async function ensurePricingTables(env) {
 
 async function readHistory(env) {
   const result = await env.DB.prepare(
-    'SELECT id, settings_json, action, changed_by, base_price_per_kg, created_at FROM pricing_history ORDER BY created_at DESC LIMIT 20'
+    'SELECT id, settings_json, action, changed_by, base_price_per_kg, created_at FROM pricing_history ORDER BY created_at DESC, rowid DESC LIMIT 20'
   ).all()
   return (result.results || []).flatMap((row) => {
     try {
