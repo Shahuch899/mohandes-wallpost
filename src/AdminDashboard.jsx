@@ -33,6 +33,8 @@ export default function AdminDashboard() {
   const [pricingSaving, setPricingSaving] = useState(false)
   const [pricingError, setPricingError] = useState('')
   const [pricingSaved, setPricingSaved] = useState('')
+  const [pricingHistory, setPricingHistory] = useState([])
+  const [historyRestoring, setHistoryRestoring] = useState('')
 
   async function loadOverview() {
     setLoading(true)
@@ -72,6 +74,7 @@ export default function AdminDashboard() {
     ]).then(([settings, catalog]) => {
       if (!active) return
       setPricing(settings.settings)
+      setPricingHistory(Array.isArray(settings.history) ? settings.history : [])
       setMarketPrice(settings.marketPricePerKg || 0)
       setPricingProducts(catalog.products.filter((item) => Number.isFinite(item.priceToman)))
       setPricingError('')
@@ -110,7 +113,8 @@ export default function AdminDashboard() {
       const result = await response.json().catch(() => ({}))
       if (!response.ok || !result.ok) throw new Error(result.message || 'ذخیره تنظیمات ناموفق بود.')
       setPricing(result.settings)
-      setPricingSaved('تنظیمات ذخیره شد و از این پس قیمت‌های کاتالوگ با همین روش محاسبه می‌شوند.')
+      setPricingHistory(Array.isArray(result.history) ? result.history : [])
+      setPricingSaved('تنظیمات ذخیره شد؛ نسخه قبلی در تاریخچه قابل بازیابی است.')
     } catch (e) {
       setPricingError(e.message || 'ذخیره تنظیمات ناموفق بود.')
     } finally {
@@ -121,6 +125,30 @@ export default function AdminDashboard() {
   function clearProductOverrides() {
     setPricing((current) => ({ ...current, productOverrides: {} }))
     setPricingSaved('')
+  }
+
+  async function restorePricingHistory(entry) {
+    const label = entry?.changedAt ? persianDate(entry.changedAt) : 'نسخه انتخاب‌شده'
+    if (!entry?.id || !window.confirm(`قیمت‌گذاری مربوط به ${label} بازیابی شود؟ تنظیمات فعلی نیز در تاریخچه حفظ خواهد شد.`)) return
+    setHistoryRestoring(entry.id)
+    setPricingError('')
+    setPricingSaved('')
+    try {
+      const response = await fetch('/api/admin/pricing', {
+        method: 'POST', credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ historyId: entry.id }),
+      })
+      const result = await response.json().catch(() => ({}))
+      if (!response.ok || !result.ok) throw new Error(result.message || 'بازیابی نسخه ناموفق بود.')
+      setPricing(result.settings)
+      setPricingHistory(Array.isArray(result.history) ? result.history : [])
+      setPricingSaved(result.message || 'نسخه انتخاب‌شده بازیابی شد.')
+    } catch (e) {
+      setPricingError(e.message || 'بازیابی نسخه ناموفق بود.')
+    } finally {
+      setHistoryRestoring('')
+    }
   }
 
   return (
@@ -242,6 +270,32 @@ export default function AdminDashboard() {
                     })}</tbody>
                   </table>
                 </div>
+                <section className="mw-admin-history-section" aria-label="تاریخچه تغییرات قیمت">
+                  <div className="mw-admin-panel-heading">
+                    <div><h3>تاریخچه تغییرات قیمت</h3><p>۲۰ نسخه آخر نگهداری می‌شود. بازیابی یک نسخه، تنظیمات فعلی را نیز برای بازگشت بعدی ثبت می‌کند.</p></div>
+                    <span>{fa(pricingHistory.length)} نسخه</span>
+                  </div>
+                  {pricingHistory.length === 0 ? (
+                    <div className="mw-admin-state">هنوز تغییری ثبت نشده است. پس از اولین تغییر قیمت، نسخه قبلی اینجا نمایش داده می‌شود.</div>
+                  ) : (
+                    <div className="mw-admin-table-wrap">
+                      <table className="mw-admin-history-table">
+                        <thead><tr><th>تاریخ تغییر</th><th>روش قیمت</th><th>قیمت پایه (تومان/کیلو)</th><th>درصد افزایش</th><th>پرت ورق</th><th>عملیات</th></tr></thead>
+                        <tbody>{pricingHistory.map((entry) => {
+                          const old = entry.settings || {}
+                          return <tr key={entry.id}>
+                            <td>{persianDate(entry.changedAt)}<small>{entry.changedBy || 'مدیر'}</small></td>
+                            <td>{old.mode === 'manual' ? 'قیمت دستی' : 'قیمت بازار'}{entry.action === 'rollback' ? <small>ثبت‌شده هنگام بازگردانی</small> : null}</td>
+                            <td>{fa(old.mode === 'manual' ? old.manualBasePricePerKg : marketPrice)}</td>
+                            <td>{fa(Number(old.markupRate || 0) * 100)}٪</td>
+                            <td>{fa(Number(old.wasteRate || 0) * 100)}٪</td>
+                            <td><button type="button" className="mw-admin-restore-button" onClick={() => restorePricingHistory(entry)} disabled={Boolean(historyRestoring)}>{historyRestoring === entry.id ? 'در حال بازیابی…' : 'بازگردانی این نسخه'}</button></td>
+                          </tr>
+                        })}</tbody>
+                      </table>
+                    </div>
+                  )}
+                </section>
                 <div className="mw-admin-pricing-actions">
                   <button type="button" className="mw-admin-refresh" onClick={savePricing} disabled={pricingSaving}>{pricingSaving ? 'در حال ذخیره…' : 'ذخیره و اعمال قیمت‌ها'}</button>
                   <span>مالیات و ضدزنگ در پیش‌فاکتور همچنان گزینه‌های جداگانه هستند.</span>
