@@ -75,10 +75,9 @@ function ProductProfileDiagram({ product }) {
         )}
         <g fill="#314b5d" fontSize="10" fontWeight="700">
           {length && <text x="78" y="82" textAnchor="end">{length} cm</text>}
-          {web && <text x="160" y="151" textAnchor="middle">{web} × {flange || '—'} cm</text>}
         </g>
         <text x="300" y="29" textAnchor="end" fill="#82909b" fontSize="8">نمای شماتیک، بدون مقیاس</text>
-        <text x="160" y="158" textAnchor="middle" fill="#536879" fontSize="7.5">{dimensionText}</text>
+        <text x="160" y="151" textAnchor="middle" fill="#536879" fontSize="8">{dimensionText}</text>
       </svg>
     </div>
   )
