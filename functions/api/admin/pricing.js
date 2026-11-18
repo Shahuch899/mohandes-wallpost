@@ -13,9 +13,11 @@ export async function onRequestGet({ request, env }) {
   const auth = await requireAdmin(request, env)
   if (auth.error) return auth.error
   const stored = await getPricingSettings(env)
+  const settings = { ...(stored.settings || DEFAULT_PRICING_SETTINGS) }
+  if (!stored.updatedAt) settings.manualBasePricePerKg = Math.round(MARKET_PRICE_PER_KG)
   return jsonResponse({
     ok: true,
-    settings: stored.settings || DEFAULT_PRICING_SETTINGS,
+    settings,
     marketPricePerKg: Math.round(MARKET_PRICE_PER_KG),
     updatedAt: stored.updatedAt,
   })
