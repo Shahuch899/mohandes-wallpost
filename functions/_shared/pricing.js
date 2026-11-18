@@ -1,4 +1,6 @@
-import marketHistory from './market-price-history.json' with { type: 'json' }
+import marketHistory from './market-price-history.json'
+import { DEFAULT_PRICING_SETTINGS, sanitizePricingSettings } from './pricing-settings.js'
+export { DEFAULT_PRICING_SETTINGS, sanitizePricingSettings } from './pricing-settings.js'
 
 const validMarketPrices = marketHistory
   .filter(record => Number.isFinite(record.average) && record.average > 0)
@@ -13,15 +15,6 @@ const recentPrices = marketHistory.filter(record =>
 export const MARKET_PRICE_PER_KG = recentPrices.length
   ? recentPrices.reduce((sum, price) => sum + price, 0) / recentPrices.length
   : validMarketPrices.at(-1)?.average || 162728.5
-
-export const DEFAULT_PRICING_SETTINGS = Object.freeze({
-  mode: 'market',
-  manualBasePricePerKg: Math.round(MARKET_PRICE_PER_KG),
-  markupRate: 0.20,
-  wasteRate: 0.015,
-  antiRustPerKg: 15000,
-  productOverrides: {},
-})
 
 export async function getPricingSettings(env) {
   try {

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { DEFAULT_PRICING_SETTINGS, MARKET_PRICE_PER_KG, sanitizePricingSettings } from '../functions/_shared/pricing.js'
+import { DEFAULT_PRICING_SETTINGS, MARKET_PRICE_PER_KG, sanitizePricingSettings } from '../functions/_shared/pricing-settings.js'
 
 assert.ok(Number.isFinite(MARKET_PRICE_PER_KG) && MARKET_PRICE_PER_KG > 0, 'Market reference price must be positive')
 assert.equal(DEFAULT_PRICING_SETTINGS.mode, 'market')
