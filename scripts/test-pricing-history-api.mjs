@@ -38,11 +38,8 @@ class MemoryD1 {
       },
       async all() {
         const query = sql.replace(/\s+/g, ' ').trim().toLowerCase()
-        if (query.includes('pragma table_info')) {
-          return { results: [{ name: 'base_price_per_kg' }] }
-        }
         if (query.includes('from pricing_history')) {
-          return { results: [...db.history].sort((a, b) => b.created_at.localeCompare(a.created_at)).reverse().reverse() }
+          return { results: [...db.history].reverse() }
         }
         return { results: [] }
       },
@@ -59,22 +56,6 @@ db.admin = {
   role: 'admin',
 }
 const tokenHash = await sha256Hex(token)
-const originalCurrentUser = db.prepare.bind(db)
-db.prepare = (sql) => {
-  if (String(sql).includes('FROM sessions s JOIN users u')) {
-    const statement = originalCurrentUser(sql)
-    const originalFirst = statement.first
-    statement.first = async (...args) => {
-      const user = await originalFirst(...args)
-      return user
-    }
-    const wrappedBind = statement.bind
-    statement.bind = (...args) => wrappedBind(...args)
-    return statement
-  }
-  return originalCurrentUser(sql)
-}
-// The fake session lookup is keyed by the expected token hash supplied by currentUser.
 const basePrepare = db.prepare.bind(db)
 db.prepare = (sql) => {
   const statement = basePrepare(sql)
@@ -82,7 +63,6 @@ db.prepare = (sql) => {
     const originalBind = statement.bind
     let params = []
     statement.bind = (...args) => { params = args; originalBind(...args); return statement }
-    const originalFirst = statement.first
     statement.first = async () => params[0] === tokenHash ? db.admin : null
   }
   return statement
