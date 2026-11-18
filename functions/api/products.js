@@ -1,4 +1,4 @@
-import marketHistory from '../_shared/market-price-history.json'
+import marketHistory from '../_shared/market-price-history.json' with { type: 'json' }
 import { jsonResponse } from '../_shared/auth.js'
 import { DEFAULT_PRICING_SETTINGS, MARKET_PRICE_PER_KG, getPricingSettings } from '../_shared/pricing.js'
 
