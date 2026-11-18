@@ -97,6 +97,9 @@ assert.equal(secondSave.status, 200)
 assert.equal(secondPayload.history[0].settings.manualBasePricePerKg, 145000, 'History must include the previously applied manual price')
 assert.equal(secondPayload.history[0].basePricePerKg, 145000, 'History must retain the effective base price')
 
+const unchangedSave = await onRequestPut({ request: request('PUT', { settings: secondSettings }), env })
+assert.equal((await unchangedSave.json()).history.length, 2, 'Saving identical settings must not create duplicate history entries')
+
 const restoreResponse = await onRequestPost({
   request: request('POST', { historyId: secondPayload.history[0].id }), env,
 })
