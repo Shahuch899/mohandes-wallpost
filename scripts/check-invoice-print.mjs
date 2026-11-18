@@ -54,18 +54,27 @@ try {
   await page.locator('.customer-details-grid label:nth-child(3) input').fill('نشانی آزمایشی')
 
   const vatSummary = page.locator('.customer-invoice-total.customer-invoice-summary-screen')
-  const beforeRustSummary = await vatSummary.innerText()
-  assert.ok(beforeRustSummary.includes('مالیات بر ارزش افزوده (۱۰٪)'), 'VAT must be itemized in the on-screen invoice')
+  const beforeOptionsSummary = await vatSummary.innerText()
+  assert.ok(beforeOptionsSummary.includes('مالیات بر ارزش افزوده (اعمال نشده)'), 'VAT must be off until the customer enables its checkbox')
 
+  const vatToggle = page.locator('input[aria-label="محاسبه مالیات بر ارزش افزوده"]')
+  assert.equal(await vatToggle.isChecked(), false, 'VAT must be an independent, initially unchecked option')
+  await vatToggle.check()
+  const withVatSummary = await vatSummary.innerText()
+  assert.ok(withVatSummary.includes('مالیات بر ارزش افزوده (۱۰٪)'), 'VAT must be calculated only after its checkbox is enabled')
+
+  const firstUnitPrice = page.locator('.customer-invoice-table tbody tr').first().locator('td').nth(3)
+  const baseUnitPrice = (await firstUnitPrice.innerText()).trim()
   const antiRust = page.locator('input[aria-label="محاسبه قیمت با ضدزنگ"]')
   await antiRust.check()
-  await page.locator('.customer-invoice-addon-row').waitFor({ state: 'visible' })
-  assert.equal(await page.locator('.customer-invoice-addon-row').count(), 1, 'Anti-rust must appear as a separate invoice row')
+  assert.equal(await page.locator('.customer-invoice-addon-row').count(), 0, 'Anti-rust must not be appended as a separate invoice row')
+  const coatedUnitPrice = (await firstUnitPrice.innerText()).trim()
+  assert.notEqual(coatedUnitPrice, baseUnitPrice, 'Anti-rust must be included in each selected product unit price')
 
   const printButton = page.locator('.customer-invoice-panel .customer-print-button').filter({ hasText: 'چاپ / ذخیره پیش‌فاکتور' })
   assert.ok(await printButton.isEnabled(), 'Invoice must be printable with anti-rust prices')
   const afterRustSummary = await vatSummary.innerText()
-  assert.ok(afterRustSummary.includes('هزینهٔ پوشش ضدزنگ'), 'Anti-rust must appear in the invoice summary')
+  assert.ok(afterRustSummary.includes('جمع کل اقلام (با ضدزنگ)'), 'The invoice subtotal must include anti-rust within item prices')
   assert.ok(afterRustSummary.includes('مالیات بر ارزش افزوده (۱۰٪)'), 'VAT must remain itemized after anti-rust is selected')
 
   await page.emulateMedia({ media: 'print' })
@@ -99,7 +108,7 @@ try {
   )
   assert.ok(pageCount >= 1 && pageCount <= 2, `Invoice with ${selectedProducts.size} products must fit within two A4 pages; printed ${pageCount} pages.`)
   await page.screenshot({ path: '/tmp/customer-invoice-print.png', fullPage: true })
-  console.log(`PASS: ${selectedProducts.size} priced products, separate anti-rust, itemized VAT, ${pageCount} A4 page(s) (${pdf.length} bytes).`)
+  console.log(`PASS: ${selectedProducts.size} priced products, per-item anti-rust, optional itemized VAT, ${pageCount} A4 page(s) (${pdf.length} bytes).`)
 
   // Verify that the human engineer request form and manual estimate are usable
   // without submitting real customer data or triggering an outbound email.
