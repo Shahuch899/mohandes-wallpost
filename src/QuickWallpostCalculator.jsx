@@ -120,6 +120,7 @@ export default function QuickWallpostCalculator({ onOpenAccount, onEngineerReque
   const [paymentStatus, setPaymentStatus] = useState('تسویه نشده')
   const [invoiceDiscount, setInvoiceDiscount] = useState('0')
   const [invoiceTaxPercent, setInvoiceTaxPercent] = useState(String(GENERAL_VAT_RATE * 100))
+  const [invoiceVatEnabled, setInvoiceVatEnabled] = useState(false)
   const [invoiceDescription, setInvoiceDescription] = useState('فروش و اجرای تخصصی وال‌پست')
   const [bankDetails, setBankDetails] = useState('')
 
@@ -128,20 +129,21 @@ export default function QuickWallpostCalculator({ onOpenAccount, onEngineerReque
   const materialTotals = materialItems.reduce((sum, item) => {
     const unitWeight = itemWeightKg(item)
     const quantity = invoiceNumber(item.quantity)
-    const unitPrice = invoiceNumber(item.unitPrice)
+    const baseUnitPrice = invoiceNumber(item.unitPrice)
+    const antiRustUnitPrice = antiRust ? Math.round(unitWeight * ANTI_RUST_PRICE_PER_KG) : 0
     return {
       weight: sum.weight + unitWeight * quantity,
-      amount: sum.amount + unitPrice * quantity,
+      baseAmount: sum.baseAmount + baseUnitPrice * quantity,
+      antiRustAmount: sum.antiRustAmount + antiRustUnitPrice * quantity,
+      amount: sum.amount + (baseUnitPrice + antiRustUnitPrice) * quantity,
     }
-  }, { weight: 0, amount: 0 })
+  }, { weight: 0, baseAmount: 0, antiRustAmount: 0, amount: 0 })
 
   const invoiceDiscountAmount = Math.min(materialTotals.amount, invoiceNumber(invoiceDiscount))
-  const antiRustAmount = antiRust ? Math.round(materialTotals.weight * ANTI_RUST_PRICE_PER_KG) : 0
   const invoiceTotals = calculateQuoteTotals({
     subtotal: materialTotals.amount,
     discount: invoiceDiscountAmount,
-    addOns: antiRustAmount,
-    vatRate: Math.min(100, invoiceNumber(invoiceTaxPercent)) / 100,
+    vatRate: invoiceVatEnabled ? Math.min(100, invoiceNumber(invoiceTaxPercent)) / 100 : 0,
   })
   const invoiceTaxAmount = invoiceTotals.vatAmount
   const invoicePayable = invoiceTotals.total
@@ -467,36 +469,41 @@ export default function QuickWallpostCalculator({ onOpenAccount, onEngineerReque
               <label>آدرس فروشنده<input value={sellerAddress} onChange={(e) => setSellerAddress(e.target.value)} placeholder="پس از تأیید نشانی درج شود" /></label>
               <label>وضعیت پرداخت<select value={paymentStatus} onChange={(e) => setPaymentStatus(e.target.value)}><option>تسویه نشده</option><option>تسویه بخشی</option><option>تسویه شده</option></select></label>
               <label>تخفیف کل (تومان)<input inputMode="numeric" value={invoiceDiscount} onChange={(e) => setInvoiceDiscount(e.target.value)} /></label>
-              <label>مالیات بر ارزش افزوده (درصد)<input type="number" min="0" max="100" value={invoiceTaxPercent} onChange={(e) => setInvoiceTaxPercent(e.target.value)} /></label>
+              <label className="customer-coating-option invoice-field-wide">
+                <input type="checkbox" checked={invoiceVatEnabled} onChange={(event) => setInvoiceVatEnabled(event.target.checked)} aria-label="محاسبه مالیات بر ارزش افزوده" />
+                <span><strong>محاسبه مالیات بر ارزش افزوده</strong><small>مالیات فقط در صورت فعال‌بودن این گزینه به مبلغ پس از تخفیف اضافه می‌شود.</small></span>
+              </label>
+              <label>مالیات بر ارزش افزوده (درصد)<input type="number" min="0" max="100" value={invoiceTaxPercent} disabled={!invoiceVatEnabled} onChange={(e) => setInvoiceTaxPercent(e.target.value)} /></label>
               <label className="invoice-field-wide">توضیحات فاکتور<textarea rows="2" value={invoiceDescription} onChange={(e) => setInvoiceDescription(e.target.value)} /></label>
               <label className="invoice-field-wide">اطلاعات حساب / کارت بانکی<textarea rows="2" value={bankDetails} onChange={(e) => setBankDetails(e.target.value)} placeholder="اطلاعات بانکی را فقط در صورت نیاز وارد کنید" /></label>
             </div>
             <div className="invoice-live-breakdown">
-              <span>جمع اقلام: <strong>{invoiceMoney(materialTotals.amount)} تومان</strong></span>
+              <span>جمع اقلام{antiRust ? ' (با ضدزنگ در قیمت هر قلم)' : ''}: <strong>{invoiceMoney(materialTotals.amount)} تومان</strong></span>
               <span>تخفیف: <strong>{invoiceMoney(invoiceDiscountAmount)} تومان</strong></span>
-              <span>هزینهٔ پوشش ضدزنگ: <strong>{invoiceMoney(antiRustAmount)} تومان</strong></span>
-              <span>مبلغ مشمول مالیات: <strong>{invoiceMoney(invoiceTotals.taxableBase)} تومان</strong></span>
-              <span>مالیات بر ارزش افزوده ({invoiceNumber(invoiceTaxPercent)}٪): <strong>{invoiceMoney(invoiceTaxAmount)} تومان</strong></span>
+              <span>{invoiceVatEnabled ? 'مبلغ مشمول مالیات' : 'جمع پس از تخفیف'}: <strong>{invoiceMoney(invoiceTotals.taxableBase)} تومان</strong></span>
+              <span>{invoiceVatEnabled ? `مالیات بر ارزش افزوده (${invoiceNumber(invoiceTaxPercent)}٪)` : 'مالیات بر ارزش افزوده (اعمال نشده)'}: <strong>{invoiceMoney(invoiceTaxAmount)} تومان</strong></span>
             </div>
             <p className="invoice-live-total">مبلغ قابل پرداخت: <strong>{invoiceMoney(invoicePayable)} تومان</strong></p>
-            <p className="invoice-tax-disclaimer">نرخ عمومی ۱۰٪ به‌عنوان پیش‌فرض سال ۱۴۰۵ ثبت شده و قابل ویرایش است؛ شمول مالیات برای هر قلم و وضعیت فروشنده باید پیش از صدور صورتحساب رسمی بررسی شود.</p>
+            <p className="invoice-tax-disclaimer">{invoiceVatEnabled ? 'مالیات با نرخ انتخاب‌شده محاسبه شده است؛ شمول هر قلم و وضعیت قانونی فروشنده باید پیش از صدور صورتحساب رسمی کنترل شود.' : 'مالیات بر ارزش افزوده در این فاکتور محاسبه نشده است.'}</p>
           </section>
           <section className="quick-material-estimator" aria-label="برآورد وزن و قیمت قطعات">
             <div className="material-estimator-heading">
               <div>
                 <h4>برآورد وزن و فاکتور مصالح</h4>
-                <p>ابعاد، تعداد و قیمت پایه (بدون هزینهٔ ضدزنگ) را پس از کنترل نقشه وارد کنید؛ وزن‌ها نظری‌اند.</p>
+                <p>ابعاد، تعداد و قیمت پایه را پس از کنترل نقشه وارد کنید؛ با فعال‌بودن ضدزنگ، هزینهٔ آن به قیمت واحد همان قطعه اضافه می‌شود.</p>
               </div>
               <button className="secondary-button" type="button" onClick={syncVerticalLengthsToHeight}>همسان‌سازی طول وادارهای قائم با ارتفاع {wallHeight} متر</button>
             </div>
             <div className="material-table-scroll">
               <table className="material-screen-table">
-                <thead><tr><th>شرح قطعه</th><th>طول / جان / بال (cm) و ضخامت (mm)</th><th>تعداد</th><th>وزن واحد</th><th>وزن کل</th><th>قیمت واحد (تومان)</th><th>مبلغ کل (تومان)</th></tr></thead>
+                <thead><tr><th>شرح قطعه</th><th>طول / جان / بال (cm) و ضخامت (mm)</th><th>تعداد</th><th>وزن واحد</th><th>وزن کل</th><th>قیمت پایه واحد (تومان)</th><th>جمع ردیف{antiRust ? ' با ضدزنگ' : ''} (تومان)</th></tr></thead>
                 <tbody>
                   {materialItems.map((item) => {
                     const unitWeight = itemWeightKg(item)
                     const quantity = invoiceNumber(item.quantity)
                     const unitPrice = invoiceNumber(item.unitPrice)
+                    const antiRustUnitPrice = antiRust ? Math.round(unitWeight * ANTI_RUST_PRICE_PER_KG) : 0
+                    const finalUnitPrice = unitPrice + antiRustUnitPrice
                     return (
                       <tr key={item.id}>
                         <td><strong>{item.name}</strong><small>{item.kind === 'plate' ? 'صفحه تخت؛ وزن بر اساس طول × عرض × ضخامت' : 'مقطع نمونه؛ ورق ۲ میلی‌متر پیش‌فرض'}</small></td>
@@ -511,8 +518,8 @@ export default function QuickWallpostCalculator({ onOpenAccount, onEngineerReque
                         <td><input className="material-number-input" aria-label={'تعداد ' + item.name} inputMode="decimal" value={item.quantity} onChange={(event) => updateMaterialItem(item.id, 'quantity', event.target.value)} placeholder="تعداد" /></td>
                         <td>{invoiceDecimal(unitWeight, 3)} kg</td>
                         <td>{invoiceDecimal(unitWeight * quantity, 2)} kg</td>
-                        <td><input className="material-price-input" aria-label={'قیمت واحد ' + item.name} inputMode="numeric" value={item.unitPrice} onChange={(event) => updateMaterialItem(item.id, 'unitPrice', event.target.value)} placeholder="وارد کنید" /></td>
-                        <td>{invoiceMoney(unitPrice * quantity)}</td>
+                        <td><input className="material-price-input" aria-label={'قیمت پایه واحد ' + item.name} inputMode="numeric" value={item.unitPrice} onChange={(event) => updateMaterialItem(item.id, 'unitPrice', event.target.value)} placeholder="وارد کنید" /></td>
+                        <td>{invoiceMoney(finalUnitPrice * quantity)}{antiRust && <small>قیمت واحد با ضدزنگ: {invoiceMoney(finalUnitPrice)} تومان</small>}</td>
                       </tr>
                     )
                   })}
@@ -554,11 +561,13 @@ export default function QuickWallpostCalculator({ onOpenAccount, onEngineerReque
               <p className="print-footnote">مقادیر و قیمت‌ها باید پیش از تأیید نهایی کنترل شوند.</p>
               <div className="no-print material-sync-row"><button className="secondary-button" type="button" onClick={syncVerticalLengthsToHeight}>تنظیم طول وادارهای قائم برابر ارتفاع طبقه ({wallHeight} متر)</button></div>
               <table className="print-table material-table invoice-items-print">
-                <thead><tr><th>ردیف</th><th>عنوان کالا / خدمات</th><th>مقدار</th><th>واحد</th><th>قیمت واحد (تومان)</th><th>تخفیف (تومان)</th><th>جمع (تومان)</th></tr></thead>
+                <thead><tr><th>ردیف</th><th>عنوان کالا / خدمات</th><th>مقدار</th><th>واحد</th><th>قیمت واحد{antiRust ? ' با ضدزنگ' : ''} (تومان)</th><th>تخفیف (تومان)</th><th>جمع (تومان)</th></tr></thead>
                 <tbody>
                   {materialItems.map((item, index) => {
                     const quantity = invoiceNumber(item.quantity)
-                    const unitPrice = invoiceNumber(item.unitPrice)
+                    const baseUnitPrice = invoiceNumber(item.unitPrice)
+                    const antiRustUnitPrice = antiRust ? Math.round(itemWeightKg(item) * ANTI_RUST_PRICE_PER_KG) : 0
+                    const unitPrice = baseUnitPrice + antiRustUnitPrice
                     return (
                       <tr key={item.id}>
                         <td>{index + 1}</td>
@@ -571,31 +580,19 @@ export default function QuickWallpostCalculator({ onOpenAccount, onEngineerReque
                       </tr>
                     )
                   })}
-                  {antiRustAmount > 0 && (
-                    <tr className="invoice-anti-rust-row">
-                      <td>{materialItems.length + 1}</td>
-                      <td><strong>پوشش ضدزنگ قطعات</strong><small>هزینهٔ جداگانه بر اساس وزن نظری و نرخ {invoiceMoney(ANTI_RUST_PRICE_PER_KG)} تومان/کیلوگرم</small></td>
-                      <td>{invoiceDecimal(materialTotals.weight, 2)}</td>
-                      <td>کیلوگرم</td>
-                      <td>{invoiceMoney(ANTI_RUST_PRICE_PER_KG)}</td>
-                      <td>۰</td>
-                      <td>{invoiceMoney(antiRustAmount)}</td>
-                    </tr>
-                  )}
                 </tbody>
               </table>
               <div className="invoice-summary-box">
-                <div><span>جمع کل اقلام</span><strong>{invoiceMoney(materialTotals.amount)} تومان</strong></div>
+                <div><span>جمع کل اقلام{antiRust ? ' (با ضدزنگ)' : ''}</span><strong>{invoiceMoney(materialTotals.amount)} تومان</strong></div>
                 <div><span>تخفیف</span><strong>{invoiceMoney(invoiceDiscountAmount)} تومان</strong></div>
-                <div><span>هزینهٔ پوشش ضدزنگ</span><strong>{invoiceMoney(antiRustAmount)} تومان</strong></div>
-                <div><span>مبلغ مشمول مالیات</span><strong>{invoiceMoney(invoiceTotals.taxableBase)} تومان</strong></div>
-                <div><span>مالیات بر ارزش افزوده ({invoiceNumber(invoiceTaxPercent)}٪)</span><strong>{invoiceMoney(invoiceTaxAmount)} تومان</strong></div>
+                <div><span>{invoiceVatEnabled ? 'مبلغ مشمول مالیات' : 'جمع پس از تخفیف'}</span><strong>{invoiceMoney(invoiceTotals.taxableBase)} تومان</strong></div>
+                <div><span>{invoiceVatEnabled ? `مالیات بر ارزش افزوده (${invoiceNumber(invoiceTaxPercent)}٪)` : 'مالیات بر ارزش افزوده (اعمال نشده)'}</span><strong>{invoiceMoney(invoiceTaxAmount)} تومان</strong></div>
                 <div className="invoice-payable"><span>مبلغ قابل پرداخت</span><strong>{invoiceMoney(invoicePayable)} تومان</strong></div>
               </div>
               {invoiceDescription && <div className="invoice-print-description"><strong>توضیحات:</strong> {invoiceDescription}</div>}
               {bankDetails && <div className="invoice-print-description"><strong>اطلاعات پرداخت:</strong> {bankDetails}</div>}
               <div className="invoice-signatures"><span>امضای خریدار</span><span>امضای فروشنده</span></div>
-              <div className="print-totals"><span>وزن کل نظری قطعات: {invoiceDecimal(materialTotals.weight, 2)} کیلوگرم</span><span>جمع مبالغ واردشده: {invoiceMoney(materialTotals.amount)} تومان</span><span>هزینهٔ ضدزنگ: {invoiceMoney(antiRustAmount)} تومان</span></div>
+              <div className="print-totals"><span>وزن کل نظری قطعات: {invoiceDecimal(materialTotals.weight, 2)} کیلوگرم</span><span>جمع مبالغ اقلام{antiRust ? ' با ضدزنگ' : ''}: {invoiceMoney(materialTotals.amount)} تومان</span></div>
               <p className="print-footnote">وزن نظری بر پایهٔ چگالی فولاد ۷٬۸۵۰ کیلوگرم بر مترمکعب محاسبه می‌شود. خم، پرت ورق، سوراخ‌کاری، پیچ، رول‌بولت، EPS و سایر متعلقات در این جمع نیستند. تعداد و قیمت را فقط پس از کنترل نقشه و تأیید فروشنده وارد کنید.</p>
               <footer className="print-page-number">صفحه ۱ از ۲</footer>
             </section>
