@@ -286,7 +286,7 @@ export default function AdminDashboard() {
                           return <tr key={entry.id}>
                             <td>{persianDate(entry.changedAt)}<small>{entry.changedBy || 'مدیر'}</small></td>
                             <td>{old.mode === 'manual' ? 'قیمت دستی' : 'قیمت بازار'}{entry.action === 'rollback' ? <small>ثبت‌شده هنگام بازگردانی</small> : null}</td>
-                            <td>{fa(old.mode === 'manual' ? old.manualBasePricePerKg : marketPrice)}</td>
+                            <td>{fa(entry.basePricePerKg || (old.mode === 'manual' ? old.manualBasePricePerKg : marketPrice))}</td>
                             <td>{fa(Number(old.markupRate || 0) * 100)}٪</td>
                             <td>{fa(Number(old.wasteRate || 0) * 100)}٪</td>
                             <td><button type="button" className="mw-admin-restore-button" onClick={() => restorePricingHistory(entry)} disabled={Boolean(historyRestoring)}>{historyRestoring === entry.id ? 'در حال بازیابی…' : 'بازگردانی این نسخه'}</button></td>
