@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>راه‌اندازی حساب مدیر | مهندس وال‌پست</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:18px;background:#10151c;color:#f4f6f8;font-family:Tahoma,Arial,sans-serif}
+main{width:min(460px,100%);padding:26px;background:#1c242e;border:1px solid #394553;border-radius:18px;box-shadow:0 22px 70px #0006}
+h1{font-size:22px;margin:0 0 10px;color:#f4bd35}p{line-height:1.9;color:#c1cad4;font-size:14px}
+label{display:block;margin:15px 0 7px;font-size:13px;color:#e4e9ef}input{width:100%;padding:13px;border-radius:9px;border:1px solid #566575;background:#111923;color:#fff;font-size:16px}
+button{width:100%;padding:13px;border:0;border-radius:9px;background:#f4bd35;color:#171717;font-weight:800;font-size:15px;margin-top:16px;cursor:pointer}
+button:disabled{opacity:.6;cursor:wait}.note{font-size:12px;color:#aeb9c5}.status{margin-top:15px;min-height:26px;color:#f4bd35;line-height:1.8}
+[hidden]{display:none!important}
+</style></head>
+<body><main>
+<h1>راه‌اندازی حساب مدیر</h1>
+<p>کد تأیید فقط به ایمیل مالک سامانه ارسال می‌شود. رمز عبور را در همین صفحه وارد کنید؛ این رمز در چت یا کدهای سایت نمایش داده نمی‌شود.</p>
+<form id="request-form">
+<label for="email">ایمیل مدیر</label><input id="email" type="email" value="shahoob13@gmail.com" autocomplete="username" required readonly>
+<button type="submit">ارسال کد تأیید به ایمیل</button>
+</form>
+<form id="verify-form" hidden>
+<label for="code">کد ۶ رقمی دریافت‌شده در ایمیل</label><input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required>
+<label for="password">رمز عبور جدید (حداقل ۱۲ نویسه)</label><input id="password" type="password" minlength="12" maxlength="128" autocomplete="new-password" required>
+<label for="confirm">تکرار رمز عبور</label><input id="confirm" type="password" minlength="12" maxlength="128" autocomplete="new-password" required>
+<p class="note">از رمز قوی و منحصربه‌فرد استفاده کنید. آن را در اختیار هیچ‌کس قرار ندهید.</p>
+<button type="submit">تأیید و فعال‌سازی حساب مدیر</button>
+</form>
+<div class="status" id="status" role="status" aria-live="polite"></div>
+</main>
+<script>
+const email = 'shahoob13@gmail.com';
+const statusBox = document.getElementById('status');
+const requestForm = document.getElementById('request-form');
+const verifyForm = document.getElementById('verify-form');
+async function post(path, data) {
+  const response = await fetch(path, {method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify(data)});
+  const result = await response.json().catch(()=>({message:'پاسخ سرور قابل خواندن نیست.'}));
+  if (!response.ok || !result.ok) throw new Error(result.message || 'درخواست انجام نشد.');
+  return result;
+}
+requestForm.addEventListener('submit', async (event) => {
+  event.preventDefault(); const button = requestForm.querySelector('button'); button.disabled = true;
+  try { const result = await post('/api/admin/setup-code', {email}); requestForm.hidden = true; verifyForm.hidden = false; statusBox.textContent = result.message; document.getElementById('code').focus(); }
+  catch (error) { statusBox.textContent = error.message; button.disabled = false; }
+});
+verifyForm.addEventListener('submit', async (event) => {
+  event.preventDefault(); const button = verifyForm.querySelector('button'); button.disabled = true;
+  const password = document.getElementById('password').value;
+  if (password !== document.getElementById('confirm').value) { statusBox.textContent = 'دو رمز عبور یکسان نیستند.'; button.disabled = false; return; }
+  try { await post('/api/admin/setup-verify', {email,code:document.getElementById('code').value,password}); statusBox.textContent = 'حساب مدیر فعال شد؛ در حال انتقال به پنل مدیریت…'; location.replace('/'); }
+  catch (error) { statusBox.textContent = error.message; button.disabled = false; }
+});
+</script></body></html>
