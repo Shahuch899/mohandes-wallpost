@@ -42,7 +42,7 @@ function loadInvoiceDraft() {
         ? Object.fromEntries(Object.entries(saved.data.priceSnapshots).slice(0, 100).flatMap(([id, value]) => {
           const price = Number(value?.priceToman)
           if (!/^[a-z0-9-]{1,80}$/.test(id) || !value || typeof value !== 'object' || !Number.isFinite(price) || price < 0) return []
-          const coated = Number(value.priceTomanWithAntiRust)
+          const coated = value.priceTomanWithAntiRust == null ? NaN : Number(value.priceTomanWithAntiRust)
           return [[id, {
             name: String(value.name || '').slice(0, 160),
             dimensions: String(value.dimensions || '').slice(0, 160),
