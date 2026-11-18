@@ -23,6 +23,8 @@ const API_METHODS = {
   '/api/auth/logout': ['POST'],
   '/api/auth/me': ['GET'],
   '/api/admin/overview': ['GET'],
+  '/api/admin/setup-code': ['POST'],
+  '/api/admin/setup-verify': ['POST'],
   '/api/admin/pricing': ['GET', 'PUT', 'POST'],
   '/api/db-check': ['GET'],
 }
