@@ -324,7 +324,7 @@ export default function QuickWallpostCalculator({ onOpenAccount, onEngineerReque
 
         <label className="customer-coating-option">
           <input type="checkbox" checked={antiRust} onChange={(event) => setAntiRust(event.target.checked)} />
-          <span><strong>محاسبه برآورد با ضدزنگ</strong><small>در برآورد کاتالوگ، قیمت پوشش‌دار نمایش داده می‌شود؛ در فاکتور دستی، هزینهٔ ضدزنگ بر اساس وزن نظری و نرخ {invoiceMoney(ANTI_RUST_PRICE_PER_KG)} تومان به‌ازای هر کیلوگرم، به‌صورت ردیف جدا محاسبه می‌شود.</small></span>
+          <span><strong>محاسبه برآورد با ضدزنگ</strong><small>در فاکتور کاتالوگ، قیمت پوشش‌دار هر محصول و در فاکتور دستی، هزینهٔ ضدزنگ هر قطعه بر اساس وزن نظری همان قطعه و نرخ {invoiceMoney(ANTI_RUST_PRICE_PER_KG)} تومان به‌ازای هر کیلوگرم، به قیمت واحد همان قلم اضافه می‌شود.</small></span>
         </label>
 
         <label className="quick-notes">
