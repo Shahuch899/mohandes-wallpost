@@ -23,7 +23,7 @@ function calculateUnitPrice(weight, settings, basePrice, override, antiRust = fa
   const withWaste = weight * materialRate * (1 + settings.wasteRate)
   const calculated = withWaste * (1 + settings.markupRate) * (1 + extraMarkup)
   const fixedWithCoating = hasFixed
-    ? fixed + (antiRust ? weight * settings.antiRustPerKg * (1 + settings.wasteRate) * (1 + settings.markupRate) : 0)
+    ? fixed * (1 + extraMarkup) + (antiRust ? weight * settings.antiRustPerKg * (1 + settings.wasteRate) * (1 + settings.markupRate) * (1 + extraMarkup) : 0)
     : calculated
   return roundPrice(fixedWithCoating)
 }
