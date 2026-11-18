@@ -13,7 +13,7 @@ class MemoryD1 {
   prepare(sql) {
     const db = this
     let values = []
-    const query = sql.replace(/\\s+/g, ' ').trim().toLowerCase()
+    const query = sql.replace(/\s+/g, ' ').trim().toLowerCase()
     return {
       bind(...args) { values = args; return this },
       async run() {
@@ -79,7 +79,7 @@ try {
     assert.equal(String(url), 'https://api.resend.com/emails')
     const payload = JSON.parse(options.body)
     assert.deepEqual(payload.to, ['shahoob13@gmail.com'])
-    deliveredCode = payload.text.match(/(\\d{6})/)?.[1] || null
+    deliveredCode = payload.text.match(/(\d{6})/)?.[1] || null
     return new Response('{}', { status: 200, headers: { 'Content-Type': 'application/json' } })
   }
 
@@ -90,7 +90,7 @@ try {
   const sentPayload = await sent.json()
   assert.equal(sentPayload.ok, true)
   assert.equal(JSON.stringify(sentPayload).includes(deliveredCode), false, 'Verification code must never be returned by the API')
-  assert.match(deliveredCode || '', /^\\d{6}$/)
+  assert.match(deliveredCode || '', /^\d{6}$/)
 
   const cooldown = await requestSetupCode({
     request: postRequest('/api/admin/setup-code', { email: 'shahoob13@gmail.com' }), env,
