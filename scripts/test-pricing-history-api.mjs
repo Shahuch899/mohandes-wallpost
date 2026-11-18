@@ -19,7 +19,7 @@ class MemoryD1 {
         if (query.startsWith('insert into pricing_history')) {
           db.history.push({
             id: values[0], settings_json: values[1], action: values[2],
-            changed_by: values[3], base_price_per_kg: values[4], created_at: values[5],
+            changed_by: values[3], created_at: values[4],
           })
         } else if (query.startsWith('delete from pricing_history')) {
           db.history.sort((a, b) => a.created_at.localeCompare(b.created_at))
