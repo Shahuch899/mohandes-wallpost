@@ -40,7 +40,7 @@ function loadInvoiceDraft() {
       vatEnabled: saved.data.vatEnabled === true,
       priceSnapshots: saved.data.priceSnapshots && typeof saved.data.priceSnapshots === 'object' && !Array.isArray(saved.data.priceSnapshots)
         ? Object.fromEntries(Object.entries(saved.data.priceSnapshots).slice(0, 100).flatMap(([id, value]) => {
-          const price = Number(value?.priceToman)
+          const price = value?.priceToman == null ? NaN : Number(value.priceToman)
           if (!/^[a-z0-9-]{1,80}$/.test(id) || !value || typeof value !== 'object' || !Number.isFinite(price) || price < 0) return []
           const coated = value.priceTomanWithAntiRust == null ? NaN : Number(value.priceTomanWithAntiRust)
           return [[id, {
