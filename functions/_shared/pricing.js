@@ -1,4 +1,4 @@
-import marketHistory from './market-price-history.json'
+import marketHistory from './market-price-history.json' with { type: 'json' }
 
 const validMarketPrices = marketHistory
   .filter(record => Number.isFinite(record.average) && record.average > 0)
