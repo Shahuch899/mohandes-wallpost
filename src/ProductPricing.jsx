@@ -356,7 +356,7 @@ export default function ProductPricing() {
           <button
             type="button"
             className="customer-clear-button"
-            onClick={() => { setQuantities({}); setDiscounts({}) }}
+            onClick={() => { setQuantities({}); setPriceSnapshots({}); setDiscounts({}) }}
             disabled={invoiceItems.length === 0}
           >
             پاک کردن فاکتور
