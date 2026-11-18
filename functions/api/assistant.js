@@ -223,7 +223,7 @@ async function executeTool(name, args, request, user) {
           priceTomanWithAntiRust: item.priceTomanWithAntiRust,
           group: item.group,
         })),
-        note: 'قیمت‌ها فقط طبق تاریخ به‌روزرسانی اعلام‌شده معتبرند و باید پیش از سفارش تأیید شوند.',
+        note: 'قیمت‌های کاتالوگ بدون مالیات بر ارزش افزوده هستند؛ مالیات فقط در پیش‌فاکتور با انتخاب گزینهٔ مستقل اضافه می‌شود. قیمت‌ها باید پیش از سفارش تأیید شوند.',
       }
     } catch {
       return { available: false, message: 'خواندن کاتالوگ سایت انجام نشد.' }
