@@ -490,7 +490,7 @@ export default function QuickWallpostCalculator({ onOpenAccount, onEngineerReque
             <div className="material-estimator-heading">
               <div>
                 <h4>برآورد وزن و فاکتور مصالح</h4>
-                <p>ابعاد، تعداد و قیمت پایه را پس از کنترل نقشه وارد کنید؛ با فعال‌بودن ضدزنگ، هزینهٔ آن به قیمت واحد همان قطعه اضافه می‌شود.</p>
+                <p>ابعاد، تعداد و قیمت پایهٔ بدون مالیات را پس از کنترل نقشه وارد کنید؛ با فعال‌بودن ضدزنگ، هزینهٔ آن به قیمت واحد همان قطعه اضافه می‌شود.</p>
               </div>
               <button className="secondary-button" type="button" onClick={syncVerticalLengthsToHeight}>همسان‌سازی طول وادارهای قائم با ارتفاع {wallHeight} متر</button>
             </div>
