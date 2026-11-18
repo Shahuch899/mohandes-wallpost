@@ -54,7 +54,7 @@ async function saveCurrentVersion(env, settings, action, email, timestamp) {
     'INSERT INTO pricing_history (id, settings_json, action, changed_by, created_at) VALUES (?1, ?2, ?3, ?4, ?5)'
   ).bind(crypto.randomUUID(), JSON.stringify({ ...sanitizePricingSettings(settings), __basePricePerKg: Math.round(settings.mode === 'manual' ? settings.manualBasePricePerKg : MARKET_PRICE_PER_KG) }), action, String(email || '').slice(0, 254), timestamp).run()
   await env.DB.prepare(
-    'DELETE FROM pricing_history WHERE id NOT IN (SELECT id FROM pricing_history ORDER BY created_at DESC LIMIT 20)'
+    'DELETE FROM pricing_history WHERE id NOT IN (SELECT id FROM pricing_history ORDER BY created_at DESC, rowid DESC LIMIT 20)'
   ).run()
 }
 
