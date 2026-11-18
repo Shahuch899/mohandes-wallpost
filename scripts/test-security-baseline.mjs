@@ -67,11 +67,16 @@ assert.equal(await isLoginRateLimited(db, loginRequest, 'owner@example.test'), f
 const authSource = await readFile(new URL('../functions/api/admin/overview.js', import.meta.url), 'utf8')
 const projectSource = await readFile(new URL('../functions/api/projects.js', import.meta.url), 'utf8')
 const productSource = await readFile(new URL('../functions/api/products.js', import.meta.url), 'utf8')
+const pricingSource = await readFile(new URL('../functions/_shared/pricing.js', import.meta.url), 'utf8')
+const adminPricingSource = await readFile(new URL('../functions/api/admin/pricing.js', import.meta.url), 'utf8')
 assert.match(authSource, /user\.role !== 'admin'/)
 assert.match(projectSource, /WHERE owner_id = \?1/)
 assert.match(projectSource, /WHERE id = \?1 AND owner_id = \?2/)
-assert.match(productSource, /ANTI_RUST_RATE_PER_KG = 15000/)
+assert.match(pricingSource, /antiRustPerKg: 15000/)
 assert.match(productSource, /priceTomanWithAntiRust/)
+assert.match(adminPricingSource, /user\.role !== 'admin'/)
+assert.match(adminPricingSource, /isSameOrigin\(request\)/)
+assert.match(adminPricingSource, /CREATE TABLE IF NOT EXISTS pricing_settings/)
 
 console.log('PASS: Iranian mobile normalization, same-origin validation, five-attempt login rate limit, admin role gate, project ownership, and anti-rust pricing invariants.')
 
