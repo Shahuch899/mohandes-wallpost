@@ -8,50 +8,77 @@ import { calculateQuoteTotals, GENERAL_VAT_RATE } from './utils/quoteMath.js'
 import { createInvoicePriceSnapshot, resolveInvoicePrices } from './utils/invoicePriceSnapshot.js'
 
 function ProductProfileDiagram({ product }) {
-  const label = `${product.name || ''} ${product.dimensions || ''}`.toLowerCase()
-  const isU = /وادار انتهایی|پروفیل u|\bu\b/.test(label)
-  const isH = /وادار میانی|پروفیل h|\bh\b/.test(label)
-  const isPlate = /اتصال|بست|صفحه|پلیت/.test(label)
+  const label = `${product.name || ''} ${product.group || ''}`.toLowerCase()
+  const isU = /وادار انتهایی|پروفیل u/.test(label)
+  const isH = /وادار میانی|پروفیل h/.test(label)
+  const isPlate = /صفحه|پلیت/.test(label)
+  const isHardware = /رول.?بولت|پیچ|رول.?پلاک/.test(label)
   const dimensionText = String(product.dimensions || '').replace(/\s+/g, ' ').trim()
-  const mainSize = isU || isH ? '300 cm' : (/40/.test(dimensionText) ? '40 cm' : (/30/.test(dimensionText) ? '30 cm' : '20 cm'))
-  const detail = isU || isH ? '10.5 × 5 cm' : '10.5 × 7 cm'
-  const title = isU ? 'U END PROFILE' : isH ? 'H MIDDLE PROFILE' : isPlate ? 'CONNECTOR' : 'INTERRUPTED CHANNEL'
+  const numbers = dimensionText.match(/\d+(?:\.\d+)?/g) || []
+  const length = numbers[0] || ''
+  const web = numbers[1] || ''
+  const flange = numbers[2] || ''
+  const title = isU ? 'وادار انتهایی U' : isH ? 'وادار میانی H' : isPlate ? 'صفحه اتصال' : isHardware ? 'یراق و اتصالات' : 'ناودانی منقطع'
   return (
-    <div className="customer-profile-diagram" role="img" aria-label={`نمای شماتیک ${product.name} با ابعاد ${dimensionText}`}>
-      <svg viewBox="0 0 320 142" aria-hidden="true" focusable="false">
-        <defs><linearGradient id="mwProfileMetal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#f8fafb"/><stop offset=".48" stopColor="#aeb9c2"/><stop offset="1" stopColor="#657583"/></linearGradient></defs>
-        <text x="302" y="13" textAnchor="end" className="mw-profile-kicker">{title}</text>
-        {isH ? (
-          <g fill="url(#mwProfileMetal)" stroke="#435767" strokeWidth="1.7" strokeLinejoin="round">
-            <path d="M105 35 132 22 132 108 105 121Z"/><path d="M132 22 214 37 214 123 132 108Z"/><path d="M105 35 187 50 214 37 132 22Z" fill="#e8edf0"/>
-            <path d="M105 35 132 22 132 42 105 55Z"/><path d="M105 101 132 88 132 108 105 121Z"/>
-          </g>
-        ) : isU ? (
-          <g fill="url(#mwProfileMetal)" stroke="#435767" strokeWidth="1.7" strokeLinejoin="round">
-            <path d="M104 30 132 17 132 111 104 124Z"/><path d="M132 17 212 32 212 126 132 111Z"/><path d="M104 30 184 45 212 32 132 17Z" fill="#edf1f3"/>
-            <path d="M184 45 212 32 212 52 184 65Z"/><path d="M184 106 212 93 212 126 184 139Z"/>
+    <div className="customer-profile-diagram" role="img" aria-label={`نمای شماتیک ${product.name}، ابعاد ${dimensionText}`}>
+      <svg viewBox="0 0 320 160" aria-hidden="true" focusable="false">
+        <defs>
+          <linearGradient id="mwProfileMetal" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#f9fbfc"/><stop offset=".48" stopColor="#b7c3cb"/><stop offset="1" stopColor="#71818d"/>
+          </linearGradient>
+        </defs>
+        <text x="300" y="15" textAnchor="end" className="mw-profile-kicker">{title}</text>
+        {isHardware ? (
+          <g fill="none" stroke="#536b7b" strokeWidth="5" strokeLinecap="round">
+            <path d="M135 38V112M125 48H145M125 60H145M125 72H145M125 84H145"/>
+            <path d="M185 44V108M175 54H195M175 66H195M175 78H195M175 90H195"/>
           </g>
         ) : isPlate ? (
-          <g fill="url(#mwProfileMetal)" stroke="#435767" strokeWidth="1.7" strokeLinejoin="round">
-            <path d="M116 35 190 21 220 38 146 53Z"/><path d="M116 35 146 53 146 112 116 94Z"/><path d="M146 53 220 38 220 97 146 112Z"/>
-            <circle cx="157" cy="69" r="5" fill="#536574"/><circle cx="196" cy="61" r="5" fill="#536574"/>
+          <g fill="url(#mwProfileMetal)" stroke="#435767" strokeWidth="1.8" strokeLinejoin="round">
+            <path d="M105 45 184 25 224 47 145 68Z"/>
+            <path d="M105 45 145 68 145 112 105 90Z"/>
+            <path d="M145 68 224 47 224 91 145 112Z"/>
+            <circle cx="158" cy="78" r="5" fill="#536574"/><circle cx="198" cy="68" r="5" fill="#536574"/>
+          </g>
+        ) : isH ? (
+          <g fill="url(#mwProfileMetal)" stroke="#435767" strokeWidth="1.8" strokeLinejoin="round">
+            <path d="M108 39 132 27 132 112 108 124Z"/>
+            <path d="M132 27 205 42 205 127 132 112Z"/>
+            <path d="M108 39 181 54 205 42 132 27Z" fill="#eef2f4"/>
+            <path d="M108 75 132 63 205 78 181 90Z" fill="#8c9ba5"/>
+            <path d="M181 54 205 42 205 127 181 139Z" opacity=".72"/>
+          </g>
+        ) : isU ? (
+          <g fill="url(#mwProfileMetal)" stroke="#435767" strokeWidth="1.8" strokeLinejoin="round">
+            <path d="M112 38 136 26 136 112 112 124Z"/>
+            <path d="M136 26 211 41 211 127 136 112Z"/>
+            <path d="M112 38 187 53 211 41 136 26Z" fill="#eef2f4"/>
+            <path d="M112 38 136 26 136 46 112 58Z"/>
+            <path d="M187 53 211 41 211 61 187 73Z"/>
           </g>
         ) : (
-          <g fill="url(#mwProfileMetal)" stroke="#435767" strokeWidth="1.7" strokeLinejoin="round">
-            <path d="M102 31 129 18 129 111 102 124Z"/><path d="M129 18 211 33 211 126 129 111Z"/><path d="M102 31 184 46 211 33 129 18Z" fill="#edf1f3"/>
-            <path d="M102 31 129 18 129 38 102 51Z"/><path d="M184 46 211 33 211 53 184 66Z"/>
-            <path d="M102 104 129 91 129 111 102 124Z"/><path d="M184 106 211 93 211 126 184 139Z"/>
+          <g fill="url(#mwProfileMetal)" stroke="#435767" strokeWidth="1.8" strokeLinejoin="round">
+            <path d="M110 39 134 27 134 111 110 123Z"/>
+            <path d="M134 27 208 42 208 126 134 111Z"/>
+            <path d="M110 39 184 54 208 42 134 27Z" fill="#eef2f4"/>
+            <path d="M110 39 134 27 134 45 110 57Z"/>
+            <path d="M184 54 208 42 208 60 184 72Z"/>
+            <path d="M110 105 134 93 134 111 110 123Z"/>
+            <path d="M184 108 208 96 208 126 184 138Z"/>
           </g>
         )}
-        <g fill="none" stroke="#d0a900" strokeWidth="1.35" strokeLinecap="round">
-          <path d="M83 24V124M78 24H88M78 124H88"/>
-          <path d="M102 132H212M102 128V136M212 128V136"/>
+        {!isPlate && !isHardware && (
+          <g fill="none" stroke="#c59e00" strokeWidth="1.35" strokeLinecap="round">
+            <path d="M88 28V126M83 28H93M83 126H93"/>
+            <path d="M110 137H211M110 133V141M211 133V141"/>
+          </g>
+        )}
+        <g fill="#314b5d" fontSize="10" fontWeight="700">
+          {length && <text x="78" y="82" textAnchor="end">{length} cm</text>}
+          {web && <text x="160" y="151" textAnchor="middle">{web} × {flange || '—'} cm</text>}
         </g>
-        <g fill="#334b5d" fontSize="10" fontWeight="700">
-          <text x="72" y="78" textAnchor="end">{mainSize}</text>
-          <text x="157" y="141" textAnchor="middle">{detail}</text>
-        </g>
-        <text x="302" y="28" textAnchor="end" fill="#82909b" fontSize="8.5">SCHEMATIC / NOT TO SCALE</text>
+        <text x="300" y="29" textAnchor="end" fill="#82909b" fontSize="8">نمای شماتیک، بدون مقیاس</text>
+        <text x="160" y="158" textAnchor="middle" fill="#536879" fontSize="7.5">{dimensionText}</text>
       </svg>
     </div>
   )
