@@ -24,13 +24,6 @@ function LineIcon({ name }) {
   return <svg viewBox="0 0 24 24" aria-hidden="true" {...common}>{paths[name] || paths.spark}</svg>
 }
 
-const services = [
-  { icon: 'calculator', title: 'محاسبهٔ وال‌پست', description: 'محاسبهٔ اجزا، تعداد و برآورد اولیهٔ اقلام موردنیاز.', target: 'محاسبات وال‌پست', action: 'شروع محاسبه' },
-  { icon: 'spark', title: 'دستیار مهندسی', description: 'طرح پرسش‌های فنی و دریافت راهنمایی مرحله‌به‌مرحله.', target: 'دستیار هوشمند مهندسی', action: 'گفت‌وگو با مهندس' },
-  { icon: 'plan', title: 'تحلیل نقشه با هوش مصنوعی', description: 'ثبت نقشه برای تحلیل مقدماتی و بررسی موارد نیازمند کنترل.', target: 'تحلیل هوشمند نقشه', action: 'تحلیل نقشه' },
-  { icon: 'engineer', title: 'درخواست بررسی مهندس', description: 'ارسال اطلاعات پروژه برای بررسی و برآورد توسط مهندس.', target: 'محاسبه توسط مهندس', action: 'ثبت درخواست' },
-]
-
 const faqs = [
   ['برای محاسبهٔ وال‌پست چه اطلاعاتی لازم است؟', 'ابعاد و طول دیوارها، ارتفاع طبقه، ضخامت دیوار و محل ستون‌ها یا بازشوها به برآورد دقیق‌تر کمک می‌کند. هرجا اطلاعات کافی نباشد، نتیجه باید توسط مهندس بررسی شود.'],
   ['آیا برای یک محاسبه باید ثبت‌نام کنم؟', 'خیر؛ برای استفاده از محاسبهٔ سریع می‌توانید بدون ساخت حساب شروع کنید. حساب کاربری برای نگهداری پروژه‌ها و استفادهٔ مکرر در نظر گرفته شده است.'],
@@ -130,41 +123,6 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
             />
           </figure>
         </section>
-
-        <section className="mw-home-section mw-home-process mw-home-workflow" aria-labelledby="mw-workflow-title">
-          <div className="mw-home-section-heading">
-            <span>فرایند یکپارچه پروژه</span>
-            <h2 id="mw-workflow-title">از بارگذاری نقشه تا پیش‌فاکتور</h2>
-            <p>یک مسیر روشن برای ثبت نقشه، کنترل برآورد، انتخاب اقلام و ارسال درخواست سفارش.</p>
-          </div>
-          <ol className="mw-home-steps mw-home-workflow-steps">
-            <li><b>۱</b><h3>ثبت پروژه و نقشه</h3><p>فایل PDF یا تصویر نقشه را بارگذاری کنید و ارتفاع و ضخامت‌های مبنا را وارد کنید.</p></li>
-            <li><b>۲</b><h3>تحلیل و کنترل</h3><p>تحلیل هوشمند به‌صورت مقدماتی انجام می‌شود؛ ابهام‌ها و اندازه‌های نامطمئن برای کنترل مشخص می‌شوند.</p></li>
-            <li><b>۳</b><h3>تکمیل اقلام</h3><p>تعداد، ابعاد، مشخصات قطعات و قیمت‌های کاتالوگ را بازبینی و در صورت نیاز اصلاح کنید.</p></li>
-            <li><b>۴</b><h3>محاسبه مبلغ نهایی</h3><p>ضدزنگ به‌صورت ردیف مستقل، تخفیف و مالیات در جمع پیش‌فاکتور نمایش داده می‌شود.</p></li>
-            <li><b>۵</b><h3>ارسال و تأیید سفارش</h3><p>پیش‌فاکتور را چاپ یا از طریق واتساپ ارسال کنید؛ مبلغ و اقلام پیش از سفارش قطعی تأیید می‌شوند.</p></li>
-          </ol>
-          <div className="mw-home-workflow-actions">
-            <button type="button" className="mw-home-primary" onClick={() => goTo('محاسبات وال‌پست')}>شروع با بارگذاری نقشه</button>
-            <button type="button" className="mw-home-secondary" onClick={() => goTo('محاسبه توسط مهندس')}>درخواست بررسی توسط مهندس</button>
-          </div>
-          <p className="mw-home-workflow-disclaimer">تحلیل هوش مصنوعی و تعدادهای پیشنهادی، برآورد مقدماتی‌اند و پیش از سفارش یا اجرا باید توسط مهندس مسئول کنترل شوند.</p>
-        </section>
-
-        <section className="mw-home-section mw-home-services" aria-labelledby="mw-services-title">
-          <div className="mw-home-section-heading"><span>خدمات سامانه</span><h2 id="mw-services-title">همهٔ امکانات، یک‌جا و در دسترس</h2><p>هر ابزار را از همین صفحه انتخاب کنید.</p></div>
-          <div className="mw-home-service-grid">
-            {services.map((service) => (
-              <article className="mw-home-service-card" key={service.target}>
-                <span className="mw-home-service-icon"><LineIcon name={service.icon} /></span>
-                <h3>{service.title}</h3>
-                <p>{service.description}</p>
-                <button type="button" onClick={service.target === 'تحلیل هوشمند نقشه' ? openAnalysis : () => goTo(service.target)}>{service.action}<LineIcon name="arrow" /></button>
-              </article>
-            ))}
-          </div>
-        </section>
-
 
         <section className="mw-home-section mw-home-prices" aria-labelledby="mw-prices-title">
           <div className="mw-home-section-heading mw-home-row-heading">
