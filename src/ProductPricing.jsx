@@ -36,6 +36,7 @@ function loadInvoiceDraft() {
       discounts: saved.data.discounts && typeof saved.data.discounts === 'object' ? saved.data.discounts : {},
       invoiceNotes: typeof saved.data.invoiceNotes === 'string' ? saved.data.invoiceNotes.slice(0, 1200) : '',
       antiRust: saved.data.antiRust === true,
+      vatEnabled: saved.data.vatEnabled === true,
     }
   } catch {
     return {}
@@ -50,6 +51,7 @@ export default function ProductPricing() {
   const [priceUpdatedAt, setPriceUpdatedAt] = useState('')
   const [activeWall, setActiveWall] = useState('10')
   const [antiRust, setAntiRust] = useState(initialDraft.antiRust === true)
+  const [vatEnabled, setVatEnabled] = useState(initialDraft.vatEnabled === true)
   const [quantities, setQuantities] = useState(initialDraft.quantities || {})
   const [customerName, setCustomerName] = useState(initialDraft.customerName || '')
   const [customerPhone, setCustomerPhone] = useState(initialDraft.customerPhone || '')
@@ -85,7 +87,7 @@ export default function ProductPricing() {
     try {
       localStorage.setItem(INVOICE_DRAFT_KEY, JSON.stringify({
         version: 1,
-        data: { quantities, customerName, customerPhone, projectAddress, discounts, invoiceNotes, antiRust },
+        data: { quantities, customerName, customerPhone, projectAddress, discounts, invoiceNotes, antiRust, vatEnabled },
       }))
     } catch {
       // The invoice remains usable if browser storage is unavailable.
@@ -104,42 +106,37 @@ export default function ProductPricing() {
     .filter((product) => Number(quantities[product.id] || 0) > 0 && Number.isFinite(currentPrice(product)))
     .map((product) => {
       const quantity = Number(quantities[product.id])
-      const lineTotal = currentPrice(product) * quantity
+      const basePrice = currentPrice(product)
+      const coatedPrice = product.priceTomanWithAntiRust == null ? NaN : Number(product.priceTomanWithAntiRust)
+      const unitPrice = antiRust && Number.isFinite(coatedPrice) ? coatedPrice : basePrice
+      const lineTotal = unitPrice * quantity
       const discountToman = Math.min(lineTotal, Math.max(0, Number(discounts[product.id]) || 0))
-      return { ...product, priceToman: currentPrice(product), quantity, lineTotal, discountToman, payableToman: lineTotal - discountToman }
+      return { ...product, basePriceToman: basePrice, priceToman: unitPrice, quantity, lineTotal, discountToman, payableToman: lineTotal - discountToman }
     })
   const invoiceSubtotal = invoiceItems.reduce((total, item) => total + item.lineTotal, 0)
   const invoiceDiscountTotal = invoiceItems.reduce((total, item) => total + item.discountToman, 0)
   const antiRustMissingCount = antiRust
     ? invoiceItems.filter((item) => item.priceTomanWithAntiRust == null || !Number.isFinite(Number(item.priceTomanWithAntiRust))).length
     : 0
-  const antiRustSubtotal = antiRust
-    ? invoiceItems.reduce((total, item) => {
-      const withRust = item.priceTomanWithAntiRust == null ? NaN : Number(item.priceTomanWithAntiRust)
-      const base = Number(item.priceToman)
-      return Number.isFinite(withRust) && Number.isFinite(base)
-        ? total + Math.max(0, withRust - base) * item.quantity
-        : total
-    }, 0)
-    : 0
   const invoiceTotals = calculateQuoteTotals({
     subtotal: invoiceSubtotal,
     discount: invoiceDiscountTotal,
-    addOns: antiRustSubtotal,
-    vatRate: GENERAL_VAT_RATE,
+    vatRate: vatEnabled ? GENERAL_VAT_RATE : 0,
   })
   const invoiceTaxableTotal = invoiceTotals.taxableBase
   const vatAmount = invoiceTotals.vatAmount
   const invoiceTotal = invoiceTotals.total
+  const invoiceTaxLabel = vatEnabled
+    ? `مالیات بر ارزش افزوده (${formatNumber(GENERAL_VAT_RATE * 100)}٪)`
+    : 'مالیات بر ارزش افزوده (اعمال نشده)'
   const invoiceWhatsAppText = [
     'پیش‌فاکتور مهندس وال‌پست',
     ...invoiceItems.map((item) => `${item.name} | ${formatNumber(item.quantity)} ${item.unit} × ${formatToman(item.priceToman)}${item.discountToman ? ` | تخفیف: ${formatToman(item.discountToman)}` : ''}`),
-    `جمع اقلام: ${formatToman(invoiceSubtotal)}`,
+    `جمع اقلام${antiRust ? ' (قیمت واحد با ضدزنگ)' : ''}: ${formatToman(invoiceSubtotal)}`,
     `تخفیف: ${formatToman(invoiceDiscountTotal)}`,
-    `هزینهٔ پوشش ضدزنگ: ${formatToman(antiRustSubtotal)}`,
-    `مبلغ مشمول مالیات: ${formatToman(invoiceTaxableTotal)}`,
-    `مالیات بر ارزش افزوده (۱۰٪): ${formatToman(vatAmount)}`,
-    `مبلغ قابل پرداخت با مالیات: ${formatToman(invoiceTotal)}`,
+    `${vatEnabled ? 'مبلغ مشمول مالیات' : 'جمع پس از تخفیف'}: ${formatToman(invoiceTaxableTotal)}`,
+    `${invoiceTaxLabel}: ${formatToman(vatAmount)}`,
+    `مبلغ قابل پرداخت: ${formatToman(invoiceTotal)}`,
     'قیمت نهایی پس از تأیید کارشناس اعلام می‌شود.',
   ].join('\n')
   const invoiceWhatsAppHref = antiRustMissingCount === 0 && hasSiteValue(SITE_CONFIG.contact.whatsapp)
@@ -191,8 +188,21 @@ export default function ProductPricing() {
           aria-label="محاسبه قیمت با ضدزنگ"
         />
         <span>
-          <strong>افزودن ضدزنگ به پیش‌فاکتور</strong>
-          <small>اختلاف قیمت ساده و پوشش‌دار کاتالوگ به‌صورت ردیف جداگانه محاسبه می‌شود؛ اگر قیمت پوشش‌دار قلمی ثبت نشده باشد، پیش‌فاکتور تا تکمیل آن قابل ارسال نیست.</small>
+          <strong>افزودن ضدزنگ به قیمت هر قلم</strong>
+          <small>قیمت پوشش‌دار در قیمت واحد و جمع همان کالا لحاظ می‌شود؛ ردیف جداگانه‌ای در انتهای فاکتور اضافه نمی‌شود.</small>
+        </span>
+      </label>
+
+      <label className="customer-coating-option">
+        <input
+          type="checkbox"
+          checked={vatEnabled}
+          onChange={(event) => setVatEnabled(event.target.checked)}
+          aria-label="محاسبه مالیات بر ارزش افزوده"
+        />
+        <span>
+          <strong>محاسبه مالیات بر ارزش افزوده (۱۰٪)</strong>
+          <small>قیمت پایهٔ کاتالوگ بدون مالیات است؛ مالیات فقط با فعال‌کردن این گزینه به مبلغ پس از تخفیف اضافه می‌شود.</small>
         </span>
       </label>
 
@@ -339,7 +349,7 @@ export default function ProductPricing() {
                     <th>شرح کالا</th>
                     <th>مقدار</th>
                     <th>واحد</th>
-                    <th>قیمت واحد</th>
+                    <th>قیمت واحد{antiRust ? ' با ضدزنگ' : ''}</th>
                     <th>تخفیف</th>
                     <th>جمع</th>
                     <th aria-label="حذف" />
@@ -385,13 +395,6 @@ export default function ProductPricing() {
                       </td>
                     </tr>
                   ))}
-                  {antiRustSubtotal > 0 && (
-                    <tr className="customer-invoice-addon-row">
-                      <td><strong>هزینهٔ پوشش ضدزنگ</strong><small>ردیف مستقل؛ محاسبه بر اساس اختلاف قیمت کاتالوگ</small></td>
-                      <td>—</td><td>خدمت</td><td>—</td><td>—</td>
-                      <td><strong>{formatToman(antiRustSubtotal)}</strong></td><td>—</td>
-                    </tr>
-                  )}
                 </tbody>
               </table>
             </div>
@@ -401,14 +404,13 @@ export default function ProductPricing() {
               </p>
             )}
             <div className="customer-invoice-total customer-invoice-summary-screen">
-              <span>جمع کل اقلام</span><strong>{formatToman(invoiceSubtotal)}</strong>
+              <span>جمع کل اقلام{antiRust ? ' (با ضدزنگ)' : ''}</span><strong>{formatToman(invoiceSubtotal)}</strong>
               <span>تخفیف اقلام</span><strong>− {formatToman(invoiceDiscountTotal)}</strong>
-              <span>هزینهٔ پوشش ضدزنگ</span><strong>{formatToman(antiRustSubtotal)}</strong>
-              <span>مبلغ مشمول مالیات</span><strong>{formatToman(invoiceTaxableTotal)}</strong>
-              <span>مالیات بر ارزش افزوده (۱۰٪)</span><strong>{formatToman(vatAmount)}</strong>
-              <span>مبلغ قابل پرداخت با مالیات</span><strong>{formatToman(invoiceTotal)}</strong>
+              <span>{vatEnabled ? 'مبلغ مشمول مالیات' : 'جمع پس از تخفیف'}</span><strong>{formatToman(invoiceTaxableTotal)}</strong>
+              <span>{invoiceTaxLabel}</span><strong>{formatToman(vatAmount)}</strong>
+              <span>مبلغ قابل پرداخت</span><strong>{formatToman(invoiceTotal)}</strong>
             </div>
-            <p className="customer-invoice-note">این سند پیش‌فاکتور است، نه صورتحساب رسمی مالیاتی. نرخ عمومی ۱۰٪ به‌عنوان پیش‌فرض در محاسبه اعمال می‌شود؛ شمول هر قلم و وضعیت قانونی فروشنده باید پیش از صدور رسمی کنترل شود.</p>
+            <p className="customer-invoice-note">این سند پیش‌فاکتور است، نه صورتحساب رسمی مالیاتی. {vatEnabled ? 'مالیات ۱۰٪ با انتخاب شما منظور شده است؛ شمول هر قلم و وضعیت قانونی فروشنده باید پیش از صدور رسمی کنترل شود.' : 'مالیات بر ارزش افزوده در این پیش‌فاکتور محاسبه نشده است.'}</p>
             {invoiceWhatsAppHref && <a className="customer-print-button customer-whatsapp-button" href={invoiceWhatsAppHref} target="_blank" rel="noopener noreferrer">ارسال در واتساپ</a>}
             <button type="button" className="customer-print-button" onClick={() => window.print()} disabled={antiRustMissingCount > 0}>
               چاپ / ذخیره پیش‌فاکتور
@@ -472,7 +474,7 @@ export default function ProductPricing() {
               <thead>
                 <tr>
                   <th>ردیف</th><th>شرح کالا / مشخصات</th><th>مقدار</th><th>واحد</th>
-                  <th>قیمت واحد</th><th>تخفیف</th><th>جمع</th>
+                  <th>قیمت واحد{antiRust ? ' با ضدزنگ' : ''}</th><th>تخفیف</th><th>جمع</th>
                 </tr>
               </thead>
               <tbody>
@@ -487,36 +489,28 @@ export default function ProductPricing() {
                     <td><strong>{formatNumber(item.payableToman)}</strong></td>
                   </tr>
                 ))}
-                {antiRustSubtotal > 0 && (
-                  <tr className="customer-print-addon-row">
-                    <td>{formatNumber(invoiceItems.length + 1)}</td>
-                    <td><strong>هزینهٔ پوشش ضدزنگ</strong><small>محاسبهٔ جداگانه بر اساس اختلاف قیمت کاتالوگ</small></td>
-                    <td>—</td><td>خدمت</td><td>—</td><td>۰</td><td><strong>{formatNumber(antiRustSubtotal)}</strong></td>
-                  </tr>
-                )}
               </tbody>
             </table>
 
             <div className="customer-print-bottom-grid">
               <section className="customer-print-summary">
                 <h4>خلاصه مبالغ</h4>
-                <div><span>جمع کل اقلام</span><strong>{formatToman(invoiceSubtotal)}</strong></div>
+                <div><span>جمع کل اقلام{antiRust ? ' (با ضدزنگ)' : ''}</span><strong>{formatToman(invoiceSubtotal)}</strong></div>
                 <div><span>جمع تخفیف‌ها</span><strong>{formatToman(invoiceDiscountTotal)}</strong></div>
-                <div><span>هزینهٔ پوشش ضدزنگ</span><strong>{formatToman(antiRustSubtotal)}</strong></div>
-                <div><span>مبلغ مشمول مالیات</span><strong>{formatToman(invoiceTaxableTotal)}</strong></div>
-                <div><span>مالیات بر ارزش افزوده (۱۰٪)</span><strong>{formatToman(vatAmount)}</strong></div>
-                <div className="customer-print-summary-final"><span>جمع کل با مالیات</span><strong>{formatToman(invoiceTotal)}</strong></div>
+                <div><span>{vatEnabled ? 'مبلغ مشمول مالیات' : 'جمع پس از تخفیف'}</span><strong>{formatToman(invoiceTaxableTotal)}</strong></div>
+                <div><span>{invoiceTaxLabel}</span><strong>{formatToman(vatAmount)}</strong></div>
+                <div className="customer-print-summary-final"><span>مبلغ قابل پرداخت</span><strong>{formatToman(invoiceTotal)}</strong></div>
               </section>
               <section className="customer-print-description">
                 <h4>توضیحات</h4>
                 <p>{invoiceNotes.trim() || '—'}</p>
-                <small>این سند پیش‌فاکتور است، نه صورتحساب رسمی مالیاتی. نرخ پیش‌فرض مالیات ۱۰٪ است؛ شمول و نرخ قابل اعمال باید پیش از صدور رسمی کنترل شود.</small>
+                <small>این سند پیش‌فاکتور است، نه صورتحساب رسمی مالیاتی. {vatEnabled ? 'مالیات ۱۰٪ با انتخاب شما منظور شده است؛ شمول و نرخ قابل اعمال باید پیش از صدور رسمی کنترل شود.' : 'مالیات بر ارزش افزوده در این پیش‌فاکتور محاسبه نشده است.'}</small>
                 <small>{SITE_CONFIG.pricing.shippingAndInstallationMessage}</small>
               </section>
             </div>
 
             <div className="customer-print-payable">
-              <span>مبلغ قابل پرداخت با مالیات</span>
+              <span>مبلغ قابل پرداخت{vatEnabled ? ' با مالیات' : ''}</span>
               <strong>{formatToman(invoiceTotal)}</strong>
             </div>
 

@@ -1,7 +1,6 @@
 import marketHistory from '../_shared/market-price-history.json'
 import { jsonResponse } from '../_shared/auth.js'
 
-const VAT_RATE = 0.10
 const OPERATING_RATE = 0.20
 const DEFAULT_WASTE_RATE = 0.015
 const ANTI_RUST_RATE_PER_KG = 15000
@@ -40,8 +39,8 @@ function salePriceFromWeight(theoreticalWeightKg, pricePerKg = STEEL_PRICE_PER_K
   const rawMaterial = pricePerKg * theoreticalWeightKg
   const withWaste = rawMaterial * (1 + DEFAULT_WASTE_RATE)
   const beforeTax = withWaste * (1 + OPERATING_RATE)
-  const withTax = beforeTax * (1 + VAT_RATE)
-  return Math.round(withTax / 1000) * 1000
+  // Catalogue unit prices are pre-VAT. The invoice adds VAT only when selected.
+  return Math.round(beforeTax / 1000) * 1000
 }
 
 function sheetProduct({ id, name, dimensions, wallCm, lengthCm, developedWidthCm, thicknessMm = 2, unit = 'عدد', group }) {

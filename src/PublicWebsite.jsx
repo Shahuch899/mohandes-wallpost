@@ -168,7 +168,7 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
 
         <section className="mw-home-section mw-home-prices" aria-labelledby="mw-prices-title">
           <div className="mw-home-section-heading mw-home-row-heading">
-            <div><span>کاتالوگ فروش</span><h2 id="mw-prices-title">قیمت روز محصولات</h2><p>قیمت‌های ثبت‌شده را مشاهده و برای ساخت پیش‌فاکتور، محصولات موردنظر خود را انتخاب کنید.</p></div>
+            <div><span>کاتالوگ فروش</span><h2 id="mw-prices-title">قیمت روز محصولات</h2><p>قیمت پایه و قیمت با ضدزنگ بدون مالیات بر ارزش افزوده نمایش داده می‌شود؛ مالیات فقط در پیش‌فاکتور و با انتخاب گزینهٔ مستقل اضافه خواهد شد.</p></div>
           </div>
           {priceState === 'loading' && <p className="mw-home-price-message" role="status">در حال دریافت قیمت‌های ثبت‌شده…</p>}
           {priceState === 'error' && <p className="mw-home-price-message" role="alert">دریافت قیمت‌ها در حال حاضر ممکن نیست. لطفاً صفحهٔ قیمت محصولات را بررسی کنید.</p>}
