@@ -16,8 +16,6 @@ function ProductProfileDiagram({ product }) {
   const dimensionText = String(product.dimensions || '').replace(/\s+/g, ' ').trim()
   const numbers = dimensionText.match(/\d+(?:\.\d+)?/g) || []
   const length = numbers[0] || ''
-  const web = numbers[1] || ''
-  const flange = numbers[2] || ''
   const title = isU ? 'وادار انتهایی U' : isH ? 'وادار میانی H' : isPlate ? 'صفحه اتصال' : isHardware ? 'یراق و اتصالات' : 'ناودانی منقطع'
   return (
     <div className="customer-profile-diagram" role="img" aria-label={`نمای شماتیک ${product.name}، ابعاد ${dimensionText}`}>
