@@ -1,4 +1,4 @@
-import marketHistory from './market-price-history.json'
+import marketHistory from './market-price-history.js'
 import { DEFAULT_PRICING_SETTINGS, sanitizePricingSettings } from './pricing-settings.js'
 export { DEFAULT_PRICING_SETTINGS, sanitizePricingSettings } from './pricing-settings.js'
 
