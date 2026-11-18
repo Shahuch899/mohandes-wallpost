@@ -54,3 +54,31 @@
   .mw-admin-stats { grid-template-columns: 1fr; }
   .mw-admin-heading { padding: 16px; }
 }
+
+.mw-admin-pricing-panel { display:grid; gap:16px; }
+.mw-admin-price-mode { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.mw-admin-price-mode label { display:flex; gap:10px; align-items:flex-start; padding:14px; border:1px solid rgba(190,207,224,.15); border-radius:12px; background:rgba(255,255,255,.025); cursor:pointer; }
+.mw-admin-price-mode label.is-selected { border-color:rgba(240,184,68,.55); background:rgba(240,184,68,.09); }
+.mw-admin-price-mode input { margin-top:4px; accent-color:#d9a441; }
+.mw-admin-price-mode span { display:grid; gap:5px; }
+.mw-admin-price-mode strong { color:#f2f5f8; font-size:12px; }
+.mw-admin-price-mode small { color:#98a9b8; font-size:10px; line-height:1.7; }
+.mw-admin-price-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.mw-admin-price-fields label { display:grid; gap:7px; padding:12px; border:1px solid rgba(190,207,224,.13); border-radius:10px; color:#cbd5df; font-size:11px; }
+.mw-admin-price-fields input, .mw-admin-product-prices input { width:100%; min-width:80px; box-sizing:border-box; padding:9px 10px; border:1px solid rgba(190,207,224,.18); border-radius:8px; background:#111d2b; color:#f1f5f9; font:inherit; }
+.mw-admin-price-fields strong { color:#f2cc7a; font-size:15px; }
+.mw-admin-price-fields small { color:#8799aa; font-size:9px; line-height:1.7; }
+.mw-admin-price-preview { display:grid; gap:5px; padding:14px; border:1px solid rgba(240,184,68,.25); border-radius:11px; background:rgba(240,184,68,.07); color:#b9c5d1; font-size:10px; line-height:1.8; }
+.mw-admin-price-preview strong { color:#f1cd82; font-size:17px; }
+.mw-admin-product-price-heading { margin:4px 0 8px; }
+.mw-admin-product-prices { min-width:560px !important; }
+.mw-admin-product-prices td:first-child { white-space:normal; min-width:180px; }
+.mw-admin-product-prices td small { display:block; color:#8799aa; margin-top:4px; font-size:9px; white-space:normal; }
+.mw-admin-pricing-actions { display:flex; align-items:center; flex-wrap:wrap; gap:12px; }
+.mw-admin-pricing-actions span { color:#9eafbf; font-size:10px; line-height:1.7; }
+.mw-admin-pricing-success { padding:11px 13px; border:1px solid rgba(82,190,133,.25); border-radius:9px; color:#a9e0bf; background:rgba(40,120,72,.1); font-size:10px; line-height:1.9; }
+@media(max-width:650px) {
+ .mw-admin-price-mode, .mw-admin-price-fields { grid-template-columns:1fr; }
+ .mw-admin-product-price-heading { align-items:flex-start; flex-direction:column; }
+ .mw-admin-product-price-heading .mw-admin-refresh { white-space:normal; }
+}
