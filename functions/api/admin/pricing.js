@@ -19,9 +19,15 @@ async function ensurePricingTables(env) {
       settings_json TEXT NOT NULL,
       action TEXT NOT NULL DEFAULT 'update',
       changed_by TEXT NOT NULL DEFAULT '',
+      base_price_per_kg INTEGER NOT NULL DEFAULT 0,
       created_at TEXT NOT NULL
     )`
   ).run()
+  try {
+    await env.DB.prepare('ALTER TABLE pricing_history ADD COLUMN base_price_per_kg INTEGER NOT NULL DEFAULT 0').run()
+  } catch {
+    // The column already exists on databases created by this version.
+  }
   await env.DB.prepare(
     'CREATE INDEX IF NOT EXISTS idx_pricing_history_created_at ON pricing_history(created_at DESC)'
   ).run()
@@ -29,7 +35,7 @@ async function ensurePricingTables(env) {
 
 async function readHistory(env) {
   const result = await env.DB.prepare(
-    'SELECT id, settings_json, action, changed_by, created_at FROM pricing_history ORDER BY created_at DESC LIMIT 20'
+    'SELECT id, settings_json, action, changed_by, base_price_per_kg, created_at FROM pricing_history ORDER BY created_at DESC LIMIT 20'
   ).all()
   return (result.results || []).flatMap((row) => {
     try {
@@ -38,6 +44,7 @@ async function readHistory(env) {
         settings: sanitizePricingSettings(JSON.parse(row.settings_json)),
         action: row.action || 'update',
         changedBy: row.changed_by || '',
+        basePricePerKg: Number(row.base_price_per_kg || 0),
         changedAt: row.created_at || '',
       }]
     } catch {
@@ -48,8 +55,8 @@ async function readHistory(env) {
 
 async function saveCurrentVersion(env, settings, action, email, timestamp) {
   await env.DB.prepare(
-    'INSERT INTO pricing_history (id, settings_json, action, changed_by, created_at) VALUES (?1, ?2, ?3, ?4, ?5)'
-  ).bind(crypto.randomUUID(), JSON.stringify(sanitizePricingSettings(settings)), action, String(email || '').slice(0, 254), timestamp).run()
+    'INSERT INTO pricing_history (id, settings_json, action, changed_by, base_price_per_kg, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6)'
+  ).bind(crypto.randomUUID(), JSON.stringify(sanitizePricingSettings(settings)), action, String(email || '').slice(0, 254), Math.round(settings.mode === 'manual' ? settings.manualBasePricePerKg : MARKET_PRICE_PER_KG), timestamp).run()
   await env.DB.prepare(
     'DELETE FROM pricing_history WHERE id NOT IN (SELECT id FROM pricing_history ORDER BY created_at DESC LIMIT 20)'
   ).run()
