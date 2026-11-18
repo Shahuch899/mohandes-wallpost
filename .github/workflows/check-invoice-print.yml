@@ -8,6 +8,8 @@ on:
       - 'src/App.css'
       - 'src/ProductPricing.jsx'
       - 'src/ProductPricing.css'
+      - 'functions/api/products.js'
+      - 'src/utils/quoteMath.js'
       - 'src/EngineerRequest.jsx'
       - 'src/PublicWebsite.jsx'
       - 'src/PublicWebsite.css'
@@ -21,6 +23,8 @@ on:
       - 'src/App.css'
       - 'src/ProductPricing.jsx'
       - 'src/ProductPricing.css'
+      - 'functions/api/products.js'
+      - 'src/utils/quoteMath.js'
       - 'src/EngineerRequest.jsx'
       - 'src/PublicWebsite.jsx'
       - 'src/PublicWebsite.css'
@@ -52,7 +56,7 @@ jobs:
       - name: Select deployed site for this run
         run: |
           if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
-            branch_slug="$(printf '%s' "$GITHUB_HEAD_REF" | tr '[:upper:]' '[:lower:]' | tr '/' '-')"
+            branch_slug="$(printf '%s' "$GITHUB_HEAD_REF" | tr '[:upper:]' '[:lower:]' | tr '/' '-' | cut -c1-28)"
             echo "BASE_URL=https://${branch_slug}.mohandes-wallpost.pages.dev" >> "$GITHUB_ENV"
           fi
       - name: Check that all priced products print clearly across one or two A4 pages
