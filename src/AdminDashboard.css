@@ -82,3 +82,13 @@
  .mw-admin-product-price-heading { align-items:flex-start; flex-direction:column; }
  .mw-admin-product-price-heading .mw-admin-refresh { white-space:normal; }
 }
+
+
+.mw-admin-history-section { display:grid; gap:10px; padding-top:12px; border-top:1px solid rgba(190,207,224,.12); }
+.mw-admin-history-table { min-width:760px !important; }
+.mw-admin-history-table td small { display:block; margin-top:4px; color:#8799aa; font-size:9px; white-space:normal; }
+.mw-admin-restore-button {
+  min-height:34px; padding:7px 10px; border:1px solid rgba(240,184,68,.35); border-radius:8px;
+  color:#f2d08b; background:rgba(240,184,68,.08); font:inherit; font-size:10px; font-weight:800; cursor:pointer;
+}
+.mw-admin-restore-button:disabled { opacity:.5; cursor:wait; }
