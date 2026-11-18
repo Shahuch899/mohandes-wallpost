@@ -9,7 +9,7 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "test:engineering": "node scripts/test-engineering-rules.mjs",
-    "test": "npm run test:engineering && node scripts/test-security-baseline.mjs && node scripts/check-functions-syntax.mjs && node scripts/test-ai-assistant.mjs && node scripts/test-quote-math.mjs && node scripts/test-pricing-settings.mjs",
+    "test": "npm run test:engineering && node scripts/test-security-baseline.mjs && node scripts/check-functions-syntax.mjs && node scripts/test-ai-assistant.mjs && node scripts/test-quote-math.mjs && node scripts/test-pricing-settings.mjs && node scripts/test-invoice-price-snapshot.mjs",
     "prepare:assets": "node scripts/prepare-public-assets.mjs",
     "predev": "npm run prepare:assets",
     "prebuild": "npm run prepare:assets"
