@@ -14,7 +14,7 @@ function ProductProfileDiagram({ product }) {
   const isPlate = /اتصال|بست|صفحه|پلیت/.test(label)
   const dimensionText = String(product.dimensions || '').replace(/\s+/g, ' ').trim()
   const mainSize = isU || isH ? '300 cm' : (/40/.test(dimensionText) ? '40 cm' : (/30/.test(dimensionText) ? '30 cm' : '20 cm'))
-  const detail = isU ? '10.5 × 5 cm' : isH ? '15.5 × 6 cm' : '10.5 × 7 cm'
+  const detail = isU || isH ? '10.5 × 5 cm' : '10.5 × 7 cm'
   const title = isU ? 'U END PROFILE' : isH ? 'H MIDDLE PROFILE' : isPlate ? 'CONNECTOR' : 'INTERRUPTED CHANNEL'
   return (
     <div className="customer-profile-diagram" role="img" aria-label={`نمای شماتیک ${product.name} با ابعاد ${dimensionText}`}>
