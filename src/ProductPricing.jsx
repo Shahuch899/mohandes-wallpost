@@ -12,11 +12,12 @@ function ProductProfileDiagram({ product }) {
   const isU = /وادار انتهایی|پروفیل u/.test(label)
   const isH = /وادار میانی|پروفیل h/.test(label)
   const isPlate = /صفحه|پلیت/.test(label)
+  const isSliding = /کشویی/.test(label)
   const isHardware = /رول.?بولت|پیچ|رول.?پلاک/.test(label)
   const dimensionText = String(product.dimensions || '').replace(/\s+/g, ' ').trim()
   const numbers = dimensionText.match(/\d+(?:\.\d+)?/g) || []
   const length = numbers[0] || ''
-  const title = isU ? 'وادار انتهایی U' : isH ? 'وادار میانی H' : isPlate ? 'صفحه اتصال' : isHardware ? 'یراق و اتصالات' : 'ناودانی منقطع'
+  const title = isU ? 'وادار انتهایی U' : isH ? 'وادار میانی H' : isPlate ? 'صفحه اتصال' : isSliding ? 'ناودانی کشویی سقفی' : isHardware ? 'یراق و اتصالات' : 'ناودانی منقطع'
   return (
     <div className="customer-profile-diagram" role="img" aria-label={`نمای شماتیک ${product.name}، ابعاد ${dimensionText}`}>
       <svg viewBox="0 0 320 160" aria-hidden="true" focusable="false">
@@ -37,6 +38,15 @@ function ProductProfileDiagram({ product }) {
             <path d="M105 45 145 68 145 112 105 90Z"/>
             <path d="M145 68 224 47 224 91 145 112Z"/>
             <circle cx="158" cy="78" r="5" fill="#536574"/><circle cx="198" cy="68" r="5" fill="#536574"/>
+          </g>
+        ) : isSliding ? (
+          <g fill="url(#mwProfileMetal)" stroke="#435767" strokeWidth="1.8" strokeLinejoin="round">
+            <path d="M105 40 129 28 129 112 105 124Z"/>
+            <path d="M129 28 207 44 207 128 129 112Z"/>
+            <path d="M105 40 183 56 207 44 129 28Z" fill="#eef2f4"/>
+            <path d="M183 56 207 44 207 64 183 76Z"/>
+            <path d="M105 104 129 92 129 112 105 124Z"/>
+            <path d="M129 92 183 103 207 91 207 71 183 83Z" fill="#91a0aa"/>
           </g>
         ) : isH ? (
           <g fill="url(#mwProfileMetal)" stroke="#435767" strokeWidth="1.8" strokeLinejoin="round">
