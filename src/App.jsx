@@ -297,6 +297,8 @@ function AuthScreen({ mode, setMode, form, setForm, message, busy, onSubmit, onC
         </p>}
         {adminMode && <p style={{ margin: '20px 0 0', paddingTop: '14px', borderTop: '1px solid #eceff3', color: '#737d8e', fontSize: '11px', lineHeight: 1.8 }}>
           ورود فقط برای حسابی مجاز است که نقش مدیر آن در پایگاه داده تأیید شده باشد.
+          <br />
+          <a href="/admin-setup.html" style={{ display: 'inline-block', marginTop: '8px', color: '#8a6500', fontWeight: 700 }}>راه‌اندازی اولیه حساب مدیر</a>
         </p>}
       </section>
     </div>
@@ -1318,7 +1320,7 @@ async function openSavedFile(file) {
             <div className="user-avatar">م</div>
             <div>
               <strong>{authEnabled && authUser ? authUser.email : 'مهندس وال‌پست'}</strong>
-              <span>{authEnabled && authUser ? 'حساب کاربری مشتری دائمی' : 'محاسبه سریع بدون ثبت‌نام'}</span>
+              <span>{authEnabled && authUser ? (authUser.role === 'admin' ? 'مدیر سامانه' : 'حساب کاربری مشتری دائمی') : 'محاسبه سریع بدون ثبت‌نام'}</span>
               {authEnabled && !authUser && <button type="button" onClick={() => { setAuthMode('register'); setAuthPanelOpen(true) }} style={{ marginTop: '5px', border: 0, background: 'transparent', padding: 0, color: '#7b5b00', cursor: 'pointer', fontSize: '12px' }}>ورود / ثبت‌نام مشتریان ثابت</button>}
               {authEnabled && authUser && <button type="button" onClick={logout} style={{ marginTop: '5px', border: 0, background: 'transparent', padding: 0, color: '#7b5b00', cursor: 'pointer', fontSize: '12px' }}>خروج از حساب</button>}
             </div>
