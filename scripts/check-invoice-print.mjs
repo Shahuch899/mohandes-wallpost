@@ -97,6 +97,8 @@ try {
     }))
   })
   console.log('Mobile catalog geometry:', JSON.stringify(mobileGeometry))
+  assert.ok(mobileGeometry['.work-panel.product-pricing']?.width >= 320, 'Product catalog panel must use nearly the full mobile screen width')
+  assert.ok(mobileGeometry['.customer-product-list-rows-v2']?.width >= 300, 'Product rows must not be squeezed by the back button')
   await page.screenshot({ path: '/tmp/customer-catalog-mobile-full.png', fullPage: true })
   await page.locator('.customer-product-list-rows-v2').screenshot({ path: '/tmp/customer-catalog-mobile.png' })
   assert.equal(mobileCatalogue.quantityButtons, 0, 'Mobile rows must use one simple quantity field, not wide plus/minus controls')
