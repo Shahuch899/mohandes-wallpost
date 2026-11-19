@@ -3587,6 +3587,18 @@ html, body {
   font-size: 10px;
   font-weight: 800;
 }
+.product-pricing .customer-product-list-header-v2 > span:first-child {
+  text-align: right;
+}
+.product-pricing .customer-product-list-header-v2 > span:not(:first-child) {
+  text-align: center;
+  white-space: nowrap;
+}
+.product-pricing .customer-product-list-header-v2 > span:nth-child(n+2),
+.product-pricing .customer-product-row-v2 > div:nth-child(n+2) {
+  border-right: 1px solid #e7e9ee;
+  padding-right: 7px;
+}
 .product-pricing .customer-product-row-v2 {
   min-height: 58px;
   padding: 7px 10px;
