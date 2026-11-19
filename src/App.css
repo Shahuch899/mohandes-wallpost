@@ -3538,8 +3538,23 @@ html, body {
 }
 
 
+/* Ensure the catalog clears the floated back-to-dashboard control on narrow screens. */
+.product-pricing {
+  clear: both;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+.product-pricing > * {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
 /* One simple product row per item: no card grid or alternate mobile layout. */
 .product-pricing .customer-product-list-rows-v2 {
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   width: 100%;
