@@ -1,7 +1,7 @@
 export const DEFAULT_PRICING_SETTINGS = Object.freeze({
   mode: 'market',
   manualBasePricePerKg: 160000,
-  markupRate: 0.20,
+  markupRate: 0.30,
   wasteRate: 0.015,
   antiRustPerKg: 15000,
   productOverrides: {},
