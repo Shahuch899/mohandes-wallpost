@@ -23,6 +23,8 @@ on:
       - 'src/PublicWebsite.css'
       - 'index.html'
       - 'scripts/check-invoice-print.mjs'
+      - 'scripts/check-offline-invoice-app.mjs'
+      - 'public/invoice-app/**'
       - '.github/workflows/check-invoice-print.yml'
   pull_request:
     branches: [master]
@@ -69,6 +71,8 @@ jobs:
           fi
       - name: Check that all priced products print clearly across one or two A4 pages
         run: node scripts/check-invoice-print.mjs
+      - name: Verify standalone offline invoice app
+        run: node scripts/check-offline-invoice-app.mjs
       - name: Upload invoice print diagnostics
         if: always()
         uses: actions/upload-artifact@v4
