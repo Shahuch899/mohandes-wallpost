@@ -108,12 +108,16 @@ try {
       scope: registration?.scope || '',
       display: manifest.display,
       startUrl: manifest.start_url,
+      icons: manifest.icons,
+      iconsLoaded: (await Promise.all(manifest.icons.map((icon) => fetch(icon.src).then((response) => response.ok)))).every(Boolean),
       cacheNames: await caches.keys(),
     }
   })
   assert.equal(pwa.controlled, true, 'The app must be controlled by its own service worker')
   assert.ok(pwa.scope.endsWith('/invoice-app/'), 'Service worker scope must stay isolated to the invoice app')
   assert.equal(pwa.display, 'standalone', 'Manifest must define a standalone installable app')
+  assert.ok(pwa.icons?.some((icon) => icon.sizes === '192x192') && pwa.icons?.some((icon) => icon.sizes === '512x512'), 'Manifest must include standard Android install icon sizes')
+  assert.equal(pwa.iconsLoaded, true, 'All Android app icon files must be reachable')
   assert.ok(pwa.cacheNames.some((name) => name.includes('mohandes-wallpost-invoice-app')), 'Offline app shell must be cached')
 
   await page.screenshot({ path: '/tmp/offline-invoice-mobile.png', fullPage: true })

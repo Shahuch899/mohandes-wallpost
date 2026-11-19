@@ -28,6 +28,8 @@ jobs:
           test -s dist/invoice-app/app.js
           test -s dist/invoice-app/manifest.webmanifest
           test -s dist/invoice-app/sw.js
+          test -s dist/invoice-app/icon-192.png
+          test -s dist/invoice-app/icon-512.png
       - name: Lint source
         run: npm run lint
       - name: Run tests
