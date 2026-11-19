@@ -21,6 +21,13 @@ jobs:
         run: npm ci
       - name: Build production bundle
         run: npm run build
+      - name: Verify offline invoice app is included in production bundle
+        run: |
+          node --check public/invoice-app/app.js
+          test -s dist/invoice-app/index.html
+          test -s dist/invoice-app/app.js
+          test -s dist/invoice-app/manifest.webmanifest
+          test -s dist/invoice-app/sw.js
       - name: Lint source
         run: npm run lint
       - name: Run tests
