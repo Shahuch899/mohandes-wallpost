@@ -23,8 +23,22 @@ export async function getPricingSettings(env) {
     ).run()
     const row = await env.DB.prepare('SELECT settings_json, updated_at FROM pricing_settings WHERE id = 1').first()
     if (!row?.settings_json) return { settings: DEFAULT_PRICING_SETTINGS, updatedAt: null }
+
     const saved = JSON.parse(row.settings_json)
-    return { settings: sanitizePricingSettings(saved), updatedAt: row.updated_at || null }
+    const settings = sanitizePricingSettings(saved)
+
+    // One-time requested migration: existing default 20% markup becomes 30%.
+    // Preserve any custom markup the administrator may have selected.
+    if (Number(saved?.markupRate) === 0.2) {
+      settings.markupRate = 0.30
+      const now = new Date().toISOString()
+      await env.DB.prepare(
+        'UPDATE pricing_settings SET settings_json = ?1, updated_at = ?2 WHERE id = 1'
+      ).bind(JSON.stringify(settings), now).run()
+      return { settings, updatedAt: now }
+    }
+
+    return { settings, updatedAt: row.updated_at || null }
   } catch {
     return { settings: DEFAULT_PRICING_SETTINGS, updatedAt: null }
   }
