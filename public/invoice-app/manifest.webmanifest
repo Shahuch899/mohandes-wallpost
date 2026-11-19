@@ -1,0 +1,23 @@
+{
+  "id": "./",
+  "name": "پیش‌فاکتور مهندس وال‌پست",
+  "short_name": "پیش‌فاکتور وال‌پست",
+  "description": "برنامه مستقل و آفلاین انتخاب کالا، تنظیم قیمت و صدور پیش‌فاکتور مهندس وال‌پست",
+  "lang": "fa",
+  "dir": "rtl",
+  "start_url": "./?installed=1",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "background_color": "#f2f4f7",
+  "theme_color": "#171c23",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
