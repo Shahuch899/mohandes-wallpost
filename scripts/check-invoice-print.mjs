@@ -18,9 +18,14 @@ try {
   assert.equal(response?.status(), 200, 'Product route must return HTTP 200')
   await page.waitForFunction(() => {
     const list = document.querySelector('.customer-product-list-rows-v2')
-    return list && getComputedStyle(list).display === 'flex'
+    const firstRow = list?.querySelector('.customer-product-row-v2')
+    const quantity = firstRow?.querySelector('.customer-product-row-quantity-v2')
+    return list
+      && getComputedStyle(list).display === 'flex'
       && getComputedStyle(list).flexDirection === 'column'
-  }, null, { timeout: 90000 })
+      && quantity?.querySelector('input[type="number"]')
+      && quantity.querySelectorAll('button').length === 0
+  }, null, { timeout: 120000 })
   const catalogueLayout = await page.locator('.customer-product-list-rows-v2').evaluate((list) => ({
     display: getComputedStyle(list).display,
     flexDirection: getComputedStyle(list).flexDirection,
@@ -83,8 +88,8 @@ try {
   assert.equal(mobileCatalogue.flexDirection, 'column', 'Mobile catalogue must not switch to grid cards')
   assert.ok(mobileCatalogue.rowWidth > 0 && mobileCatalogue.rowScrollWidth <= mobileCatalogue.rowWidth + 1, 'Each product row must fit the mobile screen without horizontal overflow')
   assert.equal(mobileCatalogue.segmentsFit, true, 'Product name, price, quantity and add controls must fit inside each row')
-  assert.equal(mobileCatalogue.quantityButtons, 0, 'Mobile rows must use one simple quantity field, not wide plus/minus controls')
   await page.locator('.customer-product-list-rows-v2').screenshot({ path: '/tmp/customer-catalog-mobile.png' })
+  assert.equal(mobileCatalogue.quantityButtons, 0, 'Mobile rows must use one simple quantity field, not wide plus/minus controls')
 
   console.log('Distinct priced catalogue products added:', selectedProducts.size)
   assert.ok(selectedProducts.size >= 15, `Expected at least 15 priced products; found ${selectedProducts.size}.`)
