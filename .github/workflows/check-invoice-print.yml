@@ -85,6 +85,7 @@ jobs:
             /tmp/customer-invoice-print.png
             /tmp/customer-invoice-page-count.txt
             /tmp/engineer-request-regression.png
+            /tmp/offline-invoice-mobile.png
             /tmp/homepage-redesign-desktop.png
             /tmp/homepage-redesign-mobile.png
             /tmp/homepage-redesign-tablet.png
