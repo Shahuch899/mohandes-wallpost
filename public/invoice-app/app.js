@@ -202,7 +202,7 @@ $('#invoice-items').addEventListener('change',function(event){
  const q=event.target.dataset.itemQty,discount=event.target.dataset.discount;
  if(q&&selected[q])selected[q].quantity=Math.max(1,Math.min(999,Math.floor(numeric(event.target.value)||1)));
  if(discount&&selected[discount])selected[discount].discount=Math.max(0,Math.min(1e12,Math.floor(numeric(event.target.value)||0)));
- renderInvoice();saveDraft();
+ renderCatalog();renderInvoice();saveDraft();
 });
 $('#invoice-items').addEventListener('click',function(event){const button=event.target.closest('[data-remove]');if(button){delete selected[button.dataset.remove];renderAll();showStatus('کالا از پیش‌فاکتور حذف شد.')}});
 $('#anti-rust').addEventListener('change',function(){antiRust=this.checked;renderAll()});
