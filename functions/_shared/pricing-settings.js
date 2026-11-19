@@ -1,6 +1,6 @@
 export const DEFAULT_PRICING_SETTINGS = Object.freeze({
-  mode: 'market',
-  manualBasePricePerKg: 160000,
+  mode: 'manual',
+  manualBasePricePerKg: 185000,
   markupRate: 0.30,
   wasteRate: 0.015,
   antiRustPerKg: 15000,
