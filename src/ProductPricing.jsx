@@ -299,11 +299,17 @@ export default function ProductPricing() {
                 <small>برای هر {product.unit}</small>
               </div>
               <div className="customer-product-row-quantity-v2">
-                <div className="customer-table-quantity">
-                  <button type="button" aria-label={`کاهش تعداد ${product.name}`} onClick={() => setQuantity(product.id, Number(quantities[product.id] || 0) - 1)}>−</button>
-                  <input type="number" min="0" max="999" step="1" inputMode="numeric" aria-label={`تعداد ${product.name}`} value={quantities[product.id] || ''} placeholder="۰" onChange={(event) => setQuantity(product.id, event.target.value)} />
-                  <button type="button" aria-label={`افزایش تعداد ${product.name}`} onClick={() => setQuantity(product.id, Number(quantities[product.id] || 0) + 1)}>＋</button>
-                </div>
+                <input
+                  type="number"
+                  min="0"
+                  max="999"
+                  step="1"
+                  inputMode="numeric"
+                  aria-label={`تعداد ${product.name}`}
+                  value={quantities[product.id] || ''}
+                  placeholder="۰"
+                  onChange={(event) => setQuantity(product.id, event.target.value)}
+                />
               </div>
               <div className="customer-product-row-action-v2">
                 <button type="button" className="customer-add-button" onClick={() => addProduct(product)} disabled={!Number.isFinite(currentPrice(product))}>افزودن</button>
