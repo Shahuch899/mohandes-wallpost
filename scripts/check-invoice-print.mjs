@@ -88,6 +88,16 @@ try {
   assert.equal(mobileCatalogue.flexDirection, 'column', 'Mobile catalogue must not switch to grid cards')
   assert.ok(mobileCatalogue.rowWidth > 0 && mobileCatalogue.rowScrollWidth <= mobileCatalogue.rowWidth + 1, 'Each product row must fit the mobile screen without horizontal overflow')
   assert.equal(mobileCatalogue.segmentsFit, true, 'Product name, price, quantity and add controls must fit inside each row')
+  const mobileGeometry = await page.evaluate(() => {
+    const selectors = ['html', 'body', '#root', '.app', '.main', '.work-panel.product-pricing', '.customer-product-list-rows-v2']
+    return Object.fromEntries(selectors.map((selector) => {
+      const element = document.querySelector(selector)
+      const rect = element?.getBoundingClientRect()
+      return [selector, rect ? { x: Math.round(rect.x), width: Math.round(rect.width), right: Math.round(rect.right), display: getComputedStyle(element).display } : null]
+    }))
+  })
+  console.log('Mobile catalog geometry:', JSON.stringify(mobileGeometry))
+  await page.screenshot({ path: '/tmp/customer-catalog-mobile-full.png', fullPage: true })
   await page.locator('.customer-product-list-rows-v2').screenshot({ path: '/tmp/customer-catalog-mobile.png' })
   assert.equal(mobileCatalogue.quantityButtons, 0, 'Mobile rows must use one simple quantity field, not wide plus/minus controls')
 
