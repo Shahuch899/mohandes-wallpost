@@ -1,5 +1,5 @@
 const CACHE_NAME = 'mohandes-wallpost-invoice-app-v1';
-const APP_FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
+const APP_FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './app.js'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
