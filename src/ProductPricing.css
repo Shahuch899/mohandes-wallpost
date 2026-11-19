@@ -192,9 +192,6 @@
   line-height:1.9;
 }
 
-}
-
-
 /* Compact, consistent product rows on desktop and mobile. */
 .product-pricing .customer-product-table-wrap { display: none !important; }
 .product-pricing .customer-product-grid {
