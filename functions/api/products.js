@@ -65,7 +65,7 @@ function makeCatalog(settings, basePrice) {
       id: `h-post-${wallCm}`,
       name: 'وادار میانی H',
       dimensions: `300 × ${webCm} × 5 سانتی‌متر`,
-      wallCm, lengthCm: 300, developedWidthCm: 2 * (webCm + 10),
+      wallCm, lengthCm: 300, developedWidthCm: webCm + 20,
       group: 'وادار میانی',
     }, settings, basePrice))
     const slidingWebCm = wallCm + 1
