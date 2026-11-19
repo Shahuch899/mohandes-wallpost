@@ -76,6 +76,7 @@ jobs:
           name: customer-invoice-print-diagnostics
           path: |
             /tmp/customer-invoice.pdf
+            /tmp/customer-catalog-mobile.png
             /tmp/customer-invoice-print.png
             /tmp/customer-invoice-page-count.txt
             /tmp/engineer-request-regression.png
