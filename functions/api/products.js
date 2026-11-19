@@ -50,7 +50,7 @@ function makeCatalog(settings, basePrice) {
         id: `interrupted-${wallCm}-${lengthCm}`,
         name: `ناودانی منقطع ${lengthCm} سانتی‌متر`,
         dimensions: `${lengthCm} × ${webCm} × 7 سانتی‌متر`,
-        wallCm, lengthCm, developedWidthCm: webCm + 14,
+        wallCm, lengthCm, developedWidthCm: Math.ceil(webCm + 14),
         group: 'ناودانی منقطع',
       }, settings, basePrice))
     }
@@ -99,29 +99,28 @@ function makeCatalog(settings, basePrice) {
     }
   }
 
-  // Ready-made hardware is listed in the catalog; prices remain unset until
-  // the administrator supplies actual purchase prices.
+  // Ready-made hardware uses the administrator-supplied retail prices (Toman).
   items.push(
     {
       id: 'anchor-hsa-m10x90',
       name: 'انکر بولت HSA سایز 10×90',
       dimensions: 'سایز 10×90',
       wallCm: null, unit: 'عدد', group: 'اتصالات و پلیت‌ها',
-      priceToman: null, priceTomanWithAntiRust: null,
+      priceToman: 140000, priceTomanWithAntiRust: 140000,
     },
     {
       id: 'anchor-hsa-m8x75',
       name: 'انکر بولت HSA سایز 8×75',
       dimensions: 'سایز 8×75',
       wallCm: null, unit: 'عدد', group: 'اتصالات و پلیت‌ها',
-      priceToman: null, priceTomanWithAntiRust: null,
+      priceToman: 110000, priceTomanWithAntiRust: 110000,
     },
     {
       id: 'screw-rawlplug-8',
       name: 'پیچ و رول‌پلاک شماره 8',
       dimensions: 'شماره 8',
       wallCm: null, unit: 'ست', group: 'اتصالات و پلیت‌ها',
-      priceToman: null, priceTomanWithAntiRust: null,
+      priceToman: 12000, priceTomanWithAntiRust: 12000,
     },
   )
   return items
