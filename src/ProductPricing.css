@@ -192,181 +192,100 @@
   line-height:1.9;
 }
 
-/* Compact, consistent product rows on desktop and mobile. */
+/* Dense catalogue: single-line rows, with no oversized product cards. */
 .product-pricing .customer-product-table-wrap { display: none !important; }
 .product-pricing .customer-product-grid {
   display: grid !important;
-  grid-template-columns: minmax(0, 1fr) !important;
+  grid-template-columns: minmax(0,1fr) !important;
   gap: 0 !important;
   width: 100%;
   min-width: 0;
   overflow: hidden;
-  border: 1px solid rgba(148,163,184,.24);
-  border-radius: 12px;
-  background: rgba(15,23,42,.18);
+  border: 1px solid rgba(148,163,184,.22);
+  border-radius: 9px;
+  background: rgba(15,23,42,.16);
 }
 .product-pricing .customer-product-card {
   display: grid !important;
-  grid-template-columns: minmax(105px, .75fr) minmax(0, 1.25fr) minmax(150px, .9fr) minmax(190px, 1.15fr);
-  grid-template-rows: auto auto;
+  grid-template-columns: minmax(0,1fr) minmax(205px,auto);
+  grid-template-rows: 1fr;
   align-items: center;
-  gap: 3px 12px;
+  gap: 8px;
   min-width: 0;
-  padding: 9px 12px;
+  min-height: 48px;
+  padding: 5px 9px;
   border: 0;
-  border-bottom: 1px solid rgba(148,163,184,.2);
+  border-bottom: 1px solid rgba(148,163,184,.17);
   border-radius: 0;
   background: transparent;
   box-shadow: none;
 }
 .product-pricing .customer-product-card:last-child { border-bottom: 0; }
-.product-pricing .customer-product-card:hover { transform: none; box-shadow: none; background: rgba(255,255,255,.035); }
-.product-pricing .customer-product-card-top {
-  grid-column: 1;
-  grid-row: 1 / span 2;
-  margin: 0;
-  min-width: 0;
-}
-.product-pricing .customer-product-category {
-  max-width: 100%;
-  padding: 4px 7px;
-  white-space: normal;
-  line-height: 1.6;
-}
+.product-pricing .customer-product-card:hover { transform:none; box-shadow:none; background:rgba(255,255,255,.035); }
+.product-pricing .customer-product-card-top,
+.product-pricing .customer-wall-tag { display:none !important; }
 .product-pricing .customer-product-card h3 {
-  grid-column: 2;
-  grid-row: 1;
-  min-width: 0;
-  margin: 0;
-  font-size: 13px;
-  line-height: 1.6;
+  grid-column:1; grid-row:1;
+  min-width:0; margin:0;
+  font-size:12px; line-height:1.35;
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
 }
 .product-pricing .customer-product-dimensions {
-  grid-column: 2;
-  grid-row: 2;
-  min-width: 0;
-  margin: 0;
-  font-size: 11px;
-  line-height: 1.6;
-}
-.product-pricing .customer-wall-tag {
-  grid-column: 3;
-  grid-row: 1 / span 2;
-  justify-self: start;
-  margin: 0;
-  padding: 4px 6px;
-  font-size: 10px;
-  line-height: 1.5;
+  grid-column:1; grid-row:2;
+  min-width:0; margin:2px 0 0;
+  color:#aebaca; font-size:10px; line-height:1.25;
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
 }
 .product-pricing .customer-product-price-row {
-  grid-column: 4;
-  grid-row: 1 / span 2;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
+  grid-column:2; grid-row:1 / span 2;
+  display:flex; align-items:center; justify-content:flex-end;
+  gap:8px; min-width:0; margin:0; padding:0; border:0;
 }
-.product-pricing .customer-product-price-row > div { min-width: 0; }
-.product-pricing .customer-price-label { font-size: 10px; }
-.product-pricing .customer-product-price { font-size: 14px; white-space: nowrap; }
+.product-pricing .customer-product-price-row > div { min-width:0; text-align:left; }
+.product-pricing .customer-price-label { display:none; }
+.product-pricing .customer-product-price { font-size:12px; white-space:nowrap; }
+.product-pricing .customer-product-price-row small { display:none; }
 .product-pricing .customer-card-buy-controls {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 7px;
-  min-width: 0;
+  display:flex; flex-direction:row; align-items:center; justify-content:flex-end;
+  gap:4px; min-width:0;
 }
-.product-pricing .customer-card-buy-controls .customer-table-quantity { gap: 3px; }
+.product-pricing .customer-card-buy-controls .customer-table-quantity { display:flex; align-items:center; gap:2px; }
 .product-pricing .customer-card-buy-controls .customer-table-quantity button {
-  min-width: 30px;
-  min-height: 32px;
-  padding: 0 5px;
-  font-size: 16px;
+  min-width:24px; min-height:25px; padding:0 3px; font-size:14px;
 }
 .product-pricing .customer-card-buy-controls .customer-table-quantity input {
-  width: 42px;
-  min-width: 0;
-  height: 32px;
-  padding: 2px;
-  text-align: center;
+  width:30px; min-width:0; height:25px; padding:1px; text-align:center; font-size:12px;
 }
 .product-pricing .customer-card-buy-controls .customer-add-button {
-  min-height: 32px;
-  max-width: 112px;
-  padding: 5px 8px;
-  white-space: nowrap;
+  min-height:25px; max-width:86px; padding:3px 6px;
+  font-size:10px; white-space:nowrap;
 }
-@media (max-width: 900px) {
-  .product-pricing .customer-product-card {
-    grid-template-columns: minmax(88px, .65fr) minmax(0, 1.1fr) minmax(135px, .9fr) minmax(165px, 1.1fr);
-    gap: 4px 8px;
-    padding: 8px;
-  }
-  .product-pricing .customer-product-price { font-size: 13px; }
-  .product-pricing .customer-card-buy-controls { gap: 4px; }
+.product-pricing .customer-product-pagination {
+  display:flex; align-items:center; justify-content:center; gap:12px;
+  margin:10px 0 16px; font-size:11px; color:#cbd5e1;
 }
-@media (max-width: 760px) {
-  .product-pricing .customer-product-grid { display: grid !important; }
+.product-pricing .customer-product-pagination button {
+  min-height:30px; padding:4px 12px; border:1px solid rgba(148,163,184,.35);
+  border-radius:7px; background:rgba(148,163,184,.1); color:inherit;
+}
+.product-pricing .customer-product-pagination button:disabled { opacity:.35; }
+@media(max-width:760px) {
   .product-pricing .customer-product-card {
-    grid-template-columns: minmax(0, 1fr) minmax(122px, auto);
-    grid-template-rows: auto auto auto;
-    gap: 3px 9px;
-    padding: 9px 10px;
+    grid-template-columns:minmax(0,1fr) minmax(118px,auto);
+    min-height:46px; gap:5px; padding:4px 6px;
   }
-  .product-pricing .customer-product-card-top {
-    grid-column: 1;
-    grid-row: 1;
-  }
-  .product-pricing .customer-product-card h3 {
-    grid-column: 1;
-    grid-row: 2;
-    font-size: 12px;
-  }
-  .product-pricing .customer-product-dimensions {
-    grid-column: 1;
-    grid-row: 3;
-    font-size: 10px;
-  }
-  .product-pricing .customer-wall-tag { display: none; }
-  .product-pricing .customer-product-price-row {
-    grid-column: 2;
-    grid-row: 1 / span 3;
-    flex-direction: column;
-    align-items: flex-end;
-    justify-content: center;
-    gap: 6px;
-  }
-  .product-pricing .customer-product-price-row > div { text-align: left; }
-  .product-pricing .customer-product-price { font-size: 12px; }
-  .product-pricing .customer-product-price-row small { font-size: 9px; }
-  .product-pricing .customer-card-buy-controls {
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 5px;
-  }
+  .product-pricing .customer-product-card h3 { font-size:11px; }
+  .product-pricing .customer-product-dimensions { font-size:9px; }
+  .product-pricing .customer-product-price-row { gap:5px; }
+  .product-pricing .customer-product-price { font-size:10px; }
+  .product-pricing .customer-card-buy-controls { gap:2px; }
   .product-pricing .customer-card-buy-controls .customer-add-button {
-    width: 100%;
-    max-width: 112px;
-    min-height: 30px;
-    font-size: 10px;
+    width:auto; min-height:24px; max-width:70px; padding:2px 4px; font-size:9px;
   }
 }
-@media (max-width: 380px) {
-  .product-pricing .customer-product-card {
-    grid-template-columns: minmax(0, 1fr) minmax(112px, auto);
-    gap: 3px 6px;
-    padding: 8px 7px;
-  }
-  .product-pricing .customer-card-buy-controls .customer-table-quantity button {
-    min-width: 26px;
-    min-height: 29px;
-  }
-  .product-pricing .customer-card-buy-controls .customer-table-quantity input {
-    width: 34px;
-    height: 29px;
-  }
+@media(max-width:380px) {
+  .product-pricing .customer-product-card { grid-template-columns:minmax(0,1fr) minmax(108px,auto); padding:4px; gap:3px; }
+  .product-pricing .customer-card-buy-controls .customer-table-quantity button { min-width:21px; min-height:23px; }
+  .product-pricing .customer-card-buy-controls .customer-table-quantity input { width:25px; height:23px; }
+  .product-pricing .customer-card-buy-controls .customer-add-button { max-width:62px; font-size:8px; }
 }
