@@ -461,7 +461,20 @@ export default function App() {
     fetch('/api/auth/me', { credentials: 'same-origin', cache: 'no-store' })
       .then(async (response) => {
         const data = await response.json().catch(() => ({}))
-        if (!cancelled && response.ok && data.ok && data.user) setAuthUser(data.user)
+        if (!cancelled && response.ok && data.ok && data.user) {
+          if (adminLoginMode && data.user.role !== 'admin') {
+            fetch('/api/auth/logout', {
+              method: 'POST',
+              credentials: 'same-origin',
+              headers: { 'Content-Type': 'application/json' },
+              body: '{}',
+            }).catch(() => {})
+            setAuthMessage('این حساب دسترسی مدیر ندارد. با حساب مدیر وارد شوید.')
+            setAuthPanelOpen(true)
+          } else {
+            setAuthUser(data.user)
+          }
+        }
         if (!cancelled && !response.ok && response.status !== 401) {
           setAuthMessage(data.message || 'سرویس حساب کاربری پاسخ مناسبی نداد.')
         }
@@ -697,6 +710,7 @@ export default function App() {
     setAuthForm({ email: '', password: '' })
     setAuthMode('login')
     setAuthMessage('')
+    setAuthPanelOpen(Boolean(adminLoginMode || selected === 'پنل مدیریت'))
     setProjects([])
     setAnalysisRecords({})
     setUserStorageReady(false)
