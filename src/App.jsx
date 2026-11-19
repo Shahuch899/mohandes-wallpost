@@ -22,6 +22,7 @@ const STORE_NAME = 'attachments'
 const ANALYSIS_KEY = 'mohandes-wallpost-analysis'
 
 const ROUTE_TO_SECTION = Object.freeze({
+  '/admin': 'پنل مدیریت',
   '/services': '__services__',
   '/calculator': 'محاسبات وال‌پست',
   '/assistant': 'دستیار هوشمند مهندسی',
@@ -40,7 +41,7 @@ const SECTION_TO_ROUTE = Object.freeze({
   'قیمت روز محصولات': '/products',
   'قوانین و ضوابط وال‌پست': '/regulations',
   'مدیریت پروژه‌ها': '/projects',
-  'پنل مدیریت': '/projects',
+  'پنل مدیریت': '/admin',
 })
 const ROUTE_META = Object.freeze({
   '__services__': ['خدمات وال‌پست | مهندس وال‌پست', 'معرفی خدمات محاسبه، دستیار مهندسی، تحلیل نقشه و بررسی تخصصی وال‌پست.'],
@@ -217,8 +218,11 @@ const modules = [
   { number: '07', icon: '✉', title: 'محاسبه توسط مهندس', description: 'ارسال نقشه و دریافت فهرست اقلام و برآورد دستی، بدون هوش مصنوعی پولی' },
 ]
 
-function AuthScreen({ mode, setMode, form, setForm, message, busy, onSubmit, onCancel }) {
-  const registerMode = mode === 'register'
+function AuthScreen({ mode, setMode, form, setForm, message, busy, onSubmit, onCancel, adminMode = false }) {
+  const registerMode = mode === 'register' && !adminMode
+  const loginMode = mode === 'login'
+  const forgotMode = mode === 'forgot'
+  const resetMode = mode === 'reset'
   const fieldStyle = {
     width: '100%', boxSizing: 'border-box', padding: '12px 13px',
     border: '1px solid #d9dee7', borderRadius: '10px', fontSize: '15px',
@@ -231,6 +235,19 @@ function AuthScreen({ mode, setMode, form, setForm, message, busy, onSubmit, onC
     cursor: busy ? 'wait' : 'pointer', opacity: busy ? 0.7 : 1,
   }
 
+  const title = adminMode
+    ? (resetMode ? 'بازیابی رمز مدیر' : forgotMode ? 'بازیابی رمز مدیر' : 'ورود مدیر')
+    : registerMode ? 'ساخت حساب کاربری' : forgotMode ? 'بازیابی رمز عبور' : resetMode ? 'انتخاب رمز جدید' : 'ورود به حساب کاربری'
+  const description = registerMode
+    ? 'برای استفاده از محیط کاری یک حساب ایجاد کنید.'
+    : forgotMode
+      ? 'ایمیل حساب خود را وارد کنید تا در صورت ثبت بودن، لینک بازیابی ارسال شود.'
+      : resetMode
+        ? 'رمز جدید انتخاب کنید. لینک بازیابی پس از ۳۰ دقیقه منقضی و فقط یک‌بار قابل استفاده است.'
+        : adminMode
+          ? 'با ایمیل و رمز عبور حساب مدیر وارد پنل مدیریت شوید.'
+          : 'ایمیل و رمز عبور حساب خود را وارد کنید.'
+
   return (
     <div dir="rtl" style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: '20px', boxSizing: 'border-box', background: '#f3f5f8', fontFamily: 'Tahoma, Arial, sans-serif' }}>
       <section style={{ width: 'min(440px, 100%)', boxSizing: 'border-box', background: '#fff', border: '1px solid #e1e5eb', borderRadius: '20px', padding: '28px', boxShadow: '0 18px 55px rgba(30,41,59,.09)' }}>
@@ -238,54 +255,65 @@ function AuthScreen({ mode, setMode, form, setForm, message, busy, onSubmit, onC
           <div style={{ width: '52px', height: '52px', display: 'grid', placeItems: 'center', borderRadius: '14px', background: '#f2bd27', color: '#171717', fontSize: '28px', fontWeight: 900 }}>و</div>
           <div>
             <h1 style={{ margin: 0, fontSize: '22px', color: '#171b22' }}>مهندس وال‌پست</h1>
-            <p style={{ margin: '5px 0 0', color: '#697386', fontSize: '13px' }}>ورود امن به فضای کاری</p>
+            <p style={{ margin: '5px 0 0', color: '#697386', fontSize: '13px' }}>{adminMode ? 'دسترسی مدیر سامانه' : 'ورود امن به فضای کاری'}</p>
           </div>
         </div>
-        <h2 style={{ margin: '0 0 8px', fontSize: '20px', color: '#20242b' }}>{registerMode ? 'ساخت حساب کاربری' : 'ورود به حساب کاربری'}</h2>
-        <p style={{ margin: '0 0 22px', color: '#5e6878', lineHeight: 1.8, fontSize: '14px' }}>
-          {registerMode ? 'برای استفاده از محیط کاری یک حساب ایجاد کنید.' : 'ایمیل و رمز عبور حساب خود را وارد کنید.'}
-        </p>
+        <h2 style={{ margin: '0 0 8px', fontSize: '20px', color: '#20242b' }}>{title}</h2>
+        <p style={{ margin: '0 0 22px', color: '#5e6878', lineHeight: 1.8, fontSize: '14px' }}>{description}</p>
         {onCancel && <button type="button" onClick={onCancel} style={{ margin: '0 0 16px', border: '1px solid #e1e5eb', borderRadius: '9px', background: '#fff', padding: '9px 12px', color: '#596273', cursor: 'pointer', fontSize: '13px' }}>بازگشت به محاسبه بدون ثبت‌نام</button>}
         <form onSubmit={onSubmit} style={{ display: 'grid', gap: '15px' }}>
-          <label style={labelStyle}>
+          {!resetMode && <label style={labelStyle}>
             ایمیل
             <input
               type="email" name="email" value={form.email} onChange={(event) => setForm((old) => ({ ...old, email: event.target.value }))}
               autoComplete="email" required maxLength={254} style={fieldStyle} placeholder="name@example.com"
             />
-          </label>
-          <label style={labelStyle}>
-            رمز عبور {registerMode ? '(حداقل ۱۲ نویسه)' : ''}
+          </label>}
+          {!forgotMode && <label style={labelStyle}>
+            {resetMode ? 'رمز عبور جدید (حداقل ۱۲ نویسه)' : `رمز عبور ${registerMode ? '(حداقل ۱۲ نویسه)' : ''}`}
             <input
               type="password" name="password" value={form.password} onChange={(event) => setForm((old) => ({ ...old, password: event.target.value }))}
-              autoComplete={registerMode ? 'new-password' : 'current-password'} required minLength={registerMode ? 12 : 1} maxLength={128}
-              style={fieldStyle} placeholder={registerMode ? 'حداقل ۱۲ نویسه' : 'رمز عبور'}
+              autoComplete={registerMode || resetMode ? 'new-password' : 'current-password'} required minLength={registerMode || resetMode ? 12 : 1} maxLength={128}
+              style={fieldStyle} placeholder={registerMode || resetMode ? 'حداقل ۱۲ نویسه' : 'رمز عبور'}
             />
-          </label>
+          </label>}
           {message && <p role="status" style={{ margin: 0, padding: '11px 12px', background: '#fff4e5', border: '1px solid #f2d1a3', borderRadius: '9px', color: '#7a4310', fontSize: '13px', lineHeight: 1.8 }}>{message}</p>}
-          <button type="submit" disabled={busy} style={buttonStyle}>{busy ? 'لطفاً منتظر بمانید…' : registerMode ? 'ساخت حساب و ورود' : 'ورود'}</button>
+          <button type="submit" disabled={busy} style={buttonStyle}>
+            {busy ? 'لطفاً منتظر بمانید…' : registerMode ? 'ساخت حساب و ورود' : forgotMode ? 'ارسال لینک بازیابی' : resetMode ? 'ثبت رمز جدید' : adminMode ? 'ورود به پنل مدیریت' : 'ورود'}
+          </button>
+          {loginMode && <button type="button" onClick={() => setMode('forgot')} style={{ border: 0, background: 'transparent', padding: '7px', color: '#8a6500', fontWeight: 700, cursor: 'pointer' }}>رمز عبور را فراموش کرده‌ام</button>}
         </form>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', marginTop: '18px', color: '#596273', fontSize: '14px' }}>
+        {(registerMode || (loginMode && !adminMode)) && <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', marginTop: '18px', color: '#596273', fontSize: '14px' }}>
           <span>{registerMode ? 'قبلاً حساب ساخته‌ای؟' : 'حساب نداری؟'}</span>
           <button type="button" onClick={() => setMode(registerMode ? 'login' : 'register')} style={{ border: 0, background: 'transparent', padding: '5px', color: '#8a6500', fontWeight: 800, cursor: 'pointer' }}>
             {registerMode ? 'ورود' : 'ساخت حساب'}
           </button>
-        </div>
-        <p style={{ margin: '20px 0 0', paddingTop: '14px', borderTop: '1px solid #eceff3', color: '#737d8e', fontSize: '11px', lineHeight: 1.8 }}>
-          نسخهٔ آزمایشی: تأیید ایمیل و بازیابی رمز عبور هنوز فعال نشده است. فعلاً اطلاعات محرمانه یا پرونده‌های حساس واقعی بارگذاری نکنید.
-        </p>
+        </div>}
+        {(forgotMode || resetMode) && <div style={{ display: 'flex', justifyContent: 'center', marginTop: '18px' }}>
+          <button type="button" onClick={() => setMode('login')} style={{ border: 0, background: 'transparent', padding: '5px', color: '#8a6500', fontWeight: 800, cursor: 'pointer' }}>بازگشت به ورود</button>
+        </div>}
+        {!adminMode && <p style={{ margin: '20px 0 0', paddingTop: '14px', borderTop: '1px solid #eceff3', color: '#737d8e', fontSize: '11px', lineHeight: 1.8 }}>
+          رمز عبور باید دست‌کم ۱۲ نویسه داشته باشد. لینک بازیابی فقط ۳۰ دقیقه اعتبار دارد و یک‌بار قابل استفاده است.
+        </p>}
+        {adminMode && <p style={{ margin: '20px 0 0', paddingTop: '14px', borderTop: '1px solid #eceff3', color: '#737d8e', fontSize: '11px', lineHeight: 1.8 }}>
+          ورود فقط برای حسابی مجاز است که نقش مدیر آن در پایگاه داده تأیید شده باشد.
+          <br />
+          <a href="/admin-setup.html" style={{ display: 'inline-block', marginTop: '8px', color: '#8a6500', fontWeight: 700 }}>راه‌اندازی اولیه حساب مدیر</a>
+        </p>}
       </section>
     </div>
   )
 }
-
 export default function App() {
   const authEnabled = import.meta.env.PROD
+  const adminLoginMode = window.location.pathname.replace(/\/+$/, '') === '/admin'
+  const resetTokenFromUrl = new URLSearchParams(window.location.search).get('resetToken') || ''
   const [authUser, setAuthUser] = useState(null)
   const [analysisTurnstileToken, setAnalysisTurnstileToken] = useState('')
   const [authLoading, setAuthLoading] = useState(authEnabled)
-  const [authMode, setAuthMode] = useState('register')
-  const [authPanelOpen, setAuthPanelOpen] = useState(() => ['/plan-analysis', '/projects'].includes(window.location.pathname.replace(/\/+$/, '') || '/'))
+  const [authMode, setAuthMode] = useState(() => resetTokenFromUrl ? 'reset' : adminLoginMode ? 'login' : 'register')
+  const [resetToken] = useState(resetTokenFromUrl)
+  const [authPanelOpen, setAuthPanelOpen] = useState(() => Boolean(resetTokenFromUrl) || adminLoginMode || ['/plan-analysis', '/projects'].includes(window.location.pathname.replace(/\/+$/, '') || '/'))
   const [authForm, setAuthForm] = useState({ email: '', password: '' })
   const [authMessage, setAuthMessage] = useState('')
   const [authBusy, setAuthBusy] = useState(false)
@@ -575,14 +603,50 @@ export default function App() {
     event.preventDefault()
     if (authBusy) return
     const email = authForm.email.trim().toLowerCase()
-    if (authMode === 'register' && authForm.password.length < 12) {
+    if ((authMode === 'register' || authMode === 'reset') && authForm.password.length < 12) {
       setAuthMessage('رمز عبور باید دست‌کم ۱۲ نویسه باشد.')
       return
     }
+
     setAuthBusy(true)
     setAuthMessage('')
     try {
-      const response = await fetch(`/api/auth/${authMode}`, {
+      if (authMode === 'forgot') {
+        const response = await fetch('/api/auth/password-reset/request', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email }),
+        })
+        const data = await response.json().catch(() => ({}))
+        if (!response.ok || !data.ok) {
+          setAuthMessage(data.message || 'ارسال درخواست بازیابی انجام نشد؛ دوباره تلاش کنید.')
+          return
+        }
+        setAuthMessage(data.message || 'اگر این ایمیل در سایت حساب داشته باشد، لینک بازیابی ارسال می‌شود.')
+        return
+      }
+
+      if (authMode === 'reset') {
+        const response = await fetch('/api/auth/password-reset/confirm', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ token: resetToken, password: authForm.password }),
+        })
+        const data = await response.json().catch(() => ({}))
+        if (!response.ok || !data.ok) {
+          setAuthMessage(data.message || 'تغییر رمز انجام نشد؛ لینک را دوباره بررسی کنید.')
+          return
+        }
+        window.history.replaceState({}, '', adminLoginMode ? '/admin' : '/')
+        setAuthMode('login')
+        setAuthForm({ email, password: '' })
+        setAuthMessage(data.message || 'رمز عبور تغییر کرد. حالا با رمز جدید وارد شوید.')
+        return
+      }
+
+      const response = await fetch(`/api/auth/${authMode === 'register' ? 'register' : 'login'}`, {
         method: 'POST',
         credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
@@ -593,18 +657,31 @@ export default function App() {
         setAuthMessage(data.message || 'درخواست انجام نشد؛ دوباره تلاش کنید.')
         return
       }
+
+      if (adminLoginMode && data.user.role !== 'admin') {
+        await fetch('/api/auth/logout', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: '{}',
+        }).catch(() => {})
+        setAuthMessage('این حساب دسترسی مدیر ندارد. با حساب مدیر وارد شوید.')
+        return
+      }
+
       setUserStorageReady(false)
       setAuthUser(data.user)
       setAuthForm({ email, password: '' })
       setAuthMessage('')
       setAuthPanelOpen(false)
-    } catch {
-      setAuthMessage('در حال حاضر امکان ارتباط با حساب کاربری وجود ندارد. لطفاً کمی بعد دوباره تلاش کنید.')
+      if (data.user.role === 'admin') setSelected('پنل مدیریت')
+    } catch (error) {
+      console.error('Authentication request failed:', error)
+      setAuthMessage('ارتباط با سرور برقرار نشد. اتصال اینترنت و انتشار Cloudflare را بررسی کنید.')
     } finally {
       setAuthBusy(false)
     }
   }
-
   async function logout() {
     try {
       await fetch('/api/auth/logout', {
@@ -1145,7 +1222,7 @@ async function openSavedFile(file) {
     return <div dir="rtl" style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', fontFamily: 'Tahoma, Arial, sans-serif', color: '#444' }}>در حال بررسی حساب کاربری…</div>
   }
   if (authEnabled && !authUser && authPanelOpen) {
-    return <AuthScreen mode={authMode} setMode={(mode) => { setAuthMode(mode); setAuthMessage('') }} form={authForm} setForm={setAuthForm} message={authMessage} busy={authBusy} onSubmit={submitAuth} onCancel={() => { setAuthPanelOpen(false); if (selected === 'تحلیل هوشمند نقشه' || selected === 'مدیریت پروژه‌ها') navigateTo(null) }} />
+    return <AuthScreen mode={authMode} setMode={(mode) => { setAuthMode(mode); setAuthMessage('') }} form={authForm} setForm={setAuthForm} message={authMessage} busy={authBusy} onSubmit={submitAuth} adminMode={adminLoginMode} onCancel={adminLoginMode ? null : () => { setAuthPanelOpen(false); if (selected === 'تحلیل هوشمند نقشه' || selected === 'مدیریت پروژه‌ها') navigateTo(null) }} />
   }
 
   if (!selected || selected === '__services__') {
@@ -1243,7 +1320,7 @@ async function openSavedFile(file) {
             <div className="user-avatar">م</div>
             <div>
               <strong>{authEnabled && authUser ? authUser.email : 'مهندس وال‌پست'}</strong>
-              <span>{authEnabled && authUser ? 'حساب کاربری مشتری دائمی' : 'محاسبه سریع بدون ثبت‌نام'}</span>
+              <span>{authEnabled && authUser ? (authUser.role === 'admin' ? 'مدیر سامانه' : 'حساب کاربری مشتری دائمی') : 'محاسبه سریع بدون ثبت‌نام'}</span>
               {authEnabled && !authUser && <button type="button" onClick={() => { setAuthMode('register'); setAuthPanelOpen(true) }} style={{ marginTop: '5px', border: 0, background: 'transparent', padding: 0, color: '#7b5b00', cursor: 'pointer', fontSize: '12px' }}>ورود / ثبت‌نام مشتریان ثابت</button>}
               {authEnabled && authUser && <button type="button" onClick={logout} style={{ marginTop: '5px', border: 0, background: 'transparent', padding: 0, color: '#7b5b00', cursor: 'pointer', fontSize: '12px' }}>خروج از حساب</button>}
             </div>
