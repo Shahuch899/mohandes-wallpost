@@ -88,7 +88,7 @@ const firstSave = await onRequestPut({ request: request('PUT', { settings: first
 assert.equal(firstSave.status, 200)
 const firstPayload = await firstSave.json()
 assert.equal(firstPayload.history.length, 1, 'The previous settings must be saved before the first update')
-assert.equal(firstPayload.history[0].settings.mode, 'market')
+assert.equal(firstPayload.history[0].settings.mode, 'manual')
 
 const secondSettings = { ...firstSettings, manualBasePricePerKg: 158000, markupRate: 0.42 }
 const secondSave = await onRequestPut({ request: request('PUT', { settings: secondSettings }), env })
