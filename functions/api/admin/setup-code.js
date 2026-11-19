@@ -4,6 +4,18 @@ const ADMIN_EMAIL = 'shahoob13@gmail.com'
 const CODE_TTL_SECONDS = 10 * 60
 const RESEND_COOLDOWN_SECONDS = 60
 
+function readTextBinding(env, expectedName) {
+  const direct = env?.[expectedName]
+  if (typeof direct === 'string' && direct.trim()) return direct.trim()
+
+  const aliases = Object.keys(env || {}).filter(
+    (name) => name.trim().toUpperCase() === expectedName,
+  )
+  if (aliases.length !== 1) return ''
+  const value = env[aliases[0]]
+  return typeof value === 'string' ? value.trim() : ''
+}
+
 export async function onRequestPost({ request, env }) {
   if (!isSameOrigin(request)) return jsonResponse({ ok: false, message: 'مبدأ درخواست معتبر نیست.' }, 403)
   if (!hasDatabase(env)) return jsonResponse({ ok: false, message: 'پایگاه داده در دسترس نیست.' }, 503)
@@ -17,8 +29,8 @@ export async function onRequestPost({ request, env }) {
 
   // Normalize text bindings before use. Cloudflare Secrets are exposed on the
   // Pages Function context env at runtime; never include their values in logs.
-  const resendApiKey = typeof env?.RESEND_API_KEY === 'string' ? env.RESEND_API_KEY.trim() : ''
-  const resendFromEmail = typeof env?.RESEND_FROM_EMAIL === 'string' ? env.RESEND_FROM_EMAIL.trim() : ''
+  const resendApiKey = readTextBinding(env, 'RESEND_API_KEY')
+  const resendFromEmail = readTextBinding(env, 'RESEND_FROM_EMAIL')
   const missing = [
     ...(!resendApiKey ? ['RESEND_API_KEY'] : []),
     ...(!resendFromEmail ? ['RESEND_FROM_EMAIL'] : []),
@@ -32,7 +44,18 @@ export async function onRequestPost({ request, env }) {
       resendFromEmailPresent: Boolean(resendFromEmail),
       availableResendBindingNames: Object.keys(env || {}).filter((name) => /^RESEND_/i.test(name)),
     })
-    return jsonResponse({ ok: false, code: 'EMAIL_NOT_CONFIGURED', message: 'تنظیمات ارسال ایمیل کامل نیست.', missing }, 503)
+    const resendBindingNames = Object.keys(env || {}).filter((name) => /RESEND/i.test(name))
+    return jsonResponse({
+      ok: false,
+      code: 'EMAIL_NOT_CONFIGURED',
+      message: 'تنظیمات ارسال ایمیل کامل نیست.',
+      missing,
+      diagnostics: {
+        apiKeyValueType: typeof env?.RESEND_API_KEY,
+        matchingApiKeyNameCount: resendBindingNames.filter((name) => name.trim().toUpperCase() === 'RESEND_API_KEY').length,
+        resendBindingNames,
+      },
+    }, 503)
   }
 
   try {
