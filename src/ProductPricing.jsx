@@ -288,6 +288,12 @@ export default function ProductPricing() {
 
       {!loading && !loadError && (
         <div className="customer-product-list-rows-v2" aria-label="فهرست ردیفی محصولات">
+          <div className="customer-product-list-header-v2" aria-hidden="true">
+            <span>شرح کالا</span>
+            <span>قیمت فروش</span>
+            <span>تعداد</span>
+            <span>افزودن</span>
+          </div>
           {pageProducts.map((product) => (
             <article className="customer-product-row-v2" data-product-id={product.id} key={product.id}>
               <div className="customer-product-row-info-v2">
