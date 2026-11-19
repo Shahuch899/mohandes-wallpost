@@ -27,10 +27,16 @@ export async function getPricingSettings(env) {
     const saved = JSON.parse(row.settings_json)
     const settings = sanitizePricingSettings(saved)
 
-    // One-time requested migration: existing default 20% markup becomes 30%.
-    // Preserve any custom markup the administrator may have selected.
-    if (Number(saved?.markupRate) === 0.2) {
-      settings.markupRate = 0.30
+    // Move the previous market/default configuration to the requested
+    // administrator-supplied steel rate. Preserve any already-custom manual rate.
+    const needsManualRateMigration = saved?.mode !== 'manual' || Number(saved?.manualBasePricePerKg) === 160000
+    const needsMarkupMigration = Number(saved?.markupRate) === 0.2
+    if (needsManualRateMigration || needsMarkupMigration) {
+      if (needsManualRateMigration) {
+        settings.mode = 'manual'
+        settings.manualBasePricePerKg = 185000
+      }
+      if (needsMarkupMigration) settings.markupRate = 0.30
       const now = new Date().toISOString()
       await env.DB.prepare(
         'UPDATE pricing_settings SET settings_json = ?1, updated_at = ?2 WHERE id = 1'
