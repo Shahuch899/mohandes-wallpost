@@ -15,8 +15,23 @@ export async function onRequestPost({ request, env }) {
     return jsonResponse({ ok: false, message: 'این مسیر فقط برای ایمیل مالک سامانه فعال است.' }, 403)
   }
 
-  const missing = ['RESEND_API_KEY', 'RESEND_FROM_EMAIL'].filter((key) => !env[key])
+  // Normalize text bindings before use. Cloudflare Secrets are exposed on the
+  // Pages Function context env at runtime; never include their values in logs.
+  const resendApiKey = typeof env?.RESEND_API_KEY === 'string' ? env.RESEND_API_KEY.trim() : ''
+  const resendFromEmail = typeof env?.RESEND_FROM_EMAIL === 'string' ? env.RESEND_FROM_EMAIL.trim() : ''
+  const missing = [
+    ...(!resendApiKey ? ['RESEND_API_KEY'] : []),
+    ...(!resendFromEmail ? ['RESEND_FROM_EMAIL'] : []),
+  ]
   if (missing.length) {
+    console.error('Admin setup email bindings unavailable:', {
+      envAvailable: Boolean(env),
+      d1Available: Boolean(env?.DB),
+      resendApiKeyType: typeof env?.RESEND_API_KEY,
+      resendApiKeyPresent: Boolean(resendApiKey),
+      resendFromEmailPresent: Boolean(resendFromEmail),
+      availableResendBindingNames: Object.keys(env || {}).filter((name) => /^RESEND_/i.test(name)),
+    })
     return jsonResponse({ ok: false, code: 'EMAIL_NOT_CONFIGURED', message: 'تنظیمات ارسال ایمیل کامل نیست.', missing }, 503)
   }
 
@@ -45,9 +60,9 @@ export async function onRequestPost({ request, env }) {
 
     const response = await fetch('https://api.resend.com/emails', {
       method: 'POST',
-      headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+      headers: { Authorization: `Bearer ${resendApiKey}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        from: env.RESEND_FROM_EMAIL,
+        from: resendFromEmail,
         to: [ADMIN_EMAIL],
         subject: 'کد تأیید ساخت حساب مدیر — مهندس وال‌پست',
         text: `کد تأیید شما: ${code}\n\nاین کد تا ۱۰ دقیقه معتبر است. اگر شما درخواست نداده‌اید، این پیام را نادیده بگیرید.`,
