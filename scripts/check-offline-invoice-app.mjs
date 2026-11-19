@@ -11,17 +11,37 @@ try {
   })
   page.setDefaultTimeout(25000)
   const pageErrors = []
+  const consoleErrors = []
+  const failedRequests = []
   const apiRequests = []
   page.on('pageerror', (error) => pageErrors.push(error.message))
+  page.on('console', (message) => { if (message.type() === 'error') consoleErrors.push(message.text()) })
+  page.on('requestfailed', (request) => failedRequests.push(request.url() + ' :: ' + request.failure()?.errorText))
+  page.on('response', (item) => {
+    if (new URL(item.url()).pathname.startsWith('/invoice-app/')) {
+      console.log('Invoice app response:', item.status(), item.url())
+    }
+  })
   page.on('request', (request) => {
     if (new URL(request.url()).pathname.startsWith('/api/')) apiRequests.push(request.url())
   })
 
   const url = new URL('/invoice-app/', baseUrl)
   url.searchParams.set('test', String(Date.now()))
-  const response = await page.goto(url.toString(), { waitUntil: 'domcontentloaded', timeout: 45000 })
+  const response = await page.goto(url.toString(), { waitUntil: 'load', timeout: 45000 })
   assert.equal(response?.status(), 200, 'Standalone invoice app must return HTTP 200')
-  await page.locator('#catalog-list .product-row').first().waitFor()
+  await page.waitForTimeout(1200)
+  const initialDiagnostics = await page.evaluate(() => ({
+    title: document.title,
+    url: location.href,
+    bodyText: (document.body?.innerText || '').slice(0, 900),
+    hasCatalog: Boolean(document.querySelector('#catalog-list')),
+    appScripts: [...document.scripts].map((script) => script.src || 'inline'),
+    rowCount: document.querySelectorAll('#catalog-list .product-row').length,
+  }))
+  console.log('Initial invoice app diagnostics:', JSON.stringify(initialDiagnostics))
+  console.log('Initial browser errors:', JSON.stringify({ pageErrors, consoleErrors, failedRequests }))
+  assert.ok(initialDiagnostics.hasCatalog && initialDiagnostics.rowCount > 0, 'Standalone app JavaScript must initialize its product catalogue')
   assert.equal(await page.locator('#catalog-list .product-row').count(), 6, 'Each wall-size group must have six matching products')
 
   const groupCounts = {}
