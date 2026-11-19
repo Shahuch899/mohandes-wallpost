@@ -3554,11 +3554,11 @@ html, body {
   display: flex;
   flex-direction: row;
   align-items: center;
-  gap: 9px;
+  gap: 8px;
   width: 100%;
   min-width: 0;
-  min-height: 46px;
-  padding: 5px 9px;
+  min-height: 43px;
+  padding: 4px 8px;
   border: 0;
   border-bottom: 1px solid rgba(148, 163, 184, .18);
   border-radius: 0;
@@ -3580,7 +3580,7 @@ html, body {
   color: inherit;
   font-size: 12px;
   font-weight: 750;
-  line-height: 1.45;
+  line-height: 1.4;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -3588,13 +3588,13 @@ html, body {
   overflow: hidden;
   color: #9ba9b9;
   font-size: 10px;
-  line-height: 1.3;
+  line-height: 1.25;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .product-pricing .customer-product-row-price-v2 {
   display: flex;
-  flex: 0 0 132px;
+  flex: 0 0 112px;
   flex-direction: column;
   align-items: flex-start;
   justify-content: center;
@@ -3604,50 +3604,44 @@ html, body {
 }
 .product-pricing .customer-product-row-price-v2 strong {
   font-size: 11px;
-  line-height: 1.4;
+  line-height: 1.35;
   white-space: nowrap;
 }
 .product-pricing .customer-product-row-price-v2 small {
   color: #9ba9b9;
   font-size: 9px;
-  line-height: 1.2;
+  line-height: 1.15;
 }
 .product-pricing .customer-product-row-quantity-v2 {
   display: flex;
-  flex: 0 0 76px;
+  flex: 0 0 43px;
   align-items: center;
   justify-content: center;
   min-width: 0;
 }
-.product-pricing .customer-product-row-quantity-v2 .customer-table-quantity {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-}
-.product-pricing .customer-product-row-quantity-v2 .customer-table-quantity button {
-  min-width: 23px;
-  min-height: 26px;
-  padding: 0 2px;
-  font-size: 14px;
-}
-.product-pricing .customer-product-row-quantity-v2 .customer-table-quantity input {
-  width: 27px;
+.product-pricing .customer-product-row-quantity-v2 input {
+  box-sizing: border-box;
+  width: 40px;
   min-width: 0;
-  height: 26px;
-  padding: 1px;
+  height: 27px;
+  padding: 1px 2px;
+  border: 1px solid rgba(148, 163, 184, .35);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, .92);
+  color: #20242b;
   text-align: center;
   font-size: 11px;
 }
 .product-pricing .customer-product-row-action-v2 {
   display: flex;
-  flex: 0 0 68px;
+  flex: 0 0 62px;
   align-items: center;
   justify-content: flex-end;
   min-width: 0;
 }
 .product-pricing .customer-product-row-action-v2 .customer-add-button {
-  width: 64px;
-  max-width: 64px;
+  width: 60px;
+  max-width: 60px;
   min-height: 27px;
   padding: 3px 5px;
   font-size: 10px;
@@ -3673,51 +3667,42 @@ html, body {
 .product-pricing .customer-product-pagination button:disabled { opacity: .35; }
 @media (max-width: 760px) {
   .product-pricing .customer-product-row-v2 {
-    gap: 5px;
-    min-height: 43px;
-    padding: 4px 6px;
+    gap: 4px;
+    min-height: 40px;
+    padding: 3px 6px;
   }
-  .product-pricing .customer-product-row-info-v2 strong { font-size: 11px; }
-  .product-pricing .customer-product-row-info-v2 small { font-size: 9px; }
-  .product-pricing .customer-product-row-price-v2 { flex-basis: 91px; }
-  .product-pricing .customer-product-row-price-v2 strong { font-size: 10px; }
-  .product-pricing .customer-product-row-price-v2 small { font-size: 8px; }
-  .product-pricing .customer-product-row-quantity-v2 { flex-basis: 66px; }
-  .product-pricing .customer-product-row-quantity-v2 .customer-table-quantity button {
-    min-width: 20px;
-    min-height: 24px;
-    font-size: 13px;
+  .product-pricing .customer-product-row-info-v2 strong { font-size: 10px; }
+  .product-pricing .customer-product-row-info-v2 small { font-size: 8px; }
+  .product-pricing .customer-product-row-price-v2 { flex-basis: 82px; }
+  .product-pricing .customer-product-row-price-v2 strong {
+    font-size: 9px;
+    white-space: normal;
   }
-  .product-pricing .customer-product-row-quantity-v2 .customer-table-quantity input {
-    width: 24px;
+  .product-pricing .customer-product-row-price-v2 small { display: none; }
+  .product-pricing .customer-product-row-quantity-v2 { flex-basis: 38px; }
+  .product-pricing .customer-product-row-quantity-v2 input {
+    width: 35px;
     height: 24px;
     font-size: 10px;
   }
-  .product-pricing .customer-product-row-action-v2 { flex-basis: 53px; }
+  .product-pricing .customer-product-row-action-v2 { flex-basis: 47px; }
   .product-pricing .customer-product-row-action-v2 .customer-add-button {
-    width: 51px;
-    max-width: 51px;
-    min-height: 25px;
+    width: 45px;
+    max-width: 45px;
+    min-height: 24px;
     padding: 2px 3px;
     font-size: 9px;
   }
 }
 @media (max-width: 380px) {
   .product-pricing .customer-product-row-v2 { gap: 3px; padding-inline: 4px; }
-  .product-pricing .customer-product-row-price-v2 { flex-basis: 76px; }
-  .product-pricing .customer-product-row-quantity-v2 { flex-basis: 59px; }
-  .product-pricing .customer-product-row-quantity-v2 .customer-table-quantity button {
-    min-width: 18px;
-    min-height: 23px;
-  }
-  .product-pricing .customer-product-row-quantity-v2 .customer-table-quantity input {
-    width: 21px;
-    height: 23px;
-  }
-  .product-pricing .customer-product-row-action-v2 { flex-basis: 43px; }
+  .product-pricing .customer-product-row-price-v2 { flex-basis: 74px; }
+  .product-pricing .customer-product-row-quantity-v2 { flex-basis: 35px; }
+  .product-pricing .customer-product-row-quantity-v2 input { width: 32px; }
+  .product-pricing .customer-product-row-action-v2 { flex-basis: 42px; }
   .product-pricing .customer-product-row-action-v2 .customer-add-button {
-    width: 41px;
-    max-width: 41px;
+    width: 40px;
+    max-width: 40px;
     font-size: 8px;
   }
 }
