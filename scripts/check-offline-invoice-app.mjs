@@ -1,0 +1,111 @@
+import assert from 'node:assert/strict'
+import { chromium } from 'playwright'
+
+const baseUrl = process.env.BASE_URL || 'https://mohandes-wallpost.pages.dev'
+const browser = await chromium.launch({ headless: true })
+
+try {
+  const page = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 1,
+  })
+  page.setDefaultTimeout(25000)
+  const pageErrors = []
+  const apiRequests = []
+  page.on('pageerror', (error) => pageErrors.push(error.message))
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname.startsWith('/api/')) apiRequests.push(request.url())
+  })
+
+  const url = new URL('/invoice-app/', baseUrl)
+  url.searchParams.set('test', String(Date.now()))
+  const response = await page.goto(url.toString(), { waitUntil: 'domcontentloaded', timeout: 45000 })
+  assert.equal(response?.status(), 200, 'Standalone invoice app must return HTTP 200')
+  await page.locator('#catalog-list .product-row').first().waitFor()
+  assert.equal(await page.locator('#catalog-list .product-row').count(), 6, 'Each wall-size group must have six matching products')
+
+  const groupCounts = {}
+  for (const group of ['10', '15', '20', 'connections']) {
+    await page.locator('[data-group="' + group + '"]').click()
+    groupCounts[group] = await page.locator('#catalog-list .product-row').count()
+  }
+  assert.deepEqual(groupCounts, { '10': 6, '15': 6, '20': 6, connections: 9 }, 'Offline app must contain all 27 catalogue products')
+
+  await page.locator('[data-group="10"]').click()
+  const originalPrice = await page.locator('[data-product="interrupted-10-20"] .product-price strong').innerText()
+  await page.locator('#price-manager summary').click()
+  const basePriceInput = page.locator('[data-price="interrupted-10-20"][data-kind="base"]')
+  await basePriceInput.fill('250000')
+  await basePriceInput.press('Tab')
+  await page.waitForFunction(() => document.querySelector('[data-product="interrupted-10-20"] .product-price strong')?.textContent?.includes('۲۵۰'))
+  const rustPriceInput = page.locator('[data-price="interrupted-10-20"][data-kind="rust"]')
+  const rustPrice = Number(await rustPriceInput.inputValue())
+  assert.ok(rustPrice >= 250000, 'Editing the base price must retain the anti-rust surcharge')
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await page.locator('#catalog-list .product-row').first().waitFor()
+  assert.ok((await page.locator('[data-product="interrupted-10-20"] .product-price strong').innerText()).includes('۲۵۰'), 'Custom product price must persist after refresh')
+  assert.notEqual(originalPrice, await page.locator('[data-product="interrupted-10-20"] .product-price strong').innerText())
+
+  const productRow = page.locator('[data-product="interrupted-10-20"]')
+  await productRow.locator('input[data-qty]').fill('3')
+  await productRow.locator('button[data-add]').click()
+  const invoiceRow = page.locator('[data-invoice-item="interrupted-10-20"]')
+  await invoiceRow.waitFor()
+  assert.equal(await invoiceRow.locator('[data-item-qty]').inputValue(), '3', 'Invoice must use the entered quantity')
+
+  await page.locator('#buyer-name').fill('آزمایش پیش‌فاکتور آفلاین')
+  await page.locator('#buyer-phone').fill('09120000000')
+  await page.locator('#buyer-address').fill('نشانی آزمایشی')
+  await page.locator('#vat').check()
+  await page.locator('#anti-rust').check()
+  const rustUnit = Number((await invoiceRow.locator('.item-fields label:nth-child(2) strong').innerText()).replace(/[^\d]/g, ''))
+  assert.ok(rustUnit >= 250000, 'Invoice must use the edited anti-rust unit price')
+  const totalsText = await page.locator('#totals').innerText()
+  assert.ok(totalsText.includes('مالیات بر ارزش افزوده (۱۰٪)'), 'VAT must be separately displayed when enabled')
+  assert.ok(totalsText.includes('مبلغ قابل پرداخت'), 'Final payable amount must be displayed')
+
+  await page.locator('#buyer-notes').fill('آزمون چاپ پیش‌فاکتور')
+  await page.evaluate(() => { window.__printCalled = false; window.print = () => { window.__printCalled = true } })
+  await page.locator('#print-invoice').click()
+  assert.equal(await page.evaluate(() => window.__printCalled), true, 'Print/PDF action must call the browser print dialog')
+  const printHtml = await page.locator('#print-document').innerHTML()
+  assert.ok(printHtml.includes('آزمایش پیش‌فاکتور آفلاین'), 'Printable invoice must include buyer details')
+  assert.ok(printHtml.includes('ناودانی منقطع'), 'Printable invoice must include selected products')
+  assert.ok(printHtml.includes('مبلغ قابل پرداخت'), 'Printable invoice must include the final total')
+
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready
+  })
+  await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller), null, { timeout: 30000 })
+  const pwa = await page.evaluate(async () => {
+    const registration = await navigator.serviceWorker.getRegistration('./')
+    const manifestResponse = await fetch('./manifest.webmanifest')
+    const manifest = await manifestResponse.json()
+    return {
+      controlled: Boolean(navigator.serviceWorker.controller),
+      scope: registration?.scope || '',
+      display: manifest.display,
+      startUrl: manifest.start_url,
+      cacheNames: await caches.keys(),
+    }
+  })
+  assert.equal(pwa.controlled, true, 'The app must be controlled by its own service worker')
+  assert.ok(pwa.scope.endsWith('/invoice-app/'), 'Service worker scope must stay isolated to the invoice app')
+  assert.equal(pwa.display, 'standalone', 'Manifest must define a standalone installable app')
+  assert.ok(pwa.cacheNames.some((name) => name.includes('mohandes-wallpost-invoice-app')), 'Offline app shell must be cached')
+
+  await page.screenshot({ path: '/tmp/offline-invoice-mobile.png', fullPage: true })
+  await page.context().setOffline(true)
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await page.locator('#catalog-list .product-row').first().waitFor()
+  assert.ok((await page.locator('[data-product="interrupted-10-20"] .product-price strong').innerText()).includes('۲۵۰'), 'App and edited prices must remain usable after an offline reload')
+  assert.equal(await page.locator('[data-invoice-item="interrupted-10-20"]').count(), 1, 'Saved invoice draft must remain available offline')
+  assert.deepEqual(apiRequests, [], 'Standalone app must not call the website product API')
+  assert.deepEqual(pageErrors, [], 'Standalone app must not generate browser runtime errors')
+
+  console.log('PASS: standalone invoice PWA, 27 products, editable persistent prices, anti-rust, optional VAT, customer fields, PDF/print, local draft, and offline reload.')
+  console.log('PWA diagnostics:', JSON.stringify(pwa))
+  console.log('Mobile screenshot: /tmp/offline-invoice-mobile.png')
+} finally {
+  await browser.close()
+}
