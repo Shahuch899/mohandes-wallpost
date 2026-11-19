@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { DEFAULT_PRICING_SETTINGS, sanitizePricingSettings } from '../functions/_shared/pricing-settings.js'
 
 assert.equal(DEFAULT_PRICING_SETTINGS.mode, 'market')
-assert.equal(DEFAULT_PRICING_SETTINGS.markupRate, 0.2)
+assert.equal(DEFAULT_PRICING_SETTINGS.markupRate, 0.3)
 assert.equal(DEFAULT_PRICING_SETTINGS.wasteRate, 0.015)
 
 const saved = sanitizePricingSettings({
