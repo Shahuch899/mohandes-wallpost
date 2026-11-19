@@ -33,6 +33,8 @@ try {
   }))
   assert.equal(catalogueLayout.display, 'flex', 'Catalogue must use a single vertical row list')
   assert.equal(catalogueLayout.flexDirection, 'column', 'Catalogue items must remain stacked as rows')
+  assert.equal(await page.locator('.customer-product-list-header-v2 span').count(), 4, 'Catalog must show one aligned header for product, price, quantity and action')
+  assert.ok(await page.locator('.customer-product-list-header-v2').isVisible(), 'Catalog rows must have a clear table-style heading')
 
   const filters = page.locator('.customer-product-toolbar button')
   const filterCount = await filters.count()
