@@ -287,36 +287,26 @@ export default function ProductPricing() {
       {priceUpdatedAt && <p className="customer-price-updated">آخرین به‌روزرسانی قیمت: {priceUpdatedAt}</p>}
 
       {!loading && !loadError && (
-        <div className="customer-product-grid">
+        <div className="customer-product-list-rows-v2" aria-label="فهرست ردیفی محصولات">
           {pageProducts.map((product) => (
-            <article className="customer-product-card" key={product.id}>
-              <div className="customer-product-card-top">
-                <span className="customer-product-category">{product.group}</span>
+            <article className="customer-product-row-v2" data-product-id={product.id} key={product.id}>
+              <div className="customer-product-row-info-v2">
+                <strong>{product.name}</strong>
+                <small>{product.dimensions}</small>
               </div>
-              <h3>{product.name}</h3>
-              <p className="customer-product-dimensions">{product.dimensions}</p>
-              {product.wallCm && <span className="customer-wall-tag">مناسب دیوار {formatFaNumber(product.wallCm)} سانتی‌متر</span>}
-              <div className="customer-product-price-row">
-                <div>
-                  <span className="customer-price-label">قیمت پایه</span>
-                  <strong className={product.priceToman == null ? 'customer-product-price is-pending' : 'customer-product-price'}>
-                    {currentPrice(product) == null ? 'به‌زودی' : formatToman(currentPrice(product))}
-                  </strong>
-                  {currentPrice(product) != null && <small>برای هر {product.unit}</small>}
-                  {antiRust && <small className="customer-rust-note">قیمت با ضدزنگ بر اساس نرخ ثبت‌شده برای همان کالا محاسبه می‌شود.</small>}
+              <div className="customer-product-row-price-v2">
+                <strong>{formatToman(currentPrice(product))}</strong>
+                <small>برای هر {product.unit}</small>
+              </div>
+              <div className="customer-product-row-quantity-v2">
+                <div className="customer-table-quantity">
+                  <button type="button" aria-label={`کاهش تعداد ${product.name}`} onClick={() => setQuantity(product.id, Number(quantities[product.id] || 0) - 1)}>−</button>
+                  <input type="number" min="0" max="999" step="1" inputMode="numeric" aria-label={`تعداد ${product.name}`} value={quantities[product.id] || ''} placeholder="۰" onChange={(event) => setQuantity(product.id, event.target.value)} />
+                  <button type="button" aria-label={`افزایش تعداد ${product.name}`} onClick={() => setQuantity(product.id, Number(quantities[product.id] || 0) + 1)}>＋</button>
                 </div>
-                {currentPrice(product) != null ? (
-                  <div className="customer-card-buy-controls">
-                    <div className="customer-table-quantity">
-                      <button type="button" aria-label={`کاهش تعداد ${product.name}`} onClick={() => setQuantity(product.id, Number(quantities[product.id] || 0) - 1)}>−</button>
-                      <input type="number" min="0" max="999" step="1" inputMode="numeric" aria-label={`تعداد ${product.name}`} value={quantities[product.id] || ''} placeholder="۰" onChange={(event) => setQuantity(product.id, event.target.value)} />
-                      <button type="button" aria-label={`افزایش تعداد ${product.name}`} onClick={() => setQuantity(product.id, Number(quantities[product.id] || 0) + 1)}>＋</button>
-                    </div>
-                    <button type="button" className="customer-add-button" onClick={() => addProduct(product)}>افزودن به سبد</button>
-                  </div>
-                ) : (
-                  <span className="customer-pending-label">در حال تکمیل</span>
-                )}
+              </div>
+              <div className="customer-product-row-action-v2">
+                <button type="button" className="customer-add-button" onClick={() => addProduct(product)} disabled={!Number.isFinite(currentPrice(product))}>افزودن</button>
               </div>
             </article>
           ))}
