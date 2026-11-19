@@ -20,6 +20,13 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
         <a className="mw-brand mw-home-logo" href="#mw-main" aria-label="صفحه نخست مهندس وال‌پست">
           <img src="/images/mohandes-wallpost-logo.svg" alt="مهندس وال‌پست" width="600" height="248" decoding="async" />
         </a>
+        <a
+          href="/admin"
+          aria-label="ورود مدیر سامانه"
+          style={{ marginInlineStart: 'auto', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: '7px 11px', border: '1px solid #e2bf43', borderRadius: '8px', color: '#775a04', background: '#fff9df', textDecoration: 'none', fontSize: '12px', fontWeight: 800, whiteSpace: 'nowrap' }}
+        >
+          ورود مدیر
+        </a>
       </header>
 
       <main id="mw-main" className="mw-home-minimal-main">
