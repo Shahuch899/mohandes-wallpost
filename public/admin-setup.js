@@ -7,7 +7,10 @@ async function post(path, data) {
   const result = await response.json().catch(() => ({ message: 'پاسخ سرور قابل خواندن نیست.' }));
   if (!response.ok || !result.ok) {
     const detail = Array.isArray(result.missing) && result.missing.length ? ` (${result.missing.join('، ')})` : '';
-    throw new Error((result.message || 'درخواست انجام نشد.') + detail);
+    const diagnostic = result.diagnostics
+      ? `\nتشخیص فنی: نوع کلید=${result.diagnostics.apiKeyValueType || 'نامشخص'}؛ نام‌های RESEND=${(result.diagnostics.resendBindingNames || []).join('، ') || 'هیچ‌کدام'}؛ تطبیق نام=${result.diagnostics.matchingApiKeyNameCount ?? 'نامشخص'}`
+      : '';
+    throw new Error((result.message || 'درخواست انجام نشد.') + detail + diagnostic);
   }
   return result;
 }
