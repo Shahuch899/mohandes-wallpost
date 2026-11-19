@@ -24,7 +24,7 @@ export default defineConfig({
       transformIndexHtml(html) {
         return html.replaceAll('__SITE_URL__', siteUrl)
       },
-      closeBundle() {
+      writeBundle() {
         const dist = resolve('dist')
         const fontSource = resolve('public/fonts/Vazirmatn.woff2.base64')
         const fontTargetDir = resolve(dist, 'fonts')
