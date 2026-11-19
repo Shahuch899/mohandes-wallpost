@@ -101,6 +101,42 @@ try {
   console.log('Mobile catalog geometry:', JSON.stringify(mobileGeometry))
   assert.ok(mobileGeometry['.work-panel.product-pricing']?.width >= 320, 'Product catalog panel must use nearly the full mobile screen width')
   assert.ok(mobileGeometry['.customer-product-list-rows-v2']?.width >= 300, 'Product rows must not be squeezed by the back button')
+
+  const mobilePriceOptions = await page.locator('.customer-pricing-options').evaluate((wrap) => {
+    const rect = wrap.getBoundingClientRect()
+    const options = [...wrap.querySelectorAll('.customer-coating-option')]
+    return {
+      columns: getComputedStyle(wrap).gridTemplateColumns,
+      wrapWidth: rect.width,
+      optionWidths: options.map((option) => option.getBoundingClientRect().width),
+      descriptionsHidden: options.every((option) => getComputedStyle(option.querySelector('small')).display === 'none'),
+    }
+  })
+  assert.equal(mobilePriceOptions.optionWidths.length, 2, 'Anti-rust and VAT must be displayed side by side on mobile')
+  assert.ok(mobilePriceOptions.optionWidths.every((width) => width <= mobilePriceOptions.wrapWidth * 0.55), 'Each price toggle must use only about half of the mobile width')
+  assert.equal(mobilePriceOptions.descriptionsHidden, true, 'Long helper descriptions must be hidden on compact mobile controls')
+  assert.equal(await page.locator('.customer-mobile-invoice-bar').count(), 0, 'No fixed full-width invoice bar should cover the mobile screen')
+
+  const mobileInvoiceLayout = await page.locator('.customer-invoice-table-wrap').evaluate((wrap) => {
+    const table = wrap.querySelector('.customer-invoice-table')
+    const row = table?.querySelector('tbody tr')
+    return {
+      width: wrap.getBoundingClientRect().width,
+      clientHeight: wrap.clientHeight,
+      scrollHeight: wrap.scrollHeight,
+      tableWidth: table?.getBoundingClientRect().width ?? 0,
+      tableMinWidth: getComputedStyle(table).minWidth,
+      rowDisplay: row ? getComputedStyle(row).display : '',
+      rowWidth: row?.getBoundingClientRect().width ?? 0,
+      rowScrollWidth: row?.scrollWidth ?? 0,
+      maxHeight: getComputedStyle(wrap).maxHeight,
+    }
+  })
+  assert.ok(mobileInvoiceLayout.width > 0 && mobileInvoiceLayout.tableWidth <= mobileInvoiceLayout.width + 1, 'Selected invoice items must fit the phone width without a horizontal table')
+  assert.equal(mobileInvoiceLayout.rowDisplay, 'grid', 'Selected invoice items must use compact mobile rows')
+  assert.ok(mobileInvoiceLayout.rowScrollWidth <= mobileInvoiceLayout.rowWidth + 1, 'Each selected item must fit inside its compact row')
+  assert.ok(Number.parseFloat(mobileInvoiceLayout.maxHeight) <= 270, 'The selected-items list must have a compact maximum height on mobile')
+  assert.ok(mobileInvoiceLayout.clientHeight <= 270, 'The selected-items area must not expand to fill the entire phone')
   await page.screenshot({ path: '/tmp/customer-catalog-mobile-full.png', fullPage: true })
   await page.locator('.customer-product-list-rows-v2').screenshot({ path: '/tmp/customer-catalog-mobile.png' })
   assert.equal(mobileCatalogue.quantityButtons, 0, 'Mobile rows must use one simple quantity field, not wide plus/minus controls')
@@ -111,6 +147,9 @@ try {
   const invoiceRows = page.locator('.customer-print-table tbody tr')
   assert.equal(await invoiceRows.count(), selectedProducts.size, 'Invoice rows must match selected priced products')
 
+  const customerDetailsToggle = page.locator('.customer-invoice-extra-toggle')
+  assert.ok(await customerDetailsToggle.isVisible(), 'Mobile customer details must be available behind a compact toggle')
+  await customerDetailsToggle.click()
   await page.locator('.customer-details-grid label:nth-child(1) input').fill('آزمایش چاپ فاکتور')
   await page.locator('.customer-details-grid label:nth-child(2) input').fill('09120000000')
   await page.locator('.customer-details-grid label:nth-child(3) input').fill('نشانی آزمایشی')
