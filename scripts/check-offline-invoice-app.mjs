@@ -74,7 +74,6 @@ try {
   assert.equal(await invoiceRow.locator('[data-item-qty]').inputValue(), '3', 'Invoice must use the entered quantity')
 
   await page.locator('#buyer-fields summary').click()
-  await page.locator('#buyer-details summary').click()
   await page.locator('#buyer-name').fill('آزمایش پیش‌فاکتور آفلاین')
   await page.locator('#buyer-phone').fill('09120000000')
   await page.locator('#buyer-address').fill('نشانی آزمایشی')
