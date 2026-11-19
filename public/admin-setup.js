@@ -5,7 +5,10 @@ const verifyForm = document.getElementById('verify-form');
 async function post(path, data) {
   const response = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify(data) });
   const result = await response.json().catch(() => ({ message: 'پاسخ سرور قابل خواندن نیست.' }));
-  if (!response.ok || !result.ok) {\n    const detail = Array.isArray(result.missing) && result.missing.length ? ` (${result.missing.join('، ')})` : '';\n    throw new Error((result.message || 'درخواست انجام نشد.') + detail);\n  }
+  if (!response.ok || !result.ok) {
+    const detail = Array.isArray(result.missing) && result.missing.length ? ` (${result.missing.join('، ')})` : '';
+    throw new Error((result.message || 'درخواست انجام نشد.') + detail);
+  }
   return result;
 }
 requestForm.addEventListener('submit', async (event) => {
