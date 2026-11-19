@@ -76,6 +76,7 @@ export default function ProductPricing() {
   const [projectAddress, setProjectAddress] = useState(initialDraft.projectAddress || '')
   const [discounts, setDiscounts] = useState(initialDraft.discounts || {})
   const [invoiceNotes, setInvoiceNotes] = useState(initialDraft.invoiceNotes || '')
+  const [customerDetailsExpanded, setCustomerDetailsExpanded] = useState(false)
   const [invoiceNo] = useState(() => `WP-${String(Date.now()).slice(-6)}`)
   const invoiceDate = useMemo(() => toPersianDate(), [])
 
@@ -231,31 +232,33 @@ export default function ProductPricing() {
         {hasSiteValue(SITE_CONFIG.pricing.installationStatus) && <span>هزینه اجرا: {SITE_CONFIG.pricing.installationStatus}</span>}
       </div>
 
-      <label className="customer-coating-option">
-        <input
-          type="checkbox"
-          checked={antiRust}
-          onChange={(event) => setAntiRust(event.target.checked)}
-          aria-label="محاسبه قیمت با ضدزنگ"
-        />
-        <span>
-          <strong>افزودن ضدزنگ به قیمت هر قلم</strong>
-          <small>قیمت پوشش‌دار در قیمت واحد و جمع همان کالا لحاظ می‌شود؛ ردیف جداگانه‌ای در انتهای فاکتور اضافه نمی‌شود.</small>
-        </span>
-      </label>
+      <div className="customer-pricing-options" aria-label="تنظیمات قیمت">
+        <label className="customer-coating-option">
+          <input
+            type="checkbox"
+            checked={antiRust}
+            onChange={(event) => setAntiRust(event.target.checked)}
+            aria-label="محاسبه قیمت با ضدزنگ"
+          />
+          <span>
+            <strong>ضدزنگ</strong>
+            <small>افزودن هزینه ضدزنگ به قیمت هر قلم</small>
+          </span>
+        </label>
 
-      <label className="customer-coating-option">
-        <input
-          type="checkbox"
-          checked={vatEnabled}
-          onChange={(event) => setVatEnabled(event.target.checked)}
-          aria-label="محاسبه مالیات بر ارزش افزوده"
-        />
-        <span>
-          <strong>محاسبه مالیات بر ارزش افزوده (۱۰٪)</strong>
-          <small>قیمت پایهٔ کاتالوگ بدون مالیات است؛ مالیات فقط با فعال‌کردن این گزینه به مبلغ پس از تخفیف اضافه می‌شود.</small>
-        </span>
-      </label>
+        <label className="customer-coating-option">
+          <input
+            type="checkbox"
+            checked={vatEnabled}
+            onChange={(event) => setVatEnabled(event.target.checked)}
+            aria-label="محاسبه مالیات بر ارزش افزوده"
+          />
+          <span>
+            <strong>مالیات بر ارزش افزوده (۱۰٪)</strong>
+            <small>محاسبه مالیات پس از تخفیف</small>
+          </span>
+        </label>
+      </div>
 
       <div className="customer-product-toolbar" role="group" aria-label="انتخاب گروه محصولات">
         {[
@@ -348,25 +351,43 @@ export default function ProductPricing() {
             پاک کردن فاکتور
           </button>
         </div>
+        {invoiceItems.length > 0 && (
+          <div className="customer-invoice-inline-summary" role="status" aria-live="polite">
+            <span>{formatFaNumber(invoiceItems.length)} قلم انتخاب شده</span>
+            <strong>{formatToman(invoiceTotal)}</strong>
+          </div>
+        )}
 
-        <div className="customer-details-grid">
-          <label>
-            نام خریدار
-            <input value={customerName} onChange={(event) => setCustomerName(event.target.value)} maxLength={120} placeholder="نام شخص یا شرکت (اختیاری)" />
-          </label>
-          <label>
-            شماره تماس
-            <input value={customerPhone} onChange={(event) => setCustomerPhone(event.target.value)} inputMode="tel" maxLength={30} placeholder="شماره همراه (اختیاری)" />
-          </label>
-          <label className="customer-address-field">
-            نشانی پروژه / تحویل
-            <input value={projectAddress} onChange={(event) => setProjectAddress(event.target.value)} maxLength={240} placeholder="نشانی پروژه (اختیاری)" />
-          </label>
+        <div className={customerDetailsExpanded ? "customer-invoice-extra-fields is-expanded" : "customer-invoice-extra-fields"}>
+          <button
+            type="button"
+            className="customer-invoice-extra-toggle"
+            aria-expanded={customerDetailsExpanded}
+            onClick={() => setCustomerDetailsExpanded((value) => !value)}
+          >
+            {customerDetailsExpanded ? "بستن اطلاعات تکمیلی" : "اطلاعات خریدار و توضیحات (اختیاری)"}
+          </button>
+          <div className="customer-invoice-extra-fields-content">
+            <div className="customer-details-grid">
+              <label>
+                نام خریدار
+                <input value={customerName} onChange={(event) => setCustomerName(event.target.value)} maxLength={120} placeholder="نام شخص یا شرکت (اختیاری)" />
+              </label>
+              <label>
+                شماره تماس
+                <input value={customerPhone} onChange={(event) => setCustomerPhone(event.target.value)} inputMode="tel" maxLength={30} placeholder="شماره همراه (اختیاری)" />
+              </label>
+              <label className="customer-address-field">
+                نشانی پروژه / تحویل
+                <input value={projectAddress} onChange={(event) => setProjectAddress(event.target.value)} maxLength={240} placeholder="نشانی پروژه (اختیاری)" />
+              </label>
+            </div>
+            <label className="customer-invoice-notes-field">
+              توضیحات فاکتور (اختیاری)
+              <textarea value={invoiceNotes} onChange={(event) => setInvoiceNotes(event.target.value)} maxLength={1200} rows={3} placeholder="توضیحات فنی، نوع ورق، پوشش ضدزنگ یا شرایط تحویل…" />
+            </label>
+          </div>
         </div>
-        <label className="customer-invoice-notes-field">
-          توضیحات فاکتور (اختیاری)
-          <textarea value={invoiceNotes} onChange={(event) => setInvoiceNotes(event.target.value)} maxLength={1200} rows={3} placeholder="توضیحات فنی، نوع ورق، پوشش ضدزنگ یا شرایط تحویل…" />
-        </label>
 
         {invoiceItems.length === 0 ? (
           <div className="customer-invoice-empty">
@@ -452,13 +473,6 @@ export default function ProductPricing() {
           </>
         )}
       </section>
-
-      {invoiceItems.length > 0 && (
-        <div className="customer-mobile-invoice-bar" role="status" aria-live="polite">
-          <span>{antiRustMissingCount > 0 ? 'قیمت ضدزنگ نیازمند تکمیل است' : `پیش‌فاکتور · ${formatFaNumber(invoiceItems.length)} قلم · ${formatToman(invoiceTotal)}`}</span>
-          <button type="button" onClick={() => document.querySelector('.customer-invoice-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>مشاهده</button>
-        </div>
-      )}
 
       {createPortal(
         <div className="print-document customer-print-document" dir="rtl">
