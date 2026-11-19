@@ -63,13 +63,27 @@ try {
   }
 
   await page.setViewportSize({ width: 390, height: 844 })
-  const mobileCatalogue = await page.locator('.customer-product-list-rows-v2').evaluate((list) => ({
-    display: getComputedStyle(list).display,
-    flexDirection: getComputedStyle(list).flexDirection,
-    itemCount: list.querySelectorAll('.customer-product-row-v2').length,
-  }))
+  const mobileCatalogue = await page.locator('.customer-product-list-rows-v2').evaluate((list) => {
+    const row = list.querySelector('.customer-product-row-v2')
+    const rowRect = row?.getBoundingClientRect()
+    const children = ['.customer-product-row-info-v2', '.customer-product-row-price-v2', '.customer-product-row-quantity-v2', '.customer-product-row-action-v2']
+      .map((selector) => row?.querySelector(selector)?.getBoundingClientRect())
+      .filter(Boolean)
+    return {
+      display: getComputedStyle(list).display,
+      flexDirection: getComputedStyle(list).flexDirection,
+      itemCount: list.querySelectorAll('.customer-product-row-v2').length,
+      rowWidth: rowRect?.width ?? 0,
+      rowScrollWidth: row?.scrollWidth ?? 0,
+      segmentsFit: children.every((rect) => rect.left >= rowRect.left - 1 && rect.right <= rowRect.right + 1),
+      quantityButtons: row?.querySelectorAll('.customer-product-row-quantity-v2 button').length ?? 0,
+    }
+  })
   assert.equal(mobileCatalogue.display, 'flex', 'Mobile catalogue must use the same row list')
   assert.equal(mobileCatalogue.flexDirection, 'column', 'Mobile catalogue must not switch to grid cards')
+  assert.ok(mobileCatalogue.rowWidth > 0 && mobileCatalogue.rowScrollWidth <= mobileCatalogue.rowWidth + 1, 'Each product row must fit the mobile screen without horizontal overflow')
+  assert.equal(mobileCatalogue.segmentsFit, true, 'Product name, price, quantity and add controls must fit inside each row')
+  assert.equal(mobileCatalogue.quantityButtons, 0, 'Mobile rows must use one simple quantity field, not wide plus/minus controls')
   await page.locator('.customer-product-list-rows-v2').screenshot({ path: '/tmp/customer-catalog-mobile.png' })
 
   console.log('Distinct priced catalogue products added:', selectedProducts.size)
