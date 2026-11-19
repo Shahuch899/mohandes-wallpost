@@ -4005,3 +4005,12 @@ html, body {
     display: none !important;
   }
 }
+
+@media (max-width: 760px) {
+  .product-pricing .customer-pricing-options .customer-coating-option {
+    flex: none;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+}
