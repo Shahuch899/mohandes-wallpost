@@ -79,6 +79,7 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
           {userEmail
             ? <button type="button" onClick={() => goTo('مدیریت پروژه‌ها')}>حساب من</button>
             : <button type="button" onClick={() => onAccount()}>ورود مشتریان</button>}
+          <a href="/admin" aria-label="ورود مدیر سامانه">ورود مدیر</a>
         </div>
         <div className="mw-home-minimal-footer-bottom">
           <span>© مهندس وال‌پست</span>
