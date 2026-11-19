@@ -66,6 +66,7 @@ export default function ProductPricing() {
   const [loadError, setLoadError] = useState(false)
   const [priceUpdatedAt, setPriceUpdatedAt] = useState('')
   const [activeWall, setActiveWall] = useState('10')
+  const [productPage, setProductPage] = useState(0)
   const [antiRust, setAntiRust] = useState(initialDraft.antiRust === true)
   const [vatEnabled, setVatEnabled] = useState(initialDraft.vatEnabled === true)
   const [quantities, setQuantities] = useState(initialDraft.quantities || {})
@@ -136,6 +137,9 @@ export default function ProductPricing() {
     Number.isFinite(currentPrice(product)) &&
     (activeWall === 'connections' ? product.wallCm === null : product.wallCm === Number(activeWall))
   )
+  const productPageSize = 14
+  const productPageCount = Math.max(1, Math.ceil(visibleProducts.length / productPageSize))
+  const pageProducts = visibleProducts.slice(productPage * productPageSize, (productPage + 1) * productPageSize)
   const invoiceItems = products
     .filter((product) => Number(quantities[product.id] || 0) > 0 && Number.isFinite(currentPrice(product)))
     .map((product) => {
@@ -264,7 +268,7 @@ export default function ProductPricing() {
             key={filter.value}
             type="button"
             className={activeWall === filter.value ? 'customer-filter-button is-active' : 'customer-filter-button'}
-            onClick={() => setActiveWall(filter.value)}
+            onClick={() => { setActiveWall(filter.value); setProductPage(0) }}
           >
             {filter.label}
           </button>
@@ -284,7 +288,7 @@ export default function ProductPricing() {
 
       {!loading && !loadError && (
         <div className="customer-product-grid">
-          {visibleProducts.map((product) => (
+          {pageProducts.map((product) => (
             <article className="customer-product-card" key={product.id}>
               <div className="customer-product-card-top">
                 <span className="customer-product-category">{product.group}</span>
@@ -317,6 +321,13 @@ export default function ProductPricing() {
             </article>
           ))}
         </div>
+      )}
+      {!loading && !loadError && productPageCount > 1 && (
+        <nav className="customer-product-pagination" aria-label="صفحه‌بندی محصولات">
+          <button type="button" disabled={productPage === 0} onClick={() => setProductPage((page) => Math.max(0, page - 1))}>قبلی</button>
+          <span>صفحه {formatNumber(productPage + 1)} از {formatNumber(productPageCount)} · {formatNumber(visibleProducts.length)} کالا</span>
+          <button type="button" disabled={productPage >= productPageCount - 1} onClick={() => setProductPage((page) => Math.min(productPageCount - 1, page + 1))}>بعدی</button>
+        </nav>
       )}
 
       <section className="customer-invoice-panel" aria-label="پیش‌فاکتور مشتری">
