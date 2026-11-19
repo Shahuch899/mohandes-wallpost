@@ -215,7 +215,14 @@ $('#price-edit-list').addEventListener('change',function(event){
  const id=event.target.dataset.price,kind=event.target.dataset.kind;
  if(!id||!prices[id]||!kind)return;
  const value=Math.max(0,Math.round(numeric(event.target.value)));
- prices[id][kind]=value;event.target.value=String(value);savePrices();renderCatalog();
+ if(kind==='base'){
+  const existingDifference=Math.max(0,prices[id].rust-prices[id].base);
+  prices[id].base=value;
+  prices[id].rust=roundPrice(value+existingDifference);
+ }else{
+  prices[id].rust=value;
+ }
+ event.target.value=String(prices[id][kind]);savePrices();renderCatalog();renderPriceEditor();
 });
 $('#apply-bulk').addEventListener('click',changeAllPrices);
 $('#export-prices').addEventListener('click',exportPrices);
