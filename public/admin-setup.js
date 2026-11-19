@@ -26,6 +26,6 @@ verifyForm.addEventListener('submit', async (event) => {
   }
   try {
     await post('/api/admin/setup-verify', { email, code: document.getElementById('code').value, password });
-    statusBox.textContent = 'حساب مدیر فعال شد؛ در حال انتقال به پنل مدیریت…'; location.replace('/');
+    statusBox.textContent = 'حساب مدیر فعال شد؛ در حال انتقال به پنل مدیریت…'; location.replace('/admin');
   } catch (error) { statusBox.textContent = error.message; button.disabled = false; }
 });
