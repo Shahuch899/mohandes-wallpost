@@ -3493,3 +3493,46 @@ footer span:first-child {
 .regulations-current-version strong {font-size:15px}
 .regulations-current-version span {font-size:14px}
 .regulations-current-version small {color:#647789;font-size:12px;line-height:1.9}
+
+
+/* Prevent layout-level horizontal overflow across the responsive application. */
+html, body {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
+}
+#root {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: clip;
+}
+.app {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+.main, .work-panel, .product-pricing, .customer-invoice-panel {
+  min-width: 0;
+  max-width: 100%;
+}
+.main, .work-panel {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 760px) {
+  .main {
+    width: 100%;
+    max-width: 100%;
+    padding-inline: 12px;
+  }
+  .work-panel {
+    padding: 14px;
+  }
+  .topbar, .welcome, .section-heading, .customer-invoice-heading {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .topbar > *, .welcome-content, .customer-invoice-heading > * {
+    min-width: 0;
+  }
+}
