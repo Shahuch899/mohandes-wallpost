@@ -1,0 +1,474 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#171c23">
+<meta name="description" content="برنامه مستقل و آفلاین صدور پیش‌فاکتور مهندس وال‌پست">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<title>پیش‌فاکتور آفلاین | مهندس وال‌پست</title>
+<style>
+:root{font-family:Tahoma,"Vazirmatn",system-ui,sans-serif;color:#252b33;background:#f2f4f7;font-synthesis:none;text-rendering:optimizeLegibility;--ink:#20262e;--muted:#6d7784;--line:#e2e6eb;--gold:#e4c64b;--gold-soft:#fff7d8;--panel:#fff;--green:#176b4c;--red:#a63d35}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;width:100%;max-width:100%;overflow-x:hidden}
+body{padding:0 0 env(safe-area-inset-bottom);background:#f2f4f7}
+button,input,textarea{font:inherit}
+button{cursor:pointer}
+button:disabled{opacity:.45;cursor:not-allowed}
+.app-shell{max-width:1000px;margin:0 auto;padding:0 12px 36px}
+.topbar{margin:0 -12px 14px;padding:18px 17px 16px;background:linear-gradient(135deg,#11161d,#252d38);color:#fff;border-bottom:3px solid #d8b83b}
+.brand-row{display:flex;align-items:center;gap:12px}
+.brand-mark{width:44px;height:44px;flex:0 0 44px;border-radius:12px;background:#f0d45b;color:#1b2028;display:grid;place-items:center;font-size:26px;font-weight:1000}
+.brand-text{min-width:0}
+.brand-text strong{display:block;font-size:17px;line-height:1.5}
+.brand-text span{display:block;color:#cad1da;font-size:11px;line-height:1.7}
+.top-meta{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+.pill{padding:5px 9px;border:1px solid #56616f;border-radius:30px;color:#e1e7ed;font-size:10px}
+.pill.gold{background:#f1d45a;color:#252a30;border-color:#f1d45a;font-weight:800}
+.page-title{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 2px 10px}
+.page-title h1{margin:0;color:#222a33;font-size:18px}
+.page-title p{margin:4px 0 0;color:var(--muted);font-size:11px;line-height:1.8}
+.card{margin:10px 0;padding:13px;border:1px solid var(--line);border-radius:13px;background:var(--panel);box-shadow:0 3px 14px rgba(22,31,44,.035);min-width:0}
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.section-head h2{margin:0;color:#252c35;font-size:14px}
+.section-head small{color:var(--muted);font-size:10px}
+.options-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.option{display:flex;align-items:center;gap:8px;min-width:0;min-height:54px;padding:8px 9px;border:1px solid #e8d98d;border-radius:10px;background:#fffdf2}
+.option input{width:19px;height:19px;flex:0 0 19px;accent-color:#b89518;margin:0}
+.option strong{display:block;font-size:11px;line-height:1.6}
+.option small{display:block;color:#737a83;font-size:9px;line-height:1.5}
+.btn{min-height:37px;border:1px solid #d9dee5;border-radius:9px;padding:7px 11px;background:#fff;color:#343c47;font-size:11px;font-weight:700}
+.btn.primary{background:#232a33;border-color:#232a33;color:#f3d65f}
+.btn.gold{background:#f1d45a;border-color:#d7b83e;color:#252a30}
+.btn.ghost{background:#f7f8fa}
+.btn.danger{color:#99352e;border-color:#efcfca;background:#fff8f7}
+.btn.small{min-height:30px;padding:5px 8px;font-size:10px}
+.btn.block{width:100%}
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.group-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0}
+.tab{min-height:38px;padding:6px 4px;border:1px solid #dce1e7;border-radius:8px;background:#fff;color:#57616d;font-size:10px;font-weight:700}
+.tab.active{background:#252c35;color:#f2d45b;border-color:#252c35}
+.catalog{overflow:hidden;border:1px solid #e4e7ec;border-radius:10px;background:#fff}
+.catalog-head,.product-row{display:grid;grid-template-columns:minmax(0,1fr) 96px 48px 59px;gap:5px;align-items:center;padding:8px 7px}
+.catalog-head{background:#fff0a2;color:#594900;font-size:9px;font-weight:900;border-bottom:1px solid #e2d68e;text-align:center}
+.catalog-head span:first-child{text-align:right}
+.product-row{min-height:58px;border-bottom:1px solid #e9ecf0}
+.product-row:nth-child(odd){background:#fffdf5}
+.product-row:last-child{border-bottom:0}
+.product-name{min-width:0}
+.product-name strong{display:block;color:#2b323b;font-size:10px;line-height:1.65}
+.product-name small{display:block;color:#77818d;font-size:9px;line-height:1.5}
+.product-price{text-align:center;min-width:0}
+.product-price strong{display:block;color:#303640;font-size:10px;line-height:1.5;overflow-wrap:anywhere}
+.product-price small{color:#858d97;font-size:8px}
+.qty-input{width:100%;min-width:0;height:31px;padding:3px;border:1px solid #dce1e8;border-radius:7px;text-align:center;background:#fff;color:#222;font-size:12px}
+.add-btn{width:100%;min-height:31px;padding:4px 3px;border:0;border-radius:7px;background:#252c35;color:#f4d85e;font-size:9px;font-weight:900}
+.pagination-note{text-align:center;margin:8px 0 0;color:#707987;font-size:10px}
+.price-manager summary,.buyer-fields summary,.help summary{list-style:none;cursor:pointer}
+.price-manager summary::-webkit-details-marker,.buyer-fields summary::-webkit-details-marker,.help summary::-webkit-details-marker{display:none}
+.summary-line{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 0;color:#39414b;font-size:12px;font-weight:800}
+.summary-line:after{content:"⌄";color:#9a7b12;font-size:17px}
+.price-manager[open] .summary-line:after,.buyer-fields[open] .summary-line:after,.help[open] .summary-line:after{content:"⌃"}
+.price-manager-body{padding-top:12px}
+.bulk-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px;margin:9px 0;padding:9px;border:1px solid #e8e2c8;border-radius:9px;background:#fffdf6}
+.bulk-row label{display:grid;gap:4px;color:#5c6470;font-size:10px}
+.bulk-row input,.price-edit-row input{width:100%;min-width:0;height:32px;padding:5px 7px;border:1px solid #d9dfe6;border-radius:7px;background:#fff;color:#222;font-size:12px}
+.price-search{width:100%;height:37px;margin:6px 0 9px;padding:7px 10px;border:1px solid #dce1e8;border-radius:8px;background:#fff;font-size:12px}
+.price-edit-list{display:grid;gap:7px;max-height:390px;overflow:auto;overscroll-behavior:contain;padding:1px}
+.price-edit-row{display:grid;grid-template-columns:minmax(0,1fr) 1fr 1fr;gap:7px;align-items:end;padding:8px;border:1px solid #e7eaee;border-radius:8px;background:#fff}
+.price-edit-name{grid-column:1/-1}
+.price-edit-name strong{display:block;font-size:10px;color:#313943}
+.price-edit-name small{display:block;font-size:9px;color:#7b8490}
+.price-edit-row label{display:grid;gap:4px;color:#6e7782;font-size:9px}
+.price-edit-row input{height:30px;font-size:11px}
+.price-manager-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.invoice-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.invoice-head h2{margin:0;font-size:16px;color:#242a32}
+.invoice-sub{margin:4px 0 0;color:#77818c;font-size:10px}
+.invoice-summary-bar{display:flex;align-items:center;justify-content:space-between;gap:9px;margin:11px 0;padding:9px 10px;border:1px solid #ebd991;border-radius:9px;background:#fffdf1;color:#66530d;font-size:11px}
+.invoice-summary-bar strong{color:#252b33;white-space:nowrap}
+.buyer-fields{margin:8px 0;border:1px solid #e3e7ed;border-radius:9px;background:#fafbfc}
+.buyer-fields summary{padding:10px;font-size:11px;font-weight:800;color:#4a5460}
+.buyer-body{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:0 9px 10px}
+.field{display:grid;gap:5px;min-width:0;color:#56616d;font-size:10px;font-weight:700}
+.field input,.field textarea{width:100%;min-width:0;padding:8px;border:1px solid #dce1e8;border-radius:8px;background:#fff;color:#232a32;font-size:12px}
+.field textarea{min-height:58px;resize:vertical;line-height:1.8}
+.field.full{grid-column:1/-1}
+.invoice-items{display:grid;gap:8px;margin-top:10px}
+.invoice-item{padding:9px;border:1px solid #e4e8ed;border-radius:9px;background:#fff}
+.invoice-item:nth-child(even){background:#fffdf7}
+.item-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:7px}
+.item-top strong{display:block;font-size:11px;color:#2c333c;line-height:1.6}
+.item-top small{display:block;color:#78818d;font-size:9px}
+.item-top .remove{width:26px;height:26px;flex:0 0 26px;border:0;border-radius:7px;background:#f8eae8;color:#a33a32;font-size:18px;line-height:1}
+.item-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.item-fields label{display:flex;align-items:center;justify-content:space-between;gap:5px;min-width:0;color:#747d88;font-size:9px}
+.item-fields input{width:75px;max-width:54%;height:28px;padding:3px 5px;border:1px solid #dce1e8;border-radius:6px;text-align:center;color:#252a32;font-size:11px}
+.item-fields .item-total{color:#262d35;font-weight:900}
+.empty{text-align:center;padding:22px 10px;border:1px dashed #dce1e8;border-radius:9px;color:#7c8590;font-size:11px;line-height:1.9}
+.empty strong{display:block;color:#47515d;font-size:12px}
+.totals{display:grid;grid-template-columns:1fr auto;gap:7px 12px;margin-top:11px;padding:11px;border:1px solid #e8e2c8;border-radius:10px;background:#fffdf6;color:#59616d;font-size:11px}
+.totals strong{text-align:left;color:#303640;font-size:11px}
+.totals .final,.totals .final-value{padding-top:8px;border-top:1px solid #d9c56a;color:#242a32;font-size:14px;font-weight:900}
+.invoice-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:11px}
+.invoice-actions .wide{grid-column:1/-1}
+.note{margin:8px 0;color:#7c8590;font-size:9px;line-height:1.8}
+.status{min-height:18px;margin:8px 0 0;color:#25674d;font-size:10px}
+.help{margin-top:12px;padding:10px 12px;border:1px dashed #cfd5dd;border-radius:9px;background:#f8fafc}
+.help summary{font-size:10px;color:#4f5a67;font-weight:800}
+.help p{margin:8px 0 0;color:#65707c;font-size:10px;line-height:1.9}
+.footer{text-align:center;color:#858e99;font-size:9px;padding:10px}
+#print-document{display:none}
+@media(min-width:700px){.app-shell{padding-inline:20px}.topbar{margin-inline:-20px;padding-inline:24px}.catalog-head,.product-row{grid-template-columns:minmax(0,1fr) 150px 70px 82px;padding-inline:12px}.product-row{min-height:65px}.product-name strong{font-size:12px}.product-name small{font-size:10px}.product-price strong{font-size:12px}.add-btn{min-height:35px;font-size:10px}.qty-input{height:35px}.price-edit-list{grid-template-columns:1fr 1fr;max-height:480px}.card{padding:16px}.invoice-items{grid-template-columns:1fr 1fr}}
+@media(max-width:370px){.app-shell{padding-inline:8px}.topbar{margin-inline:-8px}.catalog-head,.product-row{grid-template-columns:minmax(0,1fr) 80px 41px 50px;gap:3px;padding-inline:5px}.product-name strong{font-size:9px}.product-price strong{font-size:9px}.tab{font-size:9px}.option{padding:7px;gap:5px}.option strong{font-size:10px}}
+@media print{
+ @page{size:A4 portrait;margin:9mm}
+ html,body{background:#fff!important;color:#111!important;margin:0!important;padding:0!important}
+ body>*{display:none!important}
+ #print-document{display:block!important;color:#111!important;background:#fff!important;font-family:Tahoma,Arial,sans-serif!important;font-size:9pt!important;direction:rtl!important}
+ #print-document .print-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:8px;border-bottom:2px solid #272b31}
+ #print-document .print-brand{display:flex;align-items:center;gap:9px}
+ #print-document .print-mark{display:grid;place-items:center;width:38px;height:38px;border-radius:7px;background:#252b33;color:#f0d25a;font-size:21pt;font-weight:900}
+ #print-document h1{margin:0;font-size:15pt}
+ #print-document .manager{margin-top:3px;color:#555;font-size:8pt}
+ #print-document .print-ribbon{display:flex;justify-content:space-between;gap:8px;margin:9px 0;padding:8px;background:#f4e7a1;color:#262626;font-size:8pt;font-weight:700}
+ #print-document .print-meta{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;margin:8px 0;padding:8px;border:1px solid #bbb;font-size:8pt;line-height:1.8}
+ #print-document table{width:100%;border-collapse:collapse;font-size:8pt}
+ #print-document th,#print-document td{border:1px solid #888;padding:5px 5px;text-align:right;vertical-align:middle}
+ #print-document th{background:#f0e4a1;color:#222}
+ #print-document td small{display:block;color:#555;font-size:7pt;margin-top:2px}
+ #print-document .summary{width:55%;margin:10px 0 0 auto;padding:8px;border:1px solid #888}
+ #print-document .summary div{display:flex;justify-content:space-between;gap:12px;padding:3px 0;font-size:8pt}
+ #print-document .summary .grand{margin-top:4px;padding-top:7px;border-top:1px solid #555;font-size:11pt;font-weight:900}
+ #print-document .print-notes{margin-top:10px;padding:8px;border:1px solid #bbb;font-size:8pt;line-height:1.8;white-space:pre-wrap}
+ #print-document .signatures{display:flex;justify-content:space-between;gap:12px;margin-top:35px;padding-top:8px;border-top:1px solid #777;font-size:8pt}
+ #print-document .print-footer{margin-top:10px;padding-top:6px;border-top:2px solid #dfc44e;text-align:center;color:#555;font-size:7pt}
+ tr{break-inside:avoid;page-break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<div class="app-shell">
+ <header class="topbar">
+  <div class="brand-row"><div class="brand-mark" aria-hidden="true">W</div><div class="brand-text"><strong>مهندس وال‌پست</strong><span>به مدیریت مهندس شاهو چکاله · صدور پیش‌فاکتور</span></div></div>
+  <div class="top-meta"><span class="pill gold">برنامهٔ مستقل فروش</span><span class="pill">قابل استفاده بدون اینترنت</span><span class="pill" id="save-indicator">ذخیرهٔ خودکار فعال</span></div>
+ </header>
+ <main>
+  <div class="page-title"><div><h1>پیش‌فاکتور روزانه</h1><p>انتخاب کالا، تنظیم قیمت فروش و صدور پیش‌فاکتور برای مشتری</p></div><button class="btn small ghost" id="new-invoice-top" type="button">فاکتور جدید</button></div>
+
+  <section class="card">
+   <div class="section-head"><h2>تنظیمات محاسبه</h2><small>قابل تغییر برای هر فاکتور</small></div>
+   <div class="options-grid">
+    <label class="option"><input id="anti-rust" type="checkbox"><span><strong>افزودن ضدزنگ</strong><small>اعمال قیمت پوشش‌دار هر قلم</small></span></label>
+    <label class="option"><input id="vat" type="checkbox"><span><strong>مالیات بر ارزش افزوده ۱۰٪</strong><small>محاسبه پس از تخفیف</small></span></label>
+   </div>
+  </section>
+
+  <section class="card">
+   <div class="section-head"><h2>انتخاب محصولات</h2><button class="btn small" id="open-prices" type="button">ویرایش قیمت‌ها</button></div>
+   <div class="group-tabs" role="group" aria-label="گروه محصولات">
+    <button class="tab active" data-group="10" type="button">دیوار ۱۰</button>
+    <button class="tab" data-group="15" type="button">دیوار ۱۵</button>
+    <button class="tab" data-group="20" type="button">دیوار ۲۰</button>
+    <button class="tab" data-group="connections" type="button">اتصالات</button>
+   </div>
+   <div class="catalog" id="catalog-list"></div>
+   <p class="pagination-note" id="catalog-count"></p>
+  </section>
+
+  <section class="card">
+   <details class="price-manager" id="price-manager">
+    <summary class="summary-line">مدیریت و تغییر قیمت کالاها</summary>
+    <div class="price-manager-body">
+     <p class="note">قیمت‌ها فقط در همین برنامه و روی همین گوشی ذخیره می‌شوند. می‌توانی قیمت بدون ضدزنگ و قیمت با ضدزنگ را جداگانه تغییر بدهی.</p>
+     <div class="bulk-row">
+      <label>درصد تغییر همهٔ قیمت‌ها (مثلاً ۵ یا ۱۰-)
+       <input id="bulk-percent" type="number" step="0.5" value="0" inputmode="decimal">
+      </label>
+      <button class="btn gold" id="apply-bulk" type="button">اعمال به همه</button>
+     </div>
+     <input class="price-search" id="price-search" type="search" placeholder="جست‌وجوی نام یا مشخصات کالا">
+     <div class="price-edit-list" id="price-edit-list"></div>
+     <div class="price-manager-actions">
+      <button class="btn small" id="export-prices" type="button">پشتیبان قیمت‌ها</button>
+      <button class="btn small" id="import-prices" type="button">بازیابی قیمت‌ها</button>
+      <button class="btn small danger" id="reset-prices" type="button">بازگشت به قیمت اولیه</button>
+      <input id="import-file" type="file" accept="application/json,.json" hidden>
+     </div>
+     <p class="note">پیشنهاد: هر چند وقت یک‌بار از قیمت‌ها پشتیبان بگیر تا در صورت تعویض گوشی بتوانی آن‌ها را بازیابی کنی.</p>
+    </div>
+   </details>
+  </section>
+
+  <section class="card" id="invoice-panel">
+   <div class="invoice-head">
+    <div><h2>پیش‌فاکتور مشتری</h2><p class="invoice-sub" id="invoice-number"></p></div>
+    <button class="btn small danger" id="clear-invoice" type="button">پاک کردن فاکتور</button>
+   </div>
+   <div class="invoice-summary-bar" id="quick-summary"><span>هنوز کالایی انتخاب نشده است</span><strong>۰ تومان</strong></div>
+   <details class="buyer-fields" id="buyer-fields">
+    <summary>اطلاعات خریدار و نشانی پروژه (اختیاری)</summary>
+    <div class="buyer-body">
+     <label class="field">نام خریدار<input id="buyer-name" maxlength="120" placeholder="نام شخص یا شرکت"></label>
+     <label class="field">شماره تماس<input id="buyer-phone" inputmode="tel" maxlength="30" placeholder="شماره همراه"></label>
+     <label class="field full">نشانی پروژه / تحویل<input id="buyer-address" maxlength="240" placeholder="نشانی پروژه"></label>
+     <label class="field full">توضیحات فاکتور<textarea id="buyer-notes" maxlength="1200" placeholder="توضیحات فنی، پوشش ضدزنگ یا شرایط تحویل"></textarea></label>
+    </div>
+   </details>
+   <div id="invoice-items" class="invoice-items"><div class="empty"><strong>هنوز کالایی انتخاب نشده است</strong>از فهرست بالا کالا انتخاب کن تا پیش‌فاکتور آماده شود.</div></div>
+   <div class="totals" id="totals" hidden></div>
+   <p class="note">این سند پیش‌فاکتور است، نه صورتحساب رسمی مالیاتی. در صورت فعال‌کردن مالیات، نرخ ۱۰٪ به جمع پس از تخفیف اضافه می‌شود.</p>
+   <div class="invoice-actions">
+    <button class="btn primary wide" id="print-invoice" type="button">چاپ / ذخیره پیش‌فاکتور PDF</button>
+    <button class="btn" id="copy-invoice" type="button">کپی متن فاکتور</button>
+    <button class="btn gold" id="new-invoice" type="button">صدور فاکتور جدید</button>
+   </div>
+   <p class="status" id="status-message" role="status" aria-live="polite"></p>
+  </section>
+
+  <details class="help">
+   <summary>چطور این برنامه را روی گوشی نصب کنم؟</summary>
+   <p>این صفحه را یک بار با اینترنت در Chrome باز کن. از منوی سه‌نقطهٔ Chrome گزینهٔ «Install app / نصب برنامه» یا «Add to Home screen / افزودن به صفحهٔ اصلی» را بزن. بعد از نصب، آیکون «پیش‌فاکتور وال‌پست» روی گوشی می‌ماند و پس از بارگذاری اولیه، برای ساخت فاکتور به اینترنت نیاز نداری.</p>
+   <p>قیمت‌ها و پیش‌فاکتور در حافظهٔ مرورگر همین گوشی ذخیره می‌شوند. با پاک‌کردن داده‌های مرورگر ممکن است اطلاعات از بین برود؛ برای حفظ قیمت‌ها از دکمهٔ «پشتیبان قیمت‌ها» استفاده کن.</p>
+  </details>
+  <div class="footer">مهندس وال‌پست · ابزار مستقل صدور پیش‌فاکتور</div>
+ </main>
+</div>
+<div id="print-document" aria-hidden="true"></div>
+<script>
+(function(){
+'use strict';
+const STORAGE_KEY='mw_offline_quote_app_v1';
+const PRICE_KEY='mw_offline_quote_prices_v1';
+const VAT_RATE=0.10;
+const DENSITY=7850;
+const moneyFormatter=new Intl.NumberFormat('fa-IR');
+const numberFormatter=new Intl.NumberFormat('fa-IR',{maximumFractionDigits:0});
+const $=function(selector){return document.querySelector(selector)};
+const $$=function(selector){return Array.from(document.querySelectorAll(selector))};
+function digits(value){return String(value==null?'':value).replace(/[۰-۹]/g,function(c){return String('۰۱۲۳۴۵۶۷۸۹'.indexOf(c))}).replace(/[٠-٩]/g,function(c){return String('٠١٢٣٤٥٦٧٨٩'.indexOf(c))}).replace(/[٬،, ]/g,'')}
+function numeric(value){const n=Number(digits(value));return Number.isFinite(n)?n:0}
+function fa(value){return numberFormatter.format(Math.round(Number(value)||0))}
+function toman(value){return fa(value)+' تومان'}
+function roundPrice(value){return Math.round(Math.max(0,value)/1000)*1000}
+function weightKg(lengthCm,widthCm,thicknessMm){return lengthCm*widthCm*thicknessMm*DENSITY/10000000}
+function calculatedPrice(weight,rate){return roundPrice(weight*rate*1.015*1.30)}
+function makeCatalog(){
+ const rows=[];
+ for(const wall of [10,15,20]){
+  const web=wall+0.5;
+  for(const length of [20,30,40]){
+   const developed=Math.ceil(web+14);
+   const weight=weightKg(length,developed,2);
+   rows.push({id:'interrupted-'+wall+'-'+length,name:'ناودانی منقطع '+length+' سانتی‌متر',dimensions:length+' × '+web+' × 7 سانتی‌متر',wall:wall,unit:'عدد',group:'ناودانی منقطع',weight:weight,base:calculatedPrice(weight,185000),rust:calculatedPrice(weight,200000)});
+  }
+  const uWeight=weightKg(300,web+10,2);
+  rows.push({id:'u-post-'+wall,name:'وادار انتهایی U',dimensions:'300 × '+web+' × 5 سانتی‌متر',wall:wall,unit:'عدد',group:'وادار انتهایی',weight:uWeight,base:calculatedPrice(uWeight,185000),rust:calculatedPrice(uWeight,200000)});
+  const hWeight=weightKg(300,web+20,2);
+  rows.push({id:'h-post-'+wall,name:'وادار میانی H',dimensions:'300 × '+web+' × 5 سانتی‌متر',wall:wall,unit:'عدد',group:'وادار میانی',weight:hWeight,base:calculatedPrice(hWeight,185000),rust:calculatedPrice(hWeight,200000)});
+  const slidingWeb=wall+1;
+  const slidingWeight=weightKg(20,slidingWeb+10,2);
+  rows.push({id:'sliding-'+wall,name:'ناودانی کشویی سقفی',dimensions:'20 × '+slidingWeb+' × 5 سانتی‌متر',wall:wall,unit:'عدد',group:'ناودانی کشویی',weight:slidingWeight,base:calculatedPrice(slidingWeight,185000),rust:calculatedPrice(slidingWeight,200000)});
+ }
+ for(const width of [10,20]){
+  for(const thick of [3,4,5]){
+   const weight=weightKg(20,width,thick);
+   rows.push({id:'base-plate-'+width+'x20x'+thick,name:'صفحه زیر وادار '+width+'×20',dimensions:width+' × 20 سانتی‌متر، ضخامت '+thick+' میلی‌متر',wall:null,unit:'عدد',group:'اتصالات و پلیت‌ها',weight:weight,base:calculatedPrice(weight,185000),rust:calculatedPrice(weight,200000)});
+  }
+ }
+ rows.push({id:'anchor-hsa-m10x90',name:'انکر بولت HSA سایز 10×90',dimensions:'سایز 10×90',wall:null,unit:'عدد',group:'اتصالات و پلیت‌ها',weight:0,base:140000,rust:140000});
+ rows.push({id:'anchor-hsa-m8x75',name:'انکر بولت HSA سایز 8×75',dimensions:'سایز 8×75',wall:null,unit:'عدد',group:'اتصالات و پلیت‌ها',weight:0,base:110000,rust:110000});
+ rows.push({id:'screw-rawlplug-8',name:'پیچ و رول‌پلاک شماره 8',dimensions:'شماره 8',wall:null,unit:'ست',group:'اتصالات و پلیت‌ها',weight:0,base:12000,rust:12000});
+ return rows;
+}
+const catalog=makeCatalog();
+const byId=Object.fromEntries(catalog.map(function(p){return[p.id,p]}));
+function readJson(key,fallback){try{const raw=localStorage.getItem(key);return raw?JSON.parse(raw):fallback}catch(e){return fallback}}
+function loadPriceBook(){
+ const saved=readJson(PRICE_KEY,{});
+ const result={};
+ catalog.forEach(function(p){
+  const s=saved&&saved[p.id]?saved[p.id]:{};
+  result[p.id]={base:Number.isFinite(Number(s.base))&&Number(s.base)>0?Math.round(Number(s.base)):p.base,rust:Number.isFinite(Number(s.rust))&&Number(s.rust)>0?Math.round(Number(s.rust)):p.rust};
+ });
+ return result;
+}
+let prices=loadPriceBook();
+function savePrices(){try{localStorage.setItem(PRICE_KEY,JSON.stringify(prices));$('#save-indicator').textContent='قیمت‌ها ذخیره شد'}catch(e){showStatus('ذخیره قیمت‌ها در این مرورگر امکان‌پذیر نیست. از پشتیبان استفاده کن.',true)}}
+function newInvoiceNumber(){const d=new Date();return 'WP-'+String(d.getFullYear()).slice(-2)+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')+'-'+String(d.getTime()).slice(-5)}
+const initial=readJson(STORAGE_KEY,{});
+let invoiceNo=typeof initial.invoiceNo==='string'?initial.invoiceNo:newInvoiceNumber();
+let antiRust=initial.antiRust===true;
+let vat=initial.vat===true;
+let selected={};
+if(initial.selected&&typeof initial.selected==='object'){
+ Object.keys(initial.selected).forEach(function(id){
+  const item=initial.selected[id];
+  if(byId[id]&&item&&typeof item==='object'){
+   selected[id]={quantity:Math.max(1,Math.min(999,Math.floor(numeric(item.quantity)||1))),basePrice:Math.max(0,numeric(item.basePrice)||prices[id].base),rustPrice:Math.max(0,numeric(item.rustPrice)||prices[id].rust),discount:Math.max(0,numeric(item.discount)||0)};
+  }
+ });
+}
+let quantityDrafts={};
+let activeGroup='10';
+function saveDraft(){
+ const value={version:1,invoiceNo:invoiceNo,antiRust:antiRust,vat:vat,selected:selected,buyerName:$('#buyer-name').value,buyerPhone:$('#buyer-phone').value,buyerAddress:$('#buyer-address').value,buyerNotes:$('#buyer-notes').value};
+ try{localStorage.setItem(STORAGE_KEY,JSON.stringify(value));$('#save-indicator').textContent='ذخیرهٔ خودکار فعال'}catch(e){$('#save-indicator').textContent='ذخیره‌سازی محدود است'}
+}
+function showStatus(message,error){$('#status-message').textContent=message;$('#status-message').style.color=error?'#a63d35':'#25674d'}
+function esc(value){return String(value==null?'':value).replace(/[&<>"']/g,function(ch){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[ch]})}
+function currentUnit(item){return antiRust?item.rustPrice:item.basePrice}
+function totals(){
+ let subtotal=0,discount=0;
+ Object.keys(selected).forEach(function(id){
+  const item=selected[id],line=currentUnit(item)*item.quantity;
+  subtotal+=line;discount+=Math.min(line,Math.max(0,item.discount||0));
+ });
+ const taxable=Math.max(0,subtotal-discount);
+ const tax=vat?Math.round(taxable*VAT_RATE):0;
+ return{subtotal:subtotal,discount:discount,taxable:taxable,tax:tax,total:taxable+tax};
+}
+function renderCatalog(){
+ $$('.tab').forEach(function(b){b.classList.toggle('active',b.dataset.group===activeGroup)});
+ const list=catalog.filter(function(p){return activeGroup==='connections'?p.wall===null:p.wall===Number(activeGroup)});
+ $('#catalog-list').innerHTML='<div class="catalog-head"><span>شرح کالا</span><span>قیمت فروش</span><span>تعداد</span><span>افزودن</span></div>'+list.map(function(p){
+  const price=antiRust?prices[p.id].rust:prices[p.id].base;
+  const qty=quantityDrafts[p.id]|| (selected[p.id]?String(selected[p.id].quantity):'1');
+  return '<div class="product-row" data-product="'+p.id+'"><div class="product-name"><strong>'+esc(p.name)+'</strong><small>'+esc(p.dimensions)+'</small></div><div class="product-price"><strong>'+toman(price)+'</strong><small>هر '+esc(p.unit)+'</small></div><input class="qty-input" type="number" min="1" max="999" step="1" inputmode="numeric" aria-label="تعداد '+esc(p.name)+'" data-qty="'+p.id+'" value="'+esc(qty)+'"><button class="add-btn" type="button" data-add="'+p.id+'">افزودن</button></div>';
+ }).join('');
+ $('#catalog-count').textContent=fa(list.length)+' کالا در این گروه';
+}
+function renderPriceEditor(){
+ const query=($('#price-search').value||'').trim().toLowerCase();
+ const list=catalog.filter(function(p){return (p.name+' '+p.dimensions+' '+p.group).toLowerCase().includes(query)});
+ $('#price-edit-list').innerHTML=list.map(function(p){
+  return '<div class="price-edit-row"><div class="price-edit-name"><strong>'+esc(p.name)+'</strong><small>'+esc(p.dimensions)+'</small></div><label>بدون ضدزنگ<input type="number" inputmode="numeric" min="0" step="1000" data-price="'+p.id+'" data-kind="base" value="'+prices[p.id].base+'"></label><label>با ضدزنگ<input type="number" inputmode="numeric" min="0" step="1000" data-price="'+p.id+'" data-kind="rust" value="'+prices[p.id].rust+'"></label></div>';
+ }).join('')||'<div class="empty">کالایی با این عبارت پیدا نشد.</div>';
+}
+function renderInvoice(){
+ const ids=Object.keys(selected);
+ const t=totals();
+ $('#invoice-number').textContent='شماره پیش‌فاکتور: '+invoiceNo;
+ $('#quick-summary').innerHTML='<span>'+ (ids.length?fa(ids.length)+' قلم انتخاب شده':'هنوز کالایی انتخاب نشده است')+'</span><strong>'+toman(t.total)+'</strong>';
+ if(!ids.length){
+  $('#invoice-items').innerHTML='<div class="empty"><strong>هنوز کالایی انتخاب نشده است</strong>از فهرست بالا کالا انتخاب کن تا پیش‌فاکتور آماده شود.</div>';
+  $('#totals').hidden=true;
+  return;
+ }
+ $('#invoice-items').innerHTML=ids.map(function(id){
+  const p=byId[id],item=selected[id],unitPrice=currentUnit(item),line=unitPrice*item.quantity,discount=Math.min(line,item.discount||0);
+  return '<article class="invoice-item" data-invoice-item="'+id+'"><div class="item-top"><div><strong>'+esc(p.name)+'</strong><small>'+esc(p.dimensions)+' · '+esc(p.unit)+'</small></div><button class="remove" type="button" data-remove="'+id+'" aria-label="حذف '+esc(p.name)+'">×</button></div><div class="item-fields"><label>تعداد<input type="number" min="1" max="999" step="1" inputmode="numeric" data-item-qty="'+id+'" value="'+item.quantity+'"></label><label>قیمت واحد<strong>'+toman(unitPrice)+'</strong></label><label>تخفیف (تومان)<input type="number" min="0" step="1000" inputmode="numeric" data-discount="'+id+'" value="'+(item.discount||'')+'"></label><label>جمع این قلم<strong class="item-total">'+toman(line-discount)+'</strong></label></div></article>';
+ }).join('');
+ $('#totals').hidden=false;
+ $('#totals').innerHTML='<span>جمع کل اقلام'+(antiRust?' (با ضدزنگ)':'')+'</span><strong>'+toman(t.subtotal)+'</strong><span>تخفیف اقلام</span><strong>− '+toman(t.discount)+'</strong><span>'+(vat?'مبلغ مشمول مالیات':'جمع پس از تخفیف')+'</span><strong>'+toman(t.taxable)+'</strong><span>مالیات بر ارزش افزوده '+(vat?'(۱۰٪)':'(اعمال نشده)')+'</span><strong>'+toman(t.tax)+'</strong><span class="final">مبلغ قابل پرداخت</span><strong class="final-value">'+toman(t.total)+'</strong>';
+}
+function renderAll(){renderCatalog();renderInvoice();if($('#price-manager').open)renderPriceEditor();saveDraft()}
+function addProduct(id){
+ const p=byId[id],input=$('[data-qty="'+id+'"]');
+ const quantity=Math.max(1,Math.min(999,Math.floor(numeric(input?input.value:quantityDrafts[id])||1)));
+ quantityDrafts[id]=String(quantity);
+ if(selected[id])selected[id].quantity=quantity;
+ else selected[id]={quantity:quantity,basePrice:prices[id].base,rustPrice:prices[id].rust,discount:0};
+ renderInvoice();saveDraft();showStatus('کالا به پیش‌فاکتور اضافه شد.');
+}
+function clearInvoice(){
+ if(!Object.keys(selected).length&&!$('#buyer-name').value&&!$('#buyer-phone').value&&!$('#buyer-address').value&&!$('#buyer-notes').value)return;
+ if(!confirm('اقلام و اطلاعات این پیش‌فاکتور پاک شود؟ قیمت‌های ویرایش‌شده باقی می‌مانند.'))return;
+ selected={};quantityDrafts={};invoiceNo=newInvoiceNumber();antiRust=false;vat=false;
+ $('#anti-rust').checked=false;$('#vat').checked=false;
+ $('#buyer-name').value='';$('#buyer-phone').value='';$('#buyer-address').value='';$('#buyer-notes').value='';
+ $('#buyer-fields').open=false;renderAll();showStatus('پیش‌فاکتور جدید آماده است؛ قیمت‌های ذخیره‌شده باقی ماندند.');
+}
+function buildPrint(){
+ const ids=Object.keys(selected);
+ if(!ids.length){showStatus('ابتدا دست‌کم یک کالا به پیش‌فاکتور اضافه کن.',true);return false}
+ const t=totals();
+ const customer=$('#buyer-name').value.trim(),phone=$('#buyer-phone').value.trim(),address=$('#buyer-address').value.trim(),notes=$('#buyer-notes').value.trim();
+ const date=new Intl.DateTimeFormat('fa-IR-u-ca-persian',{year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+ const rows=ids.map(function(id,index){
+  const p=byId[id],item=selected[id],price=currentUnit(item),line=price*item.quantity,discount=Math.min(line,item.discount||0);
+  return '<tr><td>'+fa(index+1)+'</td><td><strong>'+esc(p.name)+'</strong><small>'+esc(p.dimensions)+'</small></td><td>'+fa(item.quantity)+'</td><td>'+esc(p.unit)+'</td><td>'+fa(price)+'</td><td>'+fa(discount)+'</td><td><strong>'+fa(line-discount)+'</strong></td></tr>';
+ }).join('');
+ $('#print-document').innerHTML='<header class="print-head"><div class="print-brand"><div class="print-mark">W</div><div><h1>مهندس وال‌پست</h1><div class="manager">به مدیریت مهندس شاهو چکاله</div></div></div><strong>فروش و اجرای تخصصی وال‌پست</strong></header><div class="print-ribbon"><span>شماره: '+esc(invoiceNo)+'</span><strong>پیش‌فاکتور فروش کالا</strong><span>واحد پول: تومان</span></div><div class="print-meta"><div><b>تاریخ:</b> '+esc(date)+'</div><div><b>وضعیت:</b> پیش‌فاکتور</div><div><b>نام خریدار:</b> '+esc(customer||'—')+'</div><div><b>شماره تماس:</b> '+esc(phone||'—')+'</div><div style="grid-column:1/-1"><b>نشانی پروژه:</b> '+esc(address||'—')+'</div><div><b>پوشش اقلام:</b> '+(antiRust?'با ضدزنگ':'بدون ضدزنگ')+'</div><div><b>مالیات:</b> '+(vat?'۱۰٪ اعمال شده':'اعمال نشده')+'</div></div><table><thead><tr><th>ردیف</th><th>شرح کالا / مشخصات</th><th>مقدار</th><th>واحد</th><th>قیمت واحد</th><th>تخفیف</th><th>جمع</th></tr></thead><tbody>'+rows+'</tbody></table><section class="summary"><div><span>جمع کل اقلام</span><strong>'+toman(t.subtotal)+'</strong></div><div><span>جمع تخفیف‌ها</span><strong>'+toman(t.discount)+'</strong></div><div><span>مبلغ مشمول مالیات</span><strong>'+toman(t.taxable)+'</strong></div><div><span>مالیات بر ارزش افزوده</span><strong>'+toman(t.tax)+'</strong></div><div class="grand"><span>مبلغ قابل پرداخت</span><strong>'+toman(t.total)+'</strong></div></section><div class="print-notes"><b>توضیحات:</b> '+esc(notes||'—')+'<br><small>این سند پیش‌فاکتور است، نه صورتحساب رسمی مالیاتی. قیمت‌ها بر اساس انتخاب و تنظیم فروشنده درج شده‌اند.</small></div><div class="signatures"><span>امضای خریدار</span><span>امضای فروشنده</span><span>تأیید سفارش / تحویل</span></div><footer class="print-footer">مهندس وال‌پست · فروش و اجرای تخصصی وال‌پست</footer>';
+ return true;
+}
+function copyInvoice(){
+ if(!Object.keys(selected).length){showStatus('ابتدا کالا انتخاب کن.',true);return}
+ const t=totals(),lines=['پیش‌فاکتور مهندس وال‌پست','شماره: '+invoiceNo,'خریدار: '+($('#buyer-name').value.trim()||'—'),'شماره تماس: '+($('#buyer-phone').value.trim()||'—')];
+ Object.keys(selected).forEach(function(id){const p=byId[id],item=selected[id],price=currentUnit(item),line=price*item.quantity;lines.push(p.name+' | '+fa(item.quantity)+' '+p.unit+' × '+toman(price)+' | جمع: '+toman(line-Math.min(line,item.discount||0)))});
+ lines.push('جمع اقلام: '+toman(t.subtotal),'تخفیف: '+toman(t.discount),'مالیات: '+toman(t.tax),'مبلغ قابل پرداخت: '+toman(t.total));
+ const text=lines.join('\n');
+ if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(function(){showStatus('متن پیش‌فاکتور کپی شد.')}).catch(function(){fallbackCopy(text)})}else fallbackCopy(text);
+}
+function fallbackCopy(text){
+ const input=document.createElement('textarea');input.value=text;document.body.appendChild(input);input.select();
+ try{document.execCommand('copy');showStatus('متن پیش‌فاکتور کپی شد.')}catch(e){showStatus('کپی خودکار نشد؛ از چاپ PDF استفاده کن.',true)}
+ input.remove();
+}
+function exportPrices(){
+ const payload={app:'mohandes-wallpost-offline-quote',version:1,exportedAt:new Date().toISOString(),prices:prices};
+ const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+ const url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download='mohandes-wallpost-prices-backup.json';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);showStatus('فایل پشتیبان قیمت‌ها آماده شد.');
+}
+function importPrices(file){
+ if(!file)return;
+ const reader=new FileReader();
+ reader.onload=function(){
+  try{
+   const data=JSON.parse(String(reader.result||''));
+   if(data.app!=='mohandes-wallpost-offline-quote'||!data.prices)throw new Error('invalid');
+   catalog.forEach(function(p){const entry=data.prices[p.id];if(entry){if(Number.isFinite(Number(entry.base))&&Number(entry.base)>=0)prices[p.id].base=Math.round(Number(entry.base));if(Number.isFinite(Number(entry.rust))&&Number(entry.rust)>=0)prices[p.id].rust=Math.round(Number(entry.rust));}});
+   savePrices();renderAll();showStatus('قیمت‌ها از فایل پشتیبان بازیابی شدند.');
+  }catch(e){showStatus('فایل پشتیبان معتبر نیست.',true)}
+ };
+ reader.readAsText(file);
+}
+function changeAllPrices(){
+ const percent=numeric($('#bulk-percent').value);
+ if(!Number.isFinite(percent)||percent<=-100||percent>500){showStatus('درصد باید بیشتر از ۱۰۰- و حداکثر ۵۰۰ باشد.',true);return}
+ if(!confirm('همهٔ قیمت‌های بدون ضدزنگ و با ضدزنگ '+(percent>0?'به میزان '+fa(percent)+'٪ افزایش':percent<0?'به میزان '+fa(Math.abs(percent))+'٪ کاهش':'بدون تغییر')+' پیدا کنند؟'))return;
+ catalog.forEach(function(p){prices[p.id].base=roundPrice(prices[p.id].base*(1+percent/100));prices[p.id].rust=roundPrice(prices[p.id].rust*(1+percent/100))});
+ savePrices();renderAll();$('#price-search').value='';renderPriceEditor();showStatus('درصد تغییر روی همهٔ قیمت‌ها اعمال شد.');
+}
+$('#anti-rust').checked=antiRust;$('#vat').checked=vat;
+$('#buyer-name').value=initial.buyerName||'';$('#buyer-phone').value=initial.buyerPhone||'';$('#buyer-address').value=initial.buyerAddress||'';$('#buyer-notes').value=initial.buyerNotes||'';
+$$('.tab').forEach(function(button){button.addEventListener('click',function(){activeGroup=button.dataset.group;renderCatalog()})});
+$('#catalog-list').addEventListener('input',function(event){const id=event.target.dataset.qty;if(id)quantityDrafts[id]=event.target.value});
+$('#catalog-list').addEventListener('click',function(event){const button=event.target.closest('[data-add]');if(button)addProduct(button.dataset.add)});
+$('#invoice-items').addEventListener('change',function(event){
+ const q=event.target.dataset.itemQty,discount=event.target.dataset.discount;
+ if(q&&selected[q])selected[q].quantity=Math.max(1,Math.min(999,Math.floor(numeric(event.target.value)||1)));
+ if(discount&&selected[discount])selected[discount].discount=Math.max(0,Math.min(1e12,Math.floor(numeric(event.target.value)||0)));
+ renderInvoice();saveDraft();
+});
+$('#invoice-items').addEventListener('click',function(event){const button=event.target.closest('[data-remove]');if(button){delete selected[button.dataset.remove];renderAll();showStatus('کالا از پیش‌فاکتور حذف شد.')}});
+$('#anti-rust').addEventListener('change',function(){antiRust=this.checked;renderAll()});
+$('#vat').addEventListener('change',function(){vat=this.checked;renderAll()});
+['buyer-name','buyer-phone','buyer-address','buyer-notes'].forEach(function(id){$('#'+id).addEventListener('input',saveDraft)});
+$('#price-manager').addEventListener('toggle',function(){if(this.open)renderPriceEditor()});
+$('#open-prices').addEventListener('click',function(){$('#price-manager').open=true;$('#price-manager').scrollIntoView({behavior:'smooth',block:'start'})});
+$('#price-search').addEventListener('input',renderPriceEditor);
+$('#price-edit-list').addEventListener('change',function(event){
+ const id=event.target.dataset.price,kind=event.target.dataset.kind;
+ if(!id||!prices[id]||!kind)return;
+ const value=Math.max(0,Math.round(numeric(event.target.value)));
+ prices[id][kind]=value;event.target.value=String(value);savePrices();renderCatalog();
+});
+$('#apply-bulk').addEventListener('click',changeAllPrices);
+$('#export-prices').addEventListener('click',exportPrices);
+$('#import-prices').addEventListener('click',function(){$('#import-file').click()});
+$('#import-file').addEventListener('change',function(){importPrices(this.files&&this.files[0]);this.value=''});
+$('#reset-prices').addEventListener('click',function(){if(!confirm('همهٔ قیمت‌های ویرایش‌شده به قیمت اولیه برگردند؟'))return;catalog.forEach(function(p){prices[p.id]={base:p.base,rust:p.rust}});savePrices();renderAll();renderPriceEditor();showStatus('قیمت‌ها به مقدار اولیه برگشتند.')});
+$('#clear-invoice').addEventListener('click',clearInvoice);
+$('#new-invoice').addEventListener('click',clearInvoice);
+$('#new-invoice-top').addEventListener('click',clearInvoice);
+$('#print-invoice').addEventListener('click',function(){if(buildPrint())window.print()});
+$('#copy-invoice').addEventListener('click',copyInvoice);
+renderAll();
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('./sw.js',{scope:'./'}).then(function(){showStatus('برنامه برای استفادهٔ آفلاین آماده می‌شود.')}).catch(function(){showStatus('برنامه قابل استفاده است؛ ذخیرهٔ آفلاین مرورگر فعال نشد.',true)})})}
+})();
+</script>
+</body>
+</html>
