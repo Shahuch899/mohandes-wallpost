@@ -78,35 +78,52 @@ function makeCatalog(settings, basePrice) {
     }, settings, basePrice))
   }
 
-  const plateWeight = weightKg(20, 10, 4)
-  const plateOverride = settings.productOverrides['base-plate-10x20x4'] || {}
-  items.push({
-    id: 'base-plate-10x20x4',
-    name: 'صفحه زیر وادار',
-    dimensions: '10 × 20 سانتی‌متر، ضخامت 4 میلی‌متر',
-    wallCm: null,
-    unit: 'عدد',
-    group: 'صفحه زیر وادار',
-    theoreticalWeightKg: Number(plateWeight.toFixed(4)),
-    priceToman: calculateUnitPrice(plateWeight, settings, basePrice, plateOverride, false),
-    priceTomanWithAntiRust: calculateUnitPrice(plateWeight, settings, basePrice, plateOverride, true),
-  })
+  // All approved base plates: 10x20 and 20x20 cm, in 3/4/5 mm.
+  // Keep the original 10x20x4 ID so existing administrator overrides remain valid.
+  for (const [lengthCm, widthCm] of [[20, 10], [20, 20]]) {
+    for (const thicknessMm of [3, 4, 5]) {
+      const id = `base-plate-${widthCm}x${lengthCm}x${thicknessMm}`
+      const plateWeight = weightKg(lengthCm, widthCm, thicknessMm)
+      const plateOverride = settings.productOverrides[id] || {}
+      items.push({
+        id,
+        name: `صفحه زیر وادار ${widthCm}×${lengthCm}`,
+        dimensions: `${widthCm} × ${lengthCm} سانتی‌متر، ضخامت ${thicknessMm} میلی‌متر`,
+        wallCm: null,
+        unit: 'عدد',
+        group: 'اتصالات و پلیت‌ها',
+        theoreticalWeightKg: Number(plateWeight.toFixed(4)),
+        priceToman: calculateUnitPrice(plateWeight, settings, basePrice, plateOverride, false),
+        priceTomanWithAntiRust: calculateUnitPrice(plateWeight, settings, basePrice, plateOverride, true),
+      })
+    }
+  }
 
-  // Hardware prices remain disabled until actual purchase prices are entered.
-  items.push({
-    id: 'anchor-hsa-m10x90',
-    name: 'رول‌بولت HSA سایز 10×90',
-    dimensions: 'سایز 10×90',
-    wallCm: null, unit: 'عدد', group: 'رول‌بولت',
-    priceToman: null, priceTomanWithAntiRust: null,
-  })
-  items.push({
-    id: 'screw-rawlplug-8',
-    name: 'پیچ و رول‌پلاک سایز 8',
-    dimensions: 'سایز 8',
-    wallCm: null, unit: 'ست', group: 'پیچ و رول‌پلاک',
-    priceToman: null, priceTomanWithAntiRust: null,
-  })
+  // Ready-made hardware is listed in the catalog; prices remain unset until
+  // the administrator supplies actual purchase prices.
+  items.push(
+    {
+      id: 'anchor-hsa-m10x90',
+      name: 'انکر بولت HSA سایز 10×90',
+      dimensions: 'سایز 10×90',
+      wallCm: null, unit: 'عدد', group: 'اتصالات و پلیت‌ها',
+      priceToman: null, priceTomanWithAntiRust: null,
+    },
+    {
+      id: 'anchor-hsa-m8x75',
+      name: 'انکر بولت HSA سایز 8×75',
+      dimensions: 'سایز 8×75',
+      wallCm: null, unit: 'عدد', group: 'اتصالات و پلیت‌ها',
+      priceToman: null, priceTomanWithAntiRust: null,
+    },
+    {
+      id: 'screw-rawlplug-8',
+      name: 'پیچ و رول‌پلاک شماره 8',
+      dimensions: 'شماره 8',
+      wallCm: null, unit: 'ست', group: 'اتصالات و پلیت‌ها',
+      priceToman: null, priceTomanWithAntiRust: null,
+    },
+  )
   return items
 }
 
