@@ -3773,3 +3773,235 @@ html, body {
   }
 }
 
+
+
+/* Compact mobile quote builder: controls, buyer fields and selected items. */
+.product-pricing .customer-pricing-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  margin: 8px 0 12px;
+}
+.product-pricing .customer-pricing-options .customer-coating-option {
+  flex: 1 1 220px;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.product-pricing .customer-invoice-inline-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 0 10px;
+  padding: 8px 10px;
+  border: 1px solid #eadb9a;
+  border-radius: 9px;
+  background: #fffdf2;
+  color: #5c4b0c;
+  font-size: 12px;
+}
+.product-pricing .customer-invoice-inline-summary strong {
+  color: #292d34;
+  white-space: nowrap;
+}
+.product-pricing .customer-invoice-extra-toggle {
+  display: none;
+}
+@media (max-width: 760px) {
+  .product-pricing .customer-pricing-options {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+    margin: 7px 0 10px;
+  }
+  .product-pricing .customer-pricing-options .customer-coating-option {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 48px;
+    padding: 7px 8px;
+    border-radius: 9px;
+  }
+  .product-pricing .customer-coating-option input {
+    width: 18px;
+    height: 18px;
+  }
+  .product-pricing .customer-coating-option > span {
+    min-width: 0;
+    gap: 0;
+  }
+  .product-pricing .customer-coating-option strong {
+    font-size: 10px;
+    line-height: 1.45;
+  }
+  .product-pricing .customer-coating-option small {
+    display: none;
+  }
+  .product-pricing .customer-invoice-panel {
+    padding: 10px;
+  }
+  .product-pricing .customer-invoice-extra-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 36px;
+    margin: 0 0 8px;
+    padding: 7px 9px;
+    border: 1px solid #e3e7ed;
+    border-radius: 8px;
+    background: #f8fafc;
+    color: #46505d;
+    font: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    text-align: right;
+  }
+  .product-pricing .customer-invoice-extra-fields-content {
+    display: none;
+  }
+  .product-pricing .customer-invoice-extra-fields.is-expanded .customer-invoice-extra-fields-content {
+    display: block;
+  }
+  .product-pricing .customer-details-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+    margin-bottom: 8px;
+    padding: 8px;
+  }
+  .product-pricing .customer-details-grid label {
+    gap: 4px;
+    font-size: 10px;
+  }
+  .product-pricing .customer-details-grid input {
+    padding: 8px 7px;
+    font-size: 12px;
+  }
+  .product-pricing .customer-address-field {
+    grid-column: 1 / -1;
+  }
+  .product-pricing .customer-invoice-notes-field {
+    margin: 8px 0;
+    gap: 5px;
+    font-size: 10px;
+  }
+  .product-pricing .customer-invoice-notes-field textarea {
+    min-height: 58px;
+    padding: 7px 8px;
+    font-size: 12px;
+  }
+  .product-pricing .customer-invoice-table-wrap {
+    max-height: min(42vh, 270px);
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: 1px solid #e7e9ee;
+    border-radius: 9px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .product-pricing .customer-invoice-table {
+    width: 100% !important;
+    min-width: 0 !important;
+    table-layout: fixed;
+    font-size: 10px;
+  }
+  .product-pricing .customer-invoice-table thead {
+    display: none;
+  }
+  .product-pricing .customer-invoice-table tbody {
+    display: block;
+    width: 100%;
+  }
+  .product-pricing .customer-invoice-table tbody tr {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 3px 8px;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 7px 8px;
+    border-bottom: 1px solid #e7e9ee;
+    background: #fff;
+  }
+  .product-pricing .customer-invoice-table tbody tr:nth-child(even) {
+    background: #fffdf4;
+  }
+  .product-pricing .customer-invoice-table tbody tr:last-child {
+    border-bottom: 0;
+  }
+  .product-pricing .customer-invoice-table tbody td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 5px;
+    min-width: 0;
+    padding: 2px 0 !important;
+    border: 0 !important;
+    font-size: 9px;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+  }
+  .product-pricing .customer-invoice-table tbody td:first-child {
+    display: block;
+    grid-column: 1 / -1;
+    padding-left: 30px !important;
+  }
+  .product-pricing .customer-invoice-table tbody td:first-child strong {
+    display: block;
+    color: #2e3540;
+    font-size: 10px;
+    line-height: 1.45;
+  }
+  .product-pricing .customer-invoice-table tbody td:first-child small {
+    display: block;
+    margin-top: 1px;
+    color: #737c89;
+    font-size: 9px;
+  }
+  .product-pricing .customer-invoice-table tbody td:nth-child(2)::before { content: "تعداد"; color: #737c89; }
+  .product-pricing .customer-invoice-table tbody td:nth-child(3)::before { content: "واحد"; color: #737c89; }
+  .product-pricing .customer-invoice-table tbody td:nth-child(4)::before { content: "قیمت"; color: #737c89; }
+  .product-pricing .customer-invoice-table tbody td:nth-child(5)::before { content: "تخفیف"; color: #737c89; }
+  .product-pricing .customer-invoice-table tbody td:nth-child(6)::before { content: "جمع"; color: #737c89; }
+  .product-pricing .customer-invoice-table tbody td:nth-child(7) {
+    position: absolute;
+    top: 6px;
+    left: 7px;
+    width: 26px;
+    min-height: 26px;
+    justify-content: center;
+  }
+  .product-pricing .customer-invoice-table tbody td input {
+    width: 68px;
+    max-width: 68px;
+    min-width: 0;
+    height: 27px;
+    padding: 3px 4px;
+    font-size: 11px;
+  }
+  .product-pricing .customer-invoice-table tbody td:nth-child(6) strong {
+    color: #252a32;
+    font-size: 10px;
+  }
+  .product-pricing .customer-invoice-total.customer-invoice-summary-screen {
+    gap: 5px 8px;
+    margin-top: 8px;
+    padding: 8px;
+  }
+  .product-pricing .customer-invoice-total.customer-invoice-summary-screen span {
+    font-size: 10px;
+  }
+  .product-pricing .customer-invoice-total.customer-invoice-summary-screen strong {
+    font-size: 11px;
+  }
+  .product-pricing .customer-invoice-note {
+    margin: 6px 0;
+    font-size: 10px;
+    line-height: 1.65;
+  }
+  .product-pricing .customer-mobile-invoice-bar {
+    display: none !important;
+  }
+}
