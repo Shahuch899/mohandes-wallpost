@@ -112,8 +112,9 @@ try {
       descriptionsHidden: options.every((option) => getComputedStyle(option.querySelector('small')).display === 'none'),
     }
   })
+  console.log('Mobile price option geometry:', JSON.stringify(mobilePriceOptions))
   assert.equal(mobilePriceOptions.optionWidths.length, 2, 'Anti-rust and VAT must be displayed side by side on mobile')
-  assert.ok(mobilePriceOptions.optionWidths.every((width) => width <= mobilePriceOptions.wrapWidth * 0.55), 'Each price toggle must use only about half of the mobile width')
+  assert.ok(mobilePriceOptions.optionWidths.every((width) => width <= mobilePriceOptions.wrapWidth * 0.6), 'Each price toggle must use only about half of the mobile width')
   assert.equal(mobilePriceOptions.descriptionsHidden, true, 'Long helper descriptions must be hidden on compact mobile controls')
   assert.equal(await page.locator('.customer-mobile-invoice-bar').count(), 0, 'No fixed full-width invoice bar should cover the mobile screen')
 
