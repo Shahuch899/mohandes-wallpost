@@ -16,7 +16,14 @@ try {
   console.log('Opening catalogue:', productUrl.toString())
   const response = await page.goto(productUrl.toString(), { waitUntil: 'domcontentloaded', timeout: 45000 })
   assert.equal(response?.status(), 200, 'Product route must return HTTP 200')
-  await page.locator('.customer-product-table-wrap').waitFor({ state: 'visible', timeout: 25000 })
+  await page.locator('.customer-product-list-rows-v2').waitFor({ state: 'visible', timeout: 25000 })
+  const catalogueLayout = await page.locator('.customer-product-list-rows-v2').evaluate((list) => ({
+    display: getComputedStyle(list).display,
+    flexDirection: getComputedStyle(list).flexDirection,
+    rows: list.querySelectorAll('.customer-product-row-v2').length,
+  }))
+  assert.equal(catalogueLayout.display, 'flex', 'Catalogue must use a single vertical row list')
+  assert.equal(catalogueLayout.flexDirection, 'column', 'Catalogue items must remain stacked as rows')
 
   const filters = page.locator('.customer-product-toolbar button')
   const filterCount = await filters.count()
@@ -25,23 +32,40 @@ try {
   const selectedProducts = new Set()
   for (let groupIndex = 0; groupIndex < filterCount; groupIndex += 1) {
     await filters.nth(groupIndex).click()
-    const rows = page.locator('.customer-product-table tbody tr')
-    const count = await rows.count()
-    for (let rowIndex = 0; rowIndex < count; rowIndex += 1) {
-      const row = rows.nth(rowIndex)
-      const name = (await row.locator('td').nth(0).innerText()).trim()
-      const dimensions = (await row.locator('td').nth(1).innerText()).trim()
-      // Products such as H and U posts share names across wall thicknesses;
-      // their dimensions make each catalogue SKU distinct.
-      const sku = `${name} | ${dimensions}`
-      if (selectedProducts.has(sku)) continue
-      const addButton = row.locator('.customer-add-button')
-      if (await addButton.isEnabled()) {
-        await addButton.click()
-        selectedProducts.add(sku)
+    let pageGuard = 0
+    while (true) {
+      const rows = page.locator('.customer-product-row-v2')
+      const count = await rows.count()
+      for (let rowIndex = 0; rowIndex < count; rowIndex += 1) {
+        const row = rows.nth(rowIndex)
+        const name = (await row.locator('.customer-product-row-info-v2 strong').innerText()).trim()
+        const dimensions = (await row.locator('.customer-product-row-info-v2 small').innerText()).trim()
+        // Products such as H and U posts share names across wall thicknesses;
+        // their dimensions make each catalogue SKU distinct.
+        const sku = `${name} | ${dimensions}`
+        if (selectedProducts.has(sku)) continue
+        const addButton = row.locator('.customer-add-button')
+        if (await addButton.isEnabled()) {
+          await addButton.click()
+          selectedProducts.add(sku)
+        }
       }
+      const nextPage = page.locator('.customer-product-pagination button').filter({ hasText: 'بعدی' })
+      if (await nextPage.count() === 0 || await nextPage.isDisabled()) break
+      await nextPage.click()
+      pageGuard += 1
+      assert.ok(pageGuard < 10, 'Product pagination must not loop indefinitely')
     }
   }
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  const mobileCatalogue = await page.locator('.customer-product-list-rows-v2').evaluate((list) => ({
+    display: getComputedStyle(list).display,
+    flexDirection: getComputedStyle(list).flexDirection,
+    itemCount: list.querySelectorAll('.customer-product-row-v2').length,
+  }))
+  assert.equal(mobileCatalogue.display, 'flex', 'Mobile catalogue must use the same row list')
+  assert.equal(mobileCatalogue.flexDirection, 'column', 'Mobile catalogue must not switch to grid cards')
 
   console.log('Distinct priced catalogue products added:', selectedProducts.size)
   assert.ok(selectedProducts.size >= 15, `Expected at least 15 priced products; found ${selectedProducts.size}.`)
