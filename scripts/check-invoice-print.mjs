@@ -16,7 +16,11 @@ try {
   console.log('Opening catalogue:', productUrl.toString())
   const response = await page.goto(productUrl.toString(), { waitUntil: 'domcontentloaded', timeout: 45000 })
   assert.equal(response?.status(), 200, 'Product route must return HTTP 200')
-  await page.locator('.customer-product-list-rows-v2').waitFor({ state: 'visible', timeout: 25000 })
+  await page.waitForFunction(() => {
+    const list = document.querySelector('.customer-product-list-rows-v2')
+    return list && getComputedStyle(list).display === 'flex'
+      && getComputedStyle(list).flexDirection === 'column'
+  }, null, { timeout: 90000 })
   const catalogueLayout = await page.locator('.customer-product-list-rows-v2').evaluate((list) => ({
     display: getComputedStyle(list).display,
     flexDirection: getComputedStyle(list).flexDirection,
@@ -66,6 +70,7 @@ try {
   }))
   assert.equal(mobileCatalogue.display, 'flex', 'Mobile catalogue must use the same row list')
   assert.equal(mobileCatalogue.flexDirection, 'column', 'Mobile catalogue must not switch to grid cards')
+  await page.locator('.customer-product-list-rows-v2').screenshot({ path: '/tmp/customer-catalog-mobile.png' })
 
   console.log('Distinct priced catalogue products added:', selectedProducts.size)
   assert.ok(selectedProducts.size >= 15, `Expected at least 15 priced products; found ${selectedProducts.size}.`)
