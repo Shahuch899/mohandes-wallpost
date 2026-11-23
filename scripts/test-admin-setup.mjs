@@ -114,9 +114,9 @@ try {
   const activationPayload = await activated.json()
   assert.equal(activationPayload.user.role, 'admin')
   assert.equal(activationPayload.user.email, 'shahoob13@gmail.com')
-  assert.match(activated.headers.get('Set-Cookie') || '', /__Host-mw_session=.*HttpOnly; Secure; SameSite=Lax/)
+  assert.equal(activated.headers.get('Set-Cookie'), null, 'Initial account setup must not create an authenticated admin session before TOTP enrollment')
   assert.equal(db.user.role, 'admin')
-  assert.equal(db.sessions.length, 1)
+  assert.equal(db.sessions.length, 0)
   assert.notEqual(db.user.password_hash, 'StrongOwnerPassword2026!')
   assert.equal(await verifyPassword('StrongOwnerPassword2026!', db.user.password_salt, db.user.password_hash), true)
   assert.equal(db.setupCode, null, 'The verification code must be deleted after successful setup')
@@ -131,4 +131,4 @@ try {
   globalThis.fetch = originalFetch
 }
 
-console.log('Admin setup tests passed: owner-only email, same-origin, resend cooldown, wrong-code rejection, one-time verification, password hashing, and secure admin session.')
+console.log('Admin setup tests passed: owner-only email, same-origin, resend cooldown, wrong-code rejection, one-time verification, password hashing, and mandatory TOTP enrollment before first admin session.')
