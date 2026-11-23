@@ -1,7 +1,7 @@
 import { checkEngineerRequestRateLimit, hasDatabase, isSameOrigin, jsonResponse, normalizeEmail, normalizeIranianMobile, validEmail } from '../_shared/auth.js'
 
-const MAX_FILE_BYTES = 10 * 1024 * 1024
-const ALLOWED_TYPES = new Set(['application/pdf', 'image/jpeg', 'image/png'])
+const MAX_FILE_BYTES = 15 * 1024 * 1024
+const ALLOWED_TYPES = new Set(['application/pdf', 'image/jpeg', 'image/png', 'image/webp'])
 
 function validPhone(value) {
   return /^09\d{9}$/.test(normalizeIranianMobile(value))
@@ -10,8 +10,10 @@ function validPhone(value) {
 function fileSignatureValid(bytes, type) {
   if (type === 'application/pdf') return new TextDecoder().decode(bytes.subarray(0, 5)) === '%PDF-'
   if (type === 'image/jpeg') return bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff
-  return bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47 &&
+  if (type === 'image/png') return bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47 &&
     bytes[4] === 0x0d && bytes[5] === 0x0a && bytes[6] === 0x1a && bytes[7] === 0x0a
+  return type === 'image/webp' && new TextDecoder().decode(bytes.subarray(0, 4)) === 'RIFF' &&
+    new TextDecoder().decode(bytes.subarray(8, 12)) === 'WEBP'
 }
 
 async function ensureEngineerRequestTable(db) {
@@ -75,8 +77,8 @@ export async function onRequestPost({ request, env }) {
   if (!validPhone(phone)) return jsonResponse({ ok: false, message: 'شماره موبایل باید با قالب ۰۹xxxxxxxxx وارد شود.' }, 400)
   if (city.length < 2) return jsonResponse({ ok: false, message: 'شهر پروژه را وارد کنید.' }, 400)
   if (!file || typeof file.arrayBuffer !== 'function') return jsonResponse({ ok: false, message: 'فایل نقشه را انتخاب کنید.' }, 400)
-  if (!ALLOWED_TYPES.has(file.type)) return jsonResponse({ ok: false, message: 'فقط فایل PDF، JPG یا PNG پذیرفته می‌شود.' }, 400)
-  if (file.size <= 0 || file.size > MAX_FILE_BYTES) return jsonResponse({ ok: false, message: 'حجم فایل باید حداکثر ۱۰ مگابایت باشد.' }, 413)
+  if (!ALLOWED_TYPES.has(file.type)) return jsonResponse({ ok: false, message: 'فقط فایل PDF، JPG، PNG یا WebP پذیرفته می‌شود.' }, 400)
+  if (file.size <= 0 || file.size > MAX_FILE_BYTES) return jsonResponse({ ok: false, message: 'حجم فایل باید حداکثر ۱۵ مگابایت باشد.' }, 413)
 
   const bytes = new Uint8Array(await file.arrayBuffer())
   if (!fileSignatureValid(bytes, file.type)) return jsonResponse({ ok: false, message: 'محتوای فایل با نوع اعلام‌شده مطابقت ندارد.' }, 400)
