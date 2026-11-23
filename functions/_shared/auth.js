@@ -182,12 +182,11 @@ export async function recordFailedLogin(db, request, identity) {
 }
 
 export async function clearLoginRateLimit(db, request, identity) {
-  const ip = request.headers.get('CF-Connecting-IP') || 'unknown-ip'
-  const keys = ['login:ip:' + ip, 'login:email:' + identity]
-  for (const key of keys) {
-    const bucket = await sha256Hex(key)
-    await db.prepare('DELETE FROM auth_rate_limits WHERE bucket = ?1').bind(bucket).run()
-  }
+  // Clear the account-specific failures after a successful login, but keep the
+  // shared IP counter until its 15-minute window expires. Otherwise an attacker
+  // could reset the IP budget by signing in successfully to a different account.
+  const bucket = await sha256Hex('login:email:' + identity)
+  await db.prepare('DELETE FROM auth_rate_limits WHERE bucket = ?1').bind(bucket).run()
 }
 
 export async function checkAuthRateLimit(db, request, action, identity = '') {
