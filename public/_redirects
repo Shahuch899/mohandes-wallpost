@@ -10,6 +10,6 @@
 /regulations      /regulations/index.html      200
 /projects         /projects/index.html         200
 
-# Admin routes must load the React application so it can render the protected login screen.
-/admin            /index.html                  200
-/admin-login      /admin                       302
+# Admin routes: serve the React app and explicitly enable its admin login screen.
+/admin            /index.html?admin=1          200
+/admin-login      /index.html?admin=1          200
