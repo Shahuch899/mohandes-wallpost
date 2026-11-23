@@ -129,7 +129,9 @@ try {
   assert.equal(savedPriceBook['interrupted-10-20']?.base, 250000, 'Edited base price must persist in local storage')
   assert.equal(savedPriceBook['interrupted-10-20']?.rust, 265000, 'Edited anti-rust price must persist in local storage')
   assert.equal(await page.locator('[data-invoice-item="interrupted-10-20"]').count(), 1, 'Saved invoice draft must remain available offline')
-  assert.deepEqual(apiRequests, [], 'Standalone app must not call the website product API')
+  const unexpectedApiRequests = apiRequests.filter((url) => new URL(url).pathname !== '/api/admin/invoices')
+  assert.deepEqual(unexpectedApiRequests, [], 'Standalone app may only call the owner-only shared invoice archive API')
+  assert.ok(apiRequests.length > 0, 'Standalone app must attempt shared archive synchronization when online')
   assert.deepEqual(pageErrors, [], 'Standalone app must not generate browser runtime errors')
 
   console.log('PASS: standalone invoice PWA, 27 products, editable persistent prices, anti-rust, optional VAT, customer fields, PDF/print, local draft, and offline reload.')
