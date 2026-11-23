@@ -1,6 +1,6 @@
 import {
-  createSession, hasDatabase, isSameOrigin, jsonResponse, makePasswordHash,
-  normalizeEmail, readJsonBody, sessionCookie, sha256Hex, validEmail,
+  hasDatabase, isSameOrigin, jsonResponse, makePasswordHash,
+  normalizeEmail, readJsonBody, sha256Hex, validEmail,
 } from '../../_shared/auth.js'
 
 const ADMIN_EMAIL = 'shahoob13@gmail.com'
@@ -8,6 +8,9 @@ const ADMIN_EMAIL = 'shahoob13@gmail.com'
 export async function onRequestPost({ request, env }) {
   if (!isSameOrigin(request)) return jsonResponse({ ok: false, message: 'مبدأ درخواست معتبر نیست.' }, 403)
   if (!hasDatabase(env)) return jsonResponse({ ok: false, message: 'پایگاه داده در دسترس نیست.' }, 503)
+
+  const adminExists = await env.DB.prepare("SELECT id FROM users WHERE role = 'admin' AND is_active = 1 LIMIT 1").first()
+  if (adminExists) return jsonResponse({ ok: false, message: 'یافت نشد.' }, 404)
 
   const parsed = await readJsonBody(request, 4096)
   if (!parsed.ok) return jsonResponse({ ok: false, message: parsed.message }, 400)
@@ -50,7 +53,8 @@ export async function onRequestPost({ request, env }) {
     for (const byte of salt) saltBinary += String.fromCharCode(byte)
     const passwordSalt = btoa(saltBinary)
     const passwordHash = await makePasswordHash(password, salt)
-    const existing = await env.DB.prepare('SELECT id FROM users WHERE email = ?1 LIMIT 1').bind(ADMIN_EMAIL).first()
+    const existing = await env.DB.prepare('SELECT id, role FROM users WHERE email = ?1 LIMIT 1').bind(ADMIN_EMAIL).first()
+    if (existing?.role === 'admin') return jsonResponse({ ok: false, message: 'یافت نشد.' }, 404)
     const userId = existing?.id || crypto.randomUUID()
 
     if (existing) {
@@ -65,12 +69,7 @@ export async function onRequestPost({ request, env }) {
     }
 
     await env.DB.prepare('DELETE FROM admin_setup_codes WHERE email = ?1').bind(ADMIN_EMAIL).run()
-    const session = await createSession(env.DB, userId)
-    return jsonResponse(
-      { ok: true, user: { id: userId, email: ADMIN_EMAIL, role: 'admin' }, message: 'حساب مدیر با موفقیت فعال شد.' },
-      200,
-      { 'Set-Cookie': sessionCookie(session.token) },
-    )
+    return jsonResponse({ ok: true, message: 'حساب مدیر ایجاد شد. برای ورود به /admin بروید؛ فعال‌سازی Authenticator در اولین ورود الزامی است.' })
   } catch (error) {
     console.error('Admin setup verification failed:', error)
     return jsonResponse({ ok: false, message: 'ثبت حساب مدیر انجام نشد.' }, 500)
