@@ -47,7 +47,7 @@ export async function onRequestPost({ request, env }) {
       ok: true,
       user: { id: challenge.user_id, email: challenge.email, role: 'admin' },
       message: 'تأیید دومرحله‌ای انجام شد.',
-    }, 200, { 'Set-Cookie': sessionCookie(session.token) })
+    }, 200, { 'Set-Cookie': [sessionCookie(session.token), clearPendingCookie()] })
   } catch (error) {
     console.error('Admin TOTP verification failed:', error)
     return jsonResponse({ ok: false, message: 'تأیید کد انجام نشد. دوباره تلاش کنید.' }, 500)
