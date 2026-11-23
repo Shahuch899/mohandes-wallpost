@@ -42,18 +42,27 @@ function base32Decode(value) {
   }
   return new Uint8Array(output)
 }
-async function keyForUser(user) {
-  const material = await crypto.subtle.digest('SHA-256', encoder.encode(user.password_hash + ':' + user.password_salt))
+async function keyForEnvironment(env) {
+  const masterSecret = typeof env?.ADMIN_TOTP_ENCRYPTION_KEY === 'string' && env.ADMIN_TOTP_ENCRYPTION_KEY.trim()
+    ? env.ADMIN_TOTP_ENCRYPTION_KEY.trim()
+    : env?.RESEND_API_KEY
+  if (typeof masterSecret !== 'string' || masterSecret.trim().length < 32) {
+    throw new Error('A dedicated ADMIN_TOTP_ENCRYPTION_KEY or existing RESEND_API_KEY secret is required.')
+  }
+  const material = await crypto.subtle.digest(
+    'SHA-256',
+    encoder.encode('mohandes-wallpost:admin-totp:v1:' + masterSecret),
+  )
   return crypto.subtle.importKey('raw', material, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt'])
 }
-export async function encryptTotpSecret(secret, user) {
+export async function encryptTotpSecret(secret, env) {
   const iv = crypto.getRandomValues(new Uint8Array(12))
-  const key = await keyForUser(user)
+  const key = await keyForEnvironment(env)
   const encrypted = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, encoder.encode(secret))
   return { encryptedSecret: b64(new Uint8Array(encrypted)), iv: b64(iv) }
 }
-export async function decryptTotpSecret(record, user) {
-  const key = await keyForUser(user)
+export async function decryptTotpSecret(record, env) {
+  const key = await keyForEnvironment(env)
   const clear = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(record.iv) }, key, unb64(record.encrypted_secret))
   return new TextDecoder().decode(clear)
 }
