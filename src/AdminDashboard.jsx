@@ -39,6 +39,9 @@ export default function AdminDashboard() {
   const [invoicesLoading, setInvoicesLoading] = useState(true)
   const [invoicesError, setInvoicesError] = useState('')
   const [invoiceSearch, setInvoiceSearch] = useState('')
+  const [siteEvents, setSiteEvents] = useState([])
+  const [eventsLoading, setEventsLoading] = useState(true)
+  const [eventsError, setEventsError] = useState('')
 
   async function loadOverview() {
     setLoading(true)
@@ -61,6 +64,23 @@ export default function AdminDashboard() {
   }
 
   useEffect(() => { loadOverview() }, [])
+
+  async function loadSiteEvents() {
+    setEventsLoading(true)
+    setEventsError('')
+    try {
+      const response = await fetch('/api/admin/events?limit=50', { credentials: 'same-origin', cache: 'no-store' })
+      const payload = await response.json().catch(() => ({}))
+      if (!response.ok || !payload.ok) throw new Error(payload.message || 'دریافت رویدادهای سایت ناموفق بود.')
+      setSiteEvents(Array.isArray(payload.events) ? payload.events : [])
+    } catch (requestError) {
+      setEventsError(requestError instanceof Error ? requestError.message : 'دریافت رویدادهای سایت ناموفق بود.')
+    } finally {
+      setEventsLoading(false)
+    }
+  }
+
+  useEffect(() => { loadSiteEvents() }, [])
 
   async function loadInvoices() {
     setInvoicesLoading(true)
@@ -322,6 +342,33 @@ export default function AdminDashboard() {
                 </table>
               </div>
             )}
+          </section>
+
+          <section className="mw-admin-panel">
+            <div className="mw-admin-panel-heading">
+              <div>
+                <h3>رویدادهای ثبت‌شده در سایت</h3>
+                <p>آخرین تعامل‌هایی که سایت واقعاً در پایگاه داده ثبت کرده است؛ این فهرست جایگزین گزارش کامل فعالیت مدیر نیست.</p>
+              </div>
+              <button type="button" className="mw-admin-refresh" onClick={loadSiteEvents} disabled={eventsLoading}>
+                {eventsLoading ? 'در حال دریافت…' : 'به‌روزرسانی رویدادها'}
+              </button>
+            </div>
+            {eventsError && <div className="mw-admin-error" role="alert">{eventsError}</div>}
+            {eventsLoading ? <div className="mw-admin-state">در حال دریافت رویدادها…</div> : siteEvents.length ? (
+              <div className="mw-admin-table-wrap">
+                <table>
+                  <thead><tr><th>رویداد</th><th>جزئیات</th><th>زمان ثبت</th></tr></thead>
+                  <tbody>{siteEvents.map((event) => (
+                    <tr key={event.id}>
+                      <td><strong>{event.label}</strong></td>
+                      <td>{event.properties?.productId || '—'}</td>
+                      <td>{persianDate(event.createdAt)}</td>
+                    </tr>
+                  ))}</tbody>
+                </table>
+              </div>
+            ) : <div className="mw-admin-state">هنوز رویدادی در سایت ثبت نشده است.</div>}
           </section>
 
           <section className="mw-admin-panel">
