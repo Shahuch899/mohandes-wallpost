@@ -16,7 +16,7 @@
   color: #f2d08b; background: rgba(240,184,68,.08); font: inherit; font-size: 10px; font-weight: 800; cursor: pointer;
 }
 .mw-admin-refresh:disabled { opacity: .55; cursor: wait; }
-.mw-admin-stats { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; }
+.mw-admin-stats { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 12px; }
 .mw-admin-stats article {
   display: grid; gap: 8px; padding: 18px; border: 1px solid rgba(190,207,224,.15); border-radius: 13px;
   background: rgba(23,35,49,.82); box-shadow: inset 0 1px 0 rgba(255,255,255,.04);
