@@ -401,8 +401,8 @@ if(navigator.onLine){
  syncCatalogFromWebsite().then(function(updated){if(updated){renderAll();renderArchive();showStatus('فهرست کالا و قیمت‌های سایت همگام شد. قیمت‌های دستی برنامه حفظ شدند.')}});
  syncArchiveWithServer();
 }
-window.addEventListener('online',syncArchiveWithServer);
-window.addEventListener('focus',function(){if(navigator.onLine)syncArchiveWithServer()});
-document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&navigator.onLine)syncArchiveWithServer()});
+window.addEventListener('online',function(){syncCatalogFromWebsite().then(function(updated){if(updated){renderAll();renderArchive()}});syncArchiveWithServer()});
+window.addEventListener('focus',function(){if(navigator.onLine){syncCatalogFromWebsite().then(function(updated){if(updated){renderAll();renderArchive()}});syncArchiveWithServer()}});
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&navigator.onLine){syncCatalogFromWebsite().then(function(updated){if(updated){renderAll();renderArchive()}});syncArchiveWithServer()}});
 if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('./sw.js',{scope:'./'}).then(function(){showStatus('برنامه برای استفادهٔ آفلاین آماده می‌شود.')}).catch(function(){showStatus('برنامه قابل استفاده است؛ ذخیرهٔ آفلاین مرورگر فعال نشد.',true)})})}
 })();
