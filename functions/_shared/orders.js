@@ -24,6 +24,11 @@ export async function ensureOrdersTable(db) {
 }
 
 export async function syncWebsiteInvoiceOrders(db) {
+  await db.prepare(`CREATE TABLE IF NOT EXISTS invoices (
+    id TEXT PRIMARY KEY, invoice_no TEXT NOT NULL, source TEXT NOT NULL, status TEXT NOT NULL,
+    buyer_name TEXT NOT NULL DEFAULT '', buyer_phone TEXT NOT NULL DEFAULT '', buyer_address TEXT NOT NULL DEFAULT '',
+    total_toman INTEGER NOT NULL DEFAULT 0, invoice_json TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+  )`).run()
   await ensureOrdersTable(db)
   await db.prepare(`INSERT OR IGNORE INTO orders
     (id, invoice_id, invoice_no, buyer_name, buyer_phone, buyer_address, total_toman, status, created_at, updated_at)
