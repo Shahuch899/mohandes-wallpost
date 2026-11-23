@@ -1,5 +1,6 @@
 import { currentUser, hasDatabase, isSameOrigin, jsonResponse, readJsonBody } from '../../_shared/auth.js'
 import { DEFAULT_PRICING_SETTINGS, MARKET_PRICE_PER_KG, getPricingSettings, sanitizePricingSettings } from '../../_shared/pricing.js'
+import { recordAdminActivity } from '../../_shared/admin-activity.js'
 
 async function requireAdmin(request, env) {
   if (!hasDatabase(env)) return { error: jsonResponse({ ok: false, message: 'پایگاه داده در دسترس نیست.' }, 500) }
@@ -102,6 +103,13 @@ export async function onRequestPut({ request, env }) {
     if (JSON.stringify(previous) !== JSON.stringify(settings)) {
       await saveCurrentVersion(env, previous, 'update', auth.user.email, now)
       await writeSettings(env, settings, now)
+      await recordAdminActivity(env.DB, auth.user, 'pricing_updated', {
+        mode: settings.mode,
+        manualBasePricePerKg: settings.manualBasePricePerKg,
+        markupRate: settings.markupRate,
+        wasteRate: settings.wasteRate,
+        antiRustPerKg: settings.antiRustPerKg,
+      })
     }
     return jsonResponse({
       ok: true,
@@ -145,6 +153,12 @@ export async function onRequestPost({ request, env }) {
     if (JSON.stringify(current) !== JSON.stringify(restored)) {
       await saveCurrentVersion(env, current, 'rollback', auth.user.email, now)
       await writeSettings(env, restored, now)
+      await recordAdminActivity(env.DB, auth.user, 'pricing_rollback', {
+        mode: restored.mode,
+        manualBasePricePerKg: restored.manualBasePricePerKg,
+        markupRate: restored.markupRate,
+        wasteRate: restored.wasteRate,
+      })
     }
     return jsonResponse({
       ok: true,
