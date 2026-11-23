@@ -77,6 +77,8 @@ export default function ProductPricing() {
   const [discounts, setDiscounts] = useState(initialDraft.discounts || {})
   const [invoiceNotes, setInvoiceNotes] = useState(initialDraft.invoiceNotes || '')
   const [customerDetailsExpanded, setCustomerDetailsExpanded] = useState(false)
+  const [requestStatus, setRequestStatus] = useState('')
+  const [requestSubmitting, setRequestSubmitting] = useState(false)
   const [invoiceNo] = useState(() => `WP-${String(Date.now()).slice(-6)}`)
   const invoiceDate = useMemo(() => toPersianDate(), [])
 
@@ -213,6 +215,53 @@ export default function ProductPricing() {
   function setItemDiscount(productId, value) {
     const discount = Math.max(0, Math.min(1000000000000, Math.floor(Number(value) || 0)))
     setDiscounts((current) => ({ ...current, [productId]: discount }))
+  }
+
+  async function submitInvoiceRequest() {
+    if (requestSubmitting || requestStatus) return
+    if (invoiceItems.length === 0 || antiRustMissingCount > 0) return
+    if (customerName.trim().length < 2 || customerPhone.trim().replace(/[^0-9۰-۹٠-٩]/g, '').length < 7) {
+      setCustomerDetailsExpanded(true)
+      setRequestStatus('برای ثبت درخواست، نام خریدار و شماره تماس معتبر را وارد کنید.')
+      return
+    }
+    setRequestSubmitting(true)
+    setRequestStatus('')
+    const payload = {
+      id: 'website-' + invoiceNo,
+      invoiceNo,
+      buyerName: customerName.trim(),
+      buyerPhone: customerPhone.trim(),
+      buyerAddress: projectAddress.trim(),
+      buyerNotes: invoiceNotes.trim(),
+      antiRust,
+      vat: vatEnabled,
+      items: invoiceItems.map((item) => ({
+        id: item.id, name: item.name, dimensions: item.dimensions, unit: item.unit,
+        quantity: item.quantity, priceToman: item.priceToman,
+        discountToman: item.discountToman, payableToman: item.payableToman,
+      })),
+      subtotal: invoiceSubtotal,
+      discountTotal: invoiceDiscountTotal,
+      vatAmount,
+      total: invoiceTotal,
+    }
+    try {
+      const response = await fetch('/api/invoice-request', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      })
+      const result = await response.json().catch(() => ({}))
+      if (!response.ok || !result.ok) throw new Error(result.message || 'ثبت درخواست انجام نشد.')
+      setRequestStatus(result.message || 'درخواست ثبت شد.')
+      trackSiteEvent('invoice_request_submitted', { invoiceNo })
+    } catch (error) {
+      setRequestStatus(error instanceof Error ? error.message : 'ثبت درخواست انجام نشد؛ دوباره تلاش کنید.')
+    } finally {
+      setRequestSubmitting(false)
+    }
   }
 
   return (
@@ -467,6 +516,10 @@ export default function ProductPricing() {
             </div>
             <p className="customer-invoice-note">این سند پیش‌فاکتور است، نه صورتحساب رسمی مالیاتی. {vatEnabled ? 'مالیات ۱۰٪ با انتخاب شما منظور شده است؛ شمول هر قلم و وضعیت قانونی فروشنده باید پیش از صدور رسمی کنترل شود.' : 'مالیات بر ارزش افزوده در این پیش‌فاکتور محاسبه نشده است.'}</p>
             {invoiceWhatsAppHref && <a className="customer-print-button customer-whatsapp-button" href={invoiceWhatsAppHref} target="_blank" rel="noopener noreferrer">ارسال در واتساپ</a>}
+            <button type="button" className="customer-print-button customer-request-button" onClick={submitInvoiceRequest} disabled={antiRustMissingCount > 0 || requestSubmitting || Boolean(requestStatus && requestStatus.includes('ثبت شد'))}>
+              {requestSubmitting ? 'در حال ثبت درخواست…' : 'ثبت درخواست / سفارش'}
+            </button>
+            {requestStatus && <p className="customer-invoice-note" role="status" aria-live="polite">{requestStatus}</p>}
             <button type="button" className="customer-print-button" onClick={() => window.print()} disabled={antiRustMissingCount > 0}>
               چاپ / ذخیره پیش‌فاکتور
             </button>
