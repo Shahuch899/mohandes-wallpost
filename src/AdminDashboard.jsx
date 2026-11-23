@@ -42,6 +42,9 @@ export default function AdminDashboard() {
   const [siteEvents, setSiteEvents] = useState([])
   const [eventsLoading, setEventsLoading] = useState(true)
   const [eventsError, setEventsError] = useState('')
+  const [engineerRequests, setEngineerRequests] = useState([])
+  const [engineerRequestsLoading, setEngineerRequestsLoading] = useState(true)
+  const [engineerRequestsError, setEngineerRequestsError] = useState('')
 
   async function loadOverview() {
     setLoading(true)
@@ -81,6 +84,23 @@ export default function AdminDashboard() {
   }
 
   useEffect(() => { loadSiteEvents() }, [])
+
+  async function loadEngineerRequests() {
+    setEngineerRequestsLoading(true)
+    setEngineerRequestsError('')
+    try {
+      const response = await fetch('/api/admin/engineer-requests?limit=50', { credentials: 'same-origin', cache: 'no-store' })
+      const payload = await response.json().catch(() => ({}))
+      if (!response.ok || !payload.ok) throw new Error(payload.message || 'دریافت درخواست‌های بررسی مهندسی ناموفق بود.')
+      setEngineerRequests(Array.isArray(payload.requests) ? payload.requests : [])
+    } catch (requestError) {
+      setEngineerRequestsError(requestError instanceof Error ? requestError.message : 'دریافت درخواست‌ها ناموفق بود.')
+    } finally {
+      setEngineerRequestsLoading(false)
+    }
+  }
+
+  useEffect(() => { loadEngineerRequests() }, [])
 
   async function loadInvoices() {
     setInvoicesLoading(true)
@@ -369,6 +389,40 @@ export default function AdminDashboard() {
                 </table>
               </div>
             ) : <div className="mw-admin-state">هنوز رویدادی در سایت ثبت نشده است.</div>}
+          </section>
+
+          <section className="mw-admin-panel">
+            <div className="mw-admin-panel-heading">
+              <div>
+                <h3>درخواست‌های «محاسبه توسط مهندس»</h3>
+                <p>درخواست‌ها و مشخصات فایل نقشه در پایگاه داده ذخیره می‌شوند؛ وضعیت ارسال ایمیل نیز مشخص است.</p>
+              </div>
+              <div>
+                <span>{fa(engineerRequests.length)} مورد</span>
+                <button type="button" className="mw-admin-refresh" onClick={loadEngineerRequests} disabled={engineerRequestsLoading}>
+                  {engineerRequestsLoading ? 'در حال دریافت…' : 'به‌روزرسانی درخواست‌ها'}
+                </button>
+              </div>
+            </div>
+            {engineerRequestsError && <div className="mw-admin-error" role="alert">{engineerRequestsError}</div>}
+            {engineerRequestsLoading ? <div className="mw-admin-state">در حال دریافت درخواست‌ها…</div> : engineerRequests.length ? (
+              <div className="mw-admin-table-wrap">
+                <table>
+                  <thead><tr><th>درخواست‌کننده</th><th>تماس</th><th>شهر</th><th>فایل نقشه</th><th>وضعیت ایمیل</th><th>توضیحات</th><th>تاریخ ثبت</th></tr></thead>
+                  <tbody>{engineerRequests.map((item) => (
+                    <tr key={item.id}>
+                      <td><strong>{item.name}</strong></td>
+                      <td dir="ltr">{item.phone}</td>
+                      <td>{item.city}</td>
+                      <td><strong>{item.fileName}</strong><small>{fa(Math.round(item.fileSize / 1024))} کیلوبایت</small></td>
+                      <td>{item.deliveryStatus === 'sent' ? 'ارسال‌شده' : item.deliveryStatus === 'failed' ? 'ارسال ناموفق؛ ذخیره شده' : 'در انتظار ارسال'}</td>
+                      <td>{item.notes || '—'}</td>
+                      <td>{persianDate(item.createdAt)}</td>
+                    </tr>
+                  ))}</tbody>
+                </table>
+              </div>
+            ) : <div className="mw-admin-state">هنوز درخواست بررسی مهندسی ثبت نشده است.</div>}
           </section>
 
           <section className="mw-admin-panel">
