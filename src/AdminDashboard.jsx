@@ -45,6 +45,7 @@ export default function AdminDashboard() {
   const [engineerRequests, setEngineerRequests] = useState([])
   const [engineerRequestsLoading, setEngineerRequestsLoading] = useState(true)
   const [engineerRequestsError, setEngineerRequestsError] = useState('')
+  const [engineerRequestSaving, setEngineerRequestSaving] = useState('')
   const [financialReport, setFinancialReport] = useState(null)
   const [financialReportLoading, setFinancialReportLoading] = useState(true)
   const [financialReportError, setFinancialReportError] = useState('')
@@ -111,6 +112,28 @@ export default function AdminDashboard() {
   }
 
   useEffect(() => { loadEngineerRequests() }, [])
+
+  async function updateEngineerRequestStatus(requestId, status) {
+    setEngineerRequestSaving(requestId)
+    setEngineerRequestsError('')
+    try {
+      const response = await fetch('/api/admin/engineer-requests', {
+        method: 'PUT', credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: requestId, status }),
+      })
+      const payload = await response.json().catch(() => ({}))
+      if (!response.ok || !payload.ok) throw new Error(payload.message || 'تغییر وضعیت درخواست ناموفق بود.')
+      setEngineerRequests((current) => current.map((item) => item.id === requestId ? { ...item, status, statusLabel: payload.statusLabel, updatedAt: payload.updatedAt } : item))
+      loadActivityLogs()
+    } catch (requestError) {
+      setEngineerRequestsError(requestError instanceof Error ? requestError.message : 'تغییر وضعیت درخواست ناموفق بود.')
+      await loadEngineerRequests()
+    } finally {
+      setEngineerRequestSaving('')
+    }
+  }
+
 
   async function loadFinancialReport() {
     setFinancialReportLoading(true)
@@ -476,7 +499,7 @@ export default function AdminDashboard() {
             <div className="mw-admin-panel-heading">
               <div>
                 <h3>درخواست‌های «محاسبه توسط مهندس»</h3>
-                <p>درخواست‌ها و مشخصات فایل نقشه در پایگاه داده ذخیره می‌شوند؛ وضعیت ارسال ایمیل نیز مشخص است.</p>
+                <p>وضعیت بررسی را از همین‌جا تغییر دهید. فایل نقشه به ایمیل دفتر ارسال می‌شود؛ خود فایل فعلاً در فضای ذخیره‌سازی سایت نگهداری نمی‌شود.</p>
               </div>
               <div>
                 <span>{fa(engineerRequests.length)} مورد</span>
@@ -489,14 +512,15 @@ export default function AdminDashboard() {
             {engineerRequestsLoading ? <div className="mw-admin-state">در حال دریافت درخواست‌ها…</div> : engineerRequests.length ? (
               <div className="mw-admin-table-wrap">
                 <table>
-                  <thead><tr><th>درخواست‌کننده</th><th>تماس</th><th>شهر</th><th>فایل نقشه</th><th>وضعیت ایمیل</th><th>توضیحات</th><th>تاریخ ثبت</th></tr></thead>
+                  <thead><tr><th>درخواست‌کننده</th><th>تماس</th><th>شهر</th><th>فایل نقشه</th><th>وضعیت ایمیل</th><th>وضعیت بررسی</th><th>توضیحات</th><th>تاریخ ثبت</th></tr></thead>
                   <tbody>{engineerRequests.map((item) => (
                     <tr key={item.id}>
                       <td><strong>{item.name}</strong></td>
                       <td dir="ltr">{item.phone}</td>
                       <td>{item.city}</td>
                       <td><strong>{item.fileName}</strong><small>{fa(Math.round(item.fileSize / 1024))} کیلوبایت</small></td>
-                      <td>{item.deliveryStatus === 'sent' ? 'ارسال‌شده' : item.deliveryStatus === 'failed' ? 'ارسال ناموفق؛ ذخیره شده' : 'در انتظار ارسال'}</td>
+                      <td>{item.deliveryStatus === 'sent' ? 'ارسال‌شده' : item.deliveryStatus === 'failed' ? 'ارسال ناموفق؛ اطلاعات درخواست ذخیره شده' : item.deliveryStatus === 'missing_recipient' ? 'ایمیل مدیر تنظیم نشده' : 'در انتظار ارسال'}</td>
+                      <td><select aria-label={'وضعیت درخواست ' + item.name} value={item.status || 'new'} disabled={engineerRequestSaving === item.id} onChange={(event) => updateEngineerRequestStatus(item.id, event.target.value)}><option value="new">جدید</option><option value="reviewing">در حال بررسی</option><option value="need_info">نیازمند اطلاعات تکمیلی</option><option value="quoted">پیشنهاد قیمت ارسال شد</option><option value="completed">انجام‌شده</option><option value="rejected">ردشده</option></select></td>
                       <td>{item.notes || '—'}</td>
                       <td>{persianDate(item.createdAt)}</td>
                     </tr>
