@@ -1,4 +1,4 @@
-import { isSameOrigin } from './_shared/auth.js'
+import { currentUser, hasDatabase, isSameOrigin, jsonResponse } from './_shared/auth.js'
 
 const SECURITY_HEADERS = {
   'Content-Security-Policy': "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; frame-src https://challenges.cloudflare.com; script-src 'self' https://challenges.cloudflare.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://challenges.cloudflare.com https://cloudflareinsights.com; upgrade-insecure-requests",
@@ -21,6 +21,8 @@ const API_METHODS = {
   '/api/auth/login': ['POST'],
   '/api/auth/register': ['POST'],
   '/api/auth/logout': ['POST'],
+  '/api/auth/logout-all': ['POST'],
+  '/api/auth/admin-totp/verify': ['POST'],
   '/api/auth/me': ['GET'],
   '/api/admin/overview': ['GET'],
   '/api/admin/setup-code': ['POST'],
@@ -50,8 +52,28 @@ function allowedSiteOrigin(env) {
 function withSecurityHeaders(response, request, env) {
   const headers = new Headers(response.headers)
   for (const [name, value] of Object.entries(SECURITY_HEADERS)) headers.set(name, value)
+  const requestPath = new URL(request.url).pathname
+  if (requestPath === '/admin' || requestPath.startsWith('/admin/')) headers.set('X-Robots-Tag', 'noindex, nofollow')
 
   const url = new URL(request.url)
+  if (url.pathname === '/admin' || url.pathname === '/admin/') {
+    // The administrator workspace is private even before the React app loads.
+  }
+  if (url.pathname === '/admin-setup.html' && request.method === 'GET') {
+    if (!hasDatabase(env)) return new Response('Not Found', { status: 404, headers: { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' } })
+    try {
+      const existingAdmin = await env.DB.prepare("SELECT id FROM users WHERE role = 'admin' AND is_active = 1 LIMIT 1").first()
+      if (existingAdmin) return new Response('Not Found', { status: 404, headers: { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' } })
+    } catch {
+      return new Response('Not Found', { status: 404, headers: { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' } })
+    }
+  }
+  if (url.pathname.startsWith('/api/admin/') && !['/api/admin/setup-code', '/api/admin/setup-verify'].includes(url.pathname)) {
+    if (!hasDatabase(env)) return withSecurityHeaders(jsonError(503, 'DATABASE_UNAVAILABLE', 'پایگاه داده در دسترس نیست.'), request, env)
+    const adminUser = await currentUser(request, env)
+    if (!adminUser) return withSecurityHeaders(jsonError(401, 'AUTH_REQUIRED', 'نشست معتبر مدیر لازم است.'), request, env)
+    if (adminUser.role !== 'admin') return withSecurityHeaders(jsonError(403, 'ADMIN_REQUIRED', 'دسترسی مدیر لازم است.'), request, env)
+  }
   if (url.pathname.startsWith('/api/')) {
     if (url.pathname !== '/api/products') headers.set('Cache-Control', 'no-store')
 
