@@ -368,9 +368,25 @@ export default function AdminDashboard() {
           <h2>پنل مدیریت مهندس وال‌پست</h2>
           <p>اطلاعات این صفحه مستقیماً از پایگاه داده موجود خوانده می‌شوند.</p>
         </div>
-        <button type="button" className="mw-admin-refresh" onClick={loadOverview} disabled={loading}>
-          {loading ? 'در حال دریافت…' : 'به‌روزرسانی آمار'}
-        </button>
+        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+          <button type="button" className="mw-admin-refresh" onClick={loadOverview} disabled={loading}>
+            {loading ? 'در حال دریافت…' : 'به‌روزرسانی آمار'}
+          </button>
+          <button type="button" className="mw-admin-refresh" onClick={async () => {
+            if (!window.confirm('از حساب مدیر در تمام دستگاه‌ها خارج می‌شوید. ادامه می‌دهید؟')) return
+            try {
+              const response = await fetch('/api/auth/logout-all', {
+                method: 'POST', credentials: 'same-origin', cache: 'no-store',
+                headers: { 'Content-Type': 'application/json' }, body: '{}',
+              })
+              const payload = await response.json().catch(() => ({}))
+              if (!response.ok || !payload.ok) throw new Error(payload.message || 'خروج از همه دستگاه‌ها انجام نشد.')
+              window.location.replace('/admin')
+            } catch (error) {
+              window.alert(error instanceof Error ? error.message : 'ارتباط با سرور برقرار نشد.')
+            }
+          }}>خروج از همه دستگاه‌ها</button>
+        </div>
       </header>
 
       {error && <div className="mw-admin-error" role="alert">{error}</div>}
