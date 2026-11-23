@@ -4,7 +4,11 @@ const ADMIN_IDLE_SECONDS = 30 * 60
 const encoder = new TextEncoder()
 
 export function jsonResponse(data, status = 200, extraHeaders = {}) {
-  const headers = new Headers(extraHeaders)
+  const headers = new Headers()
+  for (const [name, value] of Object.entries(extraHeaders || {})) {
+    if (name.toLowerCase() === 'set-cookie' && Array.isArray(value)) value.forEach((cookie) => headers.append(name, cookie))
+    else headers.set(name, value)
+  }
   headers.set('Content-Type', 'application/json; charset=utf-8')
   headers.set('Cache-Control', 'no-store')
   headers.set('X-Content-Type-Options', 'nosniff')
