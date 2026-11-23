@@ -545,20 +545,20 @@ export default function AdminDashboard() {
               <>
                 <div className="mw-admin-stats">
                   <article><span>تعداد فاکتورها</span><strong>{fa(financialReport.totals.invoiceCount)}</strong><small>فاکتورهای موجود در بایگانی</small></article>
-                  <article><span>مجموع فروش</span><strong>{fa(financialReport.totals.totalSales)} تومان</strong><small>مجموع مبلغ فاکتورها</small></article>
+                  <article><span>مجموع فروش قطعی</span><strong>{fa(financialReport.totals.totalSales)} تومان</strong><small>فقط فاکتورهای صادرشده</small></article>
                   <article><span>مجموع دریافتی</span><strong>{fa(financialReport.totals.totalReceived)} تومان</strong><small>پرداخت‌های ثبت‌شده</small></article>
                   <article><span>مانده حساب</span><strong>{fa(financialReport.totals.outstanding)} تومان</strong><small>فروش منهای دریافتی</small></article>
                 </div>
                 <div className="mw-admin-invoice-summary">
-                  <span>درخواست‌های ثبت‌شده <strong>{fa(financialReport.totals.submittedCount)}</strong></span>
+                  <span>درخواست‌های پیش‌فاکتور <strong>{fa(financialReport.totals.submittedCount)}</strong> · مبلغ پیشنهادی: <strong>{fa(financialReport.totals.submittedTotal)} تومان</strong></span>
                   <span>فاکتورهای صادرشده <strong>{fa(financialReport.totals.issuedCount)}</strong></span>
                 </div>
                 {financialReport.byMonth?.length ? (
                   <div className="mw-admin-table-wrap">
                     <table>
-                      <thead><tr><th>ماه ثبت</th><th>تعداد</th><th>فروش</th><th>دریافتی</th><th>مانده</th></tr></thead>
+                      <thead><tr><th>ماه ثبت</th><th>فاکتور/درخواست</th><th>مبلغ درخواست‌ها</th><th>فروش صادرشده</th><th>دریافتی</th><th>مانده</th></tr></thead>
                       <tbody>{financialReport.byMonth.map((item) => (
-                        <tr key={item.month}><td>{item.month}</td><td>{fa(item.count)}</td><td>{fa(item.sales)} تومان</td><td>{fa(item.received)} تومان</td><td>{fa(item.sales - item.received)} تومان</td></tr>
+                        <tr key={item.month}><td>{item.month}</td><td>{fa(item.count)} ({fa(item.requests)} درخواست)</td><td>{fa(item.requestValue)} تومان</td><td>{fa(item.sales)} تومان</td><td>{fa(item.received)} تومان</td><td>{fa(item.sales - item.received)} تومان</td></tr>
                       ))}</tbody>
                     </table>
                   </div>
