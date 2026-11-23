@@ -123,12 +123,17 @@ try {
   assert.equal(await verifyPassword('StrongOwnerPassword2026!', db.user.password_salt, db.user.password_hash), true)
   assert.equal(db.setupCode, null, 'The verification code must be deleted after successful setup')
 
+  const lockedSetupPageApi = await requestSetupCode({
+    request: postRequest('/api/admin/setup-code', { email: 'shahoob13@gmail.com' }), env,
+  })
+  assert.equal(lockedSetupPageApi.status, 404, 'Setup code endpoint must disappear after an admin exists')
+
   const replay = await verifySetupCode({
     request: postRequest('/api/admin/setup-verify', {
       email: 'shahoob13@gmail.com', code: deliveredCode, password: 'AnotherStrongPassword2026!',
     }), env,
   })
-  assert.equal(replay.status, 400, 'A successfully used code must not be reusable')
+  assert.equal(replay.status, 404, 'Setup verification must return 404 after an admin account exists')
 } finally {
   globalThis.fetch = originalFetch
 }
