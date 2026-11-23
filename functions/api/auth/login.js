@@ -20,6 +20,7 @@ export async function onRequestPost({ request, env }) {
   if (!parsed.ok) return jsonResponse({ ok: false, message: parsed.message }, 400)
   const email = normalizeEmail(parsed.data.email)
   const password = typeof parsed.data.password === 'string' ? parsed.data.password : ''
+  const adminOnly = parsed.data.adminOnly === true
   if (!validEmail(email) || password.length < 1 || password.length > 128) {
     return jsonResponse({ ok: false, message: INVALID_LOGIN }, 401)
   }
@@ -35,7 +36,7 @@ export async function onRequestPost({ request, env }) {
       ? await verifyPassword(password, user.password_salt, user.password_hash)
       : await verifyPassword(password, DUMMY_SALT, DUMMY_HASH)
 
-    if (!user || !matches || Number(user.is_active) !== 1) {
+    if (!user || !matches || Number(user.is_active) !== 1 || (adminOnly && user.role !== 'admin')) {
       await recordFailedLogin(env.DB, request, email)
       return jsonResponse({ ok: false, message: INVALID_LOGIN }, 401)
     }
