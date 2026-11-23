@@ -266,7 +266,7 @@ export async function createSession(db, userId) {
   const expiresAt = new Date(Date.now() + SESSION_TTL_SECONDS * 1000).toISOString()
   const id = crypto.randomUUID()
   await db.prepare(
-    'INSERT INTO sessions (id, user_id, token_hash, expires_at) VALUES (?1, ?2, ?3, ?4)',
+    'INSERT INTO sessions (id, user_id, token_hash, expires_at, last_seen_at) VALUES (?1, ?2, ?3, ?4, CURRENT_TIMESTAMP)',
   ).bind(id, userId, tokenHash, expiresAt).run()
   return { token, expiresAt }
 }
