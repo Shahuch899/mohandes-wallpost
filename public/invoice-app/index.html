@@ -213,7 +213,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
    <details class="buyer-fields" id="buyer-fields">
     <summary>اطلاعات خریدار و نشانی پروژه (اختیاری)</summary>
     <div class="buyer-body">
-     <label class="field">نام خریدار<input id="buyer-name" maxlength="120" placeholder="نام شخص یا شرکت"></label>
+     <label class="field">نام خریدار<input id="buyer-name" list="saved-customer-names" maxlength="120" placeholder="نام شخص یا شرکت"><datalist id="saved-customer-names"></datalist></label>
      <label class="field">شماره تماس<input id="buyer-phone" inputmode="tel" maxlength="30" placeholder="شماره همراه"></label>
      <label class="field full">نشانی پروژه / تحویل<input id="buyer-address" maxlength="240" placeholder="نشانی پروژه"></label>
      <label class="field full">توضیحات فاکتور<textarea id="buyer-notes" maxlength="1200" placeholder="توضیحات فنی، پوشش ضدزنگ یا شرایط تحویل"></textarea></label>
