@@ -73,7 +73,7 @@ export async function onRequest({ request, env, next }) {
   const url = new URL(request.url)
 
   // Once an administrator exists, the one-time setup document must not exist.
-  if (url.pathname === '/admin-setup.html' && request.method === 'GET') {
+  if (url.pathname === '/admin-setup.html' && ['GET', 'HEAD'].includes(request.method)) {
     if (!hasDatabase(env)) return new Response('Not Found', { status: 404, headers: { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' } })
     try {
       const existingAdmin = await env.DB.prepare("SELECT id FROM users WHERE role = 'admin' LIMIT 1").first()
