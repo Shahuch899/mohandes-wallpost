@@ -1,4 +1,4 @@
-import { hasDatabase, isSameOrigin, jsonResponse, normalizeEmail, readJsonBody, sha256Hex, validEmail } from '../../_shared/auth.js'
+import { checkAdminSetupCodeRateLimit, hasDatabase, isSameOrigin, jsonResponse, normalizeEmail, readJsonBody, sha256Hex, validEmail } from '../../_shared/auth.js'
 
 const ADMIN_EMAIL = 'shahoob13@gmail.com'
 const CODE_TTL_SECONDS = 10 * 60
@@ -20,12 +20,18 @@ export async function onRequestPost({ request, env }) {
   if (!isSameOrigin(request)) return jsonResponse({ ok: false, message: 'مبدأ درخواست معتبر نیست.' }, 403)
   if (!hasDatabase(env)) return jsonResponse({ ok: false, message: 'پایگاه داده در دسترس نیست.' }, 503)
 
+  const adminExists = await env.DB.prepare("SELECT id FROM users WHERE role = 'admin' AND is_active = 1 LIMIT 1").first()
+  if (adminExists) return jsonResponse({ ok: false, message: 'یافت نشد.' }, 404)
+
   const parsed = await readJsonBody(request, 2048)
   if (!parsed.ok) return jsonResponse({ ok: false, message: parsed.message }, 400)
   const email = normalizeEmail(parsed.data.email)
   if (email !== ADMIN_EMAIL || !validEmail(email)) {
     return jsonResponse({ ok: false, message: 'این مسیر فقط برای ایمیل مالک سامانه فعال است.' }, 403)
   }
+
+  const rateAllowed = await checkAdminSetupCodeRateLimit(env.DB, request, email)
+  if (!rateAllowed) return jsonResponse({ ok: false, message: 'تعداد ارسال کد از حد مجاز گذشته است. یک ساعت دیگر تلاش کنید.' }, 429)
 
   // Normalize text bindings before use. Cloudflare Secrets are exposed on the
   // Pages Function context env at runtime; never include their values in logs.
