@@ -102,3 +102,6 @@
 .mw-admin-invoice-table td small{display:block;margin-top:4px;color:#8ea0b1;font-size:9px}
 .mw-admin-invoice-table td{vertical-align:middle}
 @media(max-width:620px){.mw-admin-invoice-summary{grid-template-columns:1fr}.mw-admin-invoice-summary span{display:flex;align-items:center;justify-content:space-between}}
+
+.mw-admin-customer-ledger{margin-top:20px;padding-top:16px;border-top:1px solid rgba(190,207,224,.13)}
+.mw-admin-customer-ledger .mw-admin-panel-heading{margin-bottom:10px}
