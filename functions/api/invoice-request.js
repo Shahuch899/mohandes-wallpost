@@ -52,6 +52,8 @@ export async function onRequestPost({ request, env }) {
     unit: String(item.unit || 'عدد').slice(0, 24),
     quantity: Math.max(0, Math.min(999, Number(item.quantity) || 0)),
     unitPrice: Math.max(0, Math.round(Number(item.priceToman) || 0)),
+    basePrice: Math.max(0, Math.round(Number(item.basePriceToman ?? item.priceToman) || 0)),
+    rustPrice: Math.max(0, Math.round(Number(item.priceTomanWithAntiRust ?? item.priceToman) || 0)),
     discount: Math.max(0, Math.round(Number(item.discountToman) || 0)),
     lineTotal: Math.max(0, Math.round(Number(item.payableToman) || 0)),
   }))
@@ -66,6 +68,7 @@ export async function onRequestPost({ request, env }) {
     antiRust: data.antiRust === true,
     vat: data.vat === true,
     items: cleanItems,
+    selected: Object.fromEntries(cleanItems.map((item) => [item.id, { quantity: item.quantity, basePrice: item.basePrice, rustPrice: item.rustPrice, discount: item.discount }])),
     subtotal: Math.max(0, Math.round(Number(data.subtotal) || 0)),
     discountTotal: Math.max(0, Math.round(Number(data.discountTotal) || 0)),
     vatAmount: Math.max(0, Math.round(Number(data.vatAmount) || 0)),
