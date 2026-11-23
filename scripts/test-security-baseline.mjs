@@ -62,7 +62,13 @@ for (let attempt = 0; attempt < 5; attempt += 1) {
 }
 assert.equal(await isLoginRateLimited(db, loginRequest, 'owner@example.test'), true)
 await clearLoginRateLimit(db, loginRequest, 'owner@example.test')
-assert.equal(await isLoginRateLimited(db, loginRequest, 'owner@example.test'), false)
+assert.equal(buckets.size, 1, 'Successful login clears only the email bucket, not the shared IP budget')
+assert.equal(await isLoginRateLimited(db, loginRequest, 'owner@example.test'), true, 'The IP remains blocked for the rest of its 15-minute window')
+const secondAccountRequest = new Request('https://example.test/api/auth/login', {
+  method: 'POST',
+  headers: { Origin: 'https://example.test', 'CF-Connecting-IP': '203.0.113.10' },
+})
+assert.equal(await isLoginRateLimited(db, secondAccountRequest, 'another@example.test'), true, 'A successful login on another account must not reset the IP limit')
 
 const authSource = await readFile(new URL('../functions/api/admin/overview.js', import.meta.url), 'utf8')
 const projectSource = await readFile(new URL('../functions/api/projects.js', import.meta.url), 'utf8')
