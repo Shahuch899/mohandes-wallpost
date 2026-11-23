@@ -9,3 +9,7 @@
 /products         /products/index.html         200
 /regulations      /regulations/index.html      200
 /projects         /projects/index.html         200
+
+# Admin routes must load the React application so it can render the protected login screen.
+/admin            /index.html                  200
+/admin-login      /admin                       302
