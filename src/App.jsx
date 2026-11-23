@@ -726,7 +726,7 @@ export default function App() {
 
       setUserStorageReady(false)
       setAuthUser(data.user)
-      setAuthForm({ email, password: '' })
+      setAuthForm({ email, password: '', totpCode: '' })
       setAuthMessage('')
       setAuthPanelOpen(false)
       if (data.user.role === 'admin') setSelected('پنل مدیریت')
@@ -759,6 +759,44 @@ export default function App() {
     setAnalysisRecords({})
     setUserStorageReady(false)
   }
+
+  useEffect(() => {
+    if (!authEnabled || authUser?.role !== 'admin' || authLoading) return undefined
+    let lastActivity = Date.now()
+    let lastPing = 0
+    let expired = false
+    const activityEvents = ['pointerdown', 'keydown', 'touchstart', 'scroll']
+    const markActivity = () => { lastActivity = Date.now() }
+    activityEvents.forEach((name) => window.addEventListener(name, markActivity, { passive: true }))
+    const timer = window.setInterval(async () => {
+      if (expired) return
+      if (Date.now() - lastActivity >= 30 * 60 * 1000) {
+        expired = true
+        await logout()
+        window.location.replace('/admin')
+        return
+      }
+      if (Date.now() - lastActivity < 90 * 1000 && Date.now() - lastPing >= 60 * 1000) {
+        lastPing = Date.now()
+        try {
+          const response = await fetch('/api/auth/me', { credentials: 'same-origin', cache: 'no-store' })
+          if (!response.ok) {
+            expired = true
+            setAuthUser(null)
+            setAuthPanelOpen(true)
+            setAuthMessage('نشست مدیر به پایان رسیده است؛ دوباره وارد شوید.')
+            window.location.replace('/admin')
+          }
+        } catch {
+          // The server remains authoritative; a later request will revalidate the session.
+        }
+      }
+    }, 15000)
+    return () => {
+      window.clearInterval(timer)
+      activityEvents.forEach((name) => window.removeEventListener(name, markActivity))
+    }
+  }, [authEnabled, authUser?.role, authLoading])
 
   function updateField(event) {
     setForm({ ...form, [event.target.name]: event.target.value })
