@@ -338,9 +338,17 @@ export async function currentUser(request, env) {
       return null
     }
   }
-  await env.DB.prepare('UPDATE sessions SET last_seen_at = CURRENT_TIMESTAMP WHERE id = ?1')
-    .bind(row.session_id).run().catch(() => {})
   return { id: row.id, email: row.email, role: row.role }
+}
+
+export async function touchCurrentAdminSession(request, env, userId) {
+  if (!hasDatabase(env) || !userId) return false
+  const token = readCookie(request, COOKIE_NAME)
+  if (!token) return false
+  const tokenHash = await sha256Hex(token)
+  const result = await env.DB.prepare(`UPDATE sessions SET last_seen_at = CURRENT_TIMESTAMP
+    WHERE token_hash = ?1 AND user_id = ?2`).bind(tokenHash, userId).run()
+  return Number(result?.meta?.changes || 0) === 1
 }
 
 export async function deleteCurrentSession(request, env) {
