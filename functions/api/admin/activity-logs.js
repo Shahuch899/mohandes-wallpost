@@ -6,6 +6,7 @@ const LABELS = {
   pricing_rollback: 'بازگردانی نسخه قیمت‌گذاری',
   invoice_saved: 'ثبت فاکتور',
   invoice_payment_recorded: 'ثبت دریافت وجه',
+  order_status_updated: 'تغییر وضعیت سفارش',
 }
 
 export async function onRequestGet({ request, env }) {
