@@ -80,6 +80,7 @@ export default function ProductPricing() {
   const [requestStatus, setRequestStatus] = useState('')
   const [requestSubmitting, setRequestSubmitting] = useState(false)
   const [invoiceNo] = useState(() => `WP-${String(Date.now()).slice(-6)}`)
+  const [invoiceRequestId] = useState(() => `website-${crypto.randomUUID()}`)
   const invoiceDate = useMemo(() => toPersianDate(), [])
 
   useEffect(() => {
@@ -228,7 +229,7 @@ export default function ProductPricing() {
     setRequestSubmitting(true)
     setRequestStatus('')
     const payload = {
-      id: 'website-' + invoiceNo,
+      id: invoiceRequestId,
       invoiceNo,
       buyerName: customerName.trim(),
       buyerPhone: customerPhone.trim(),
