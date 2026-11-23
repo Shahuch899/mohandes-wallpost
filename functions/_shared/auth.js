@@ -1,9 +1,14 @@
 const COOKIE_NAME = '__Host-mw_session'
 const SESSION_TTL_SECONDS = 7 * 24 * 60 * 60
+const ADMIN_IDLE_SECONDS = 30 * 60
 const encoder = new TextEncoder()
 
 export function jsonResponse(data, status = 200, extraHeaders = {}) {
-  const headers = new Headers(extraHeaders)
+  const headers = new Headers()
+  for (const [name, value] of Object.entries(extraHeaders || {})) {
+    if (name.toLowerCase() === 'set-cookie' && Array.isArray(value)) value.forEach((cookie) => headers.append(name, cookie))
+    else headers.set(name, value)
+  }
   headers.set('Content-Type', 'application/json; charset=utf-8')
   headers.set('Cache-Control', 'no-store')
   headers.set('X-Content-Type-Options', 'nosniff')
@@ -156,7 +161,7 @@ async function checkOneRateLimit(db, key, windowSeconds, maxAttempts) {
 export async function isLoginRateLimited(db, request, identity) {
   const ip = request.headers.get('CF-Connecting-IP') || 'unknown-ip'
   const now = Math.floor(Date.now() / 1000)
-  const keys = ['login:ip:' + ip, 'login:ip-email:' + ip + ':' + identity]
+  const keys = ['login:ip:' + ip, 'login:email:' + identity]
   for (const key of keys) {
     const bucket = await sha256Hex(key)
     const row = await db.prepare(
@@ -172,17 +177,16 @@ export async function isLoginRateLimited(db, request, identity) {
 export async function recordFailedLogin(db, request, identity) {
   const ip = request.headers.get('CF-Connecting-IP') || 'unknown-ip'
   const ipAllowed = await checkOneRateLimit(db, 'login:ip:' + ip, 900, 5)
-  const identityAllowed = await checkOneRateLimit(db, 'login:ip-email:' + ip + ':' + identity, 900, 5)
+  const identityAllowed = await checkOneRateLimit(db, 'login:email:' + identity, 900, 5)
   return ipAllowed && identityAllowed
 }
 
 export async function clearLoginRateLimit(db, request, identity) {
-  const ip = request.headers.get('CF-Connecting-IP') || 'unknown-ip'
-  const keys = ['login:ip:' + ip, 'login:ip-email:' + ip + ':' + identity]
-  for (const key of keys) {
-    const bucket = await sha256Hex(key)
-    await db.prepare('DELETE FROM auth_rate_limits WHERE bucket = ?1').bind(bucket).run()
-  }
+  // Clear the account-specific failures after a successful login, but keep the
+  // shared IP counter until its 15-minute window expires. Otherwise an attacker
+  // could reset the IP budget by signing in successfully to a different account.
+  const bucket = await sha256Hex('login:email:' + identity)
+  await db.prepare('DELETE FROM auth_rate_limits WHERE bucket = ?1').bind(bucket).run()
 }
 
 export async function checkAuthRateLimit(db, request, action, identity = '') {
@@ -203,6 +207,40 @@ export async function checkAuthRateLimit(db, request, action, identity = '') {
   if (!ipAllowed) return false
   if (identity) return checkOneRateLimit(db, `login:ip-email:${ip}:${identity}`, 900, 5)
   return true
+}
+
+export async function isAdminTotpRateLimited(db, request, identity) {
+  const ip = request.headers.get('CF-Connecting-IP') || 'unknown-ip'
+  const keys = ['admin-totp:ip:' + ip, 'admin-totp:email:' + identity]
+  const now = Math.floor(Date.now() / 1000)
+  for (const key of keys) {
+    const bucket = await sha256Hex(key)
+    const row = await db.prepare('SELECT window_started_at, attempts, blocked_until FROM auth_rate_limits WHERE bucket = ?1 LIMIT 1').bind(bucket).first()
+    if (!row) continue
+    if (Number(row.blocked_until || 0) > now) return true
+    if (now - Number(row.window_started_at || 0) < 900 && Number(row.attempts || 0) >= 5) return true
+  }
+  return false
+}
+export async function recordFailedAdminTotp(db, request, identity) {
+  const ip = request.headers.get('CF-Connecting-IP') || 'unknown-ip'
+  const ipAllowed = await checkOneRateLimit(db, 'admin-totp:ip:' + ip, 900, 5)
+  const emailAllowed = await checkOneRateLimit(db, 'admin-totp:email:' + identity, 900, 5)
+  return ipAllowed && emailAllowed
+}
+export async function clearAdminTotpRateLimit(db, request, identity) {
+  const ip = request.headers.get('CF-Connecting-IP') || 'unknown-ip'
+  for (const key of ['admin-totp:ip:' + ip, 'admin-totp:email:' + identity]) {
+    const bucket = await sha256Hex(key)
+    await db.prepare('DELETE FROM auth_rate_limits WHERE bucket = ?1').bind(bucket).run()
+  }
+}
+
+export async function checkAdminSetupCodeRateLimit(db, request, identity) {
+  const ip = request.headers.get('CF-Connecting-IP') || 'unknown-ip'
+  const ipAllowed = await checkOneRateLimit(db, 'admin-setup-code:ip:' + ip, 3600, 3)
+  if (!ipAllowed) return false
+  return checkOneRateLimit(db, 'admin-setup-code:email:' + identity, 3600, 3)
 }
 
 export async function checkSiteEventRateLimit(db, request) {
@@ -251,32 +289,65 @@ export function sessionCookie(token, maxAge = SESSION_TTL_SECONDS) {
   return `${COOKIE_NAME}=${token}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${maxAge}`
 }
 
+async function ensureSessionActivityColumn(db) {
+  // Existing production D1 databases predate the inactivity timestamp.
+  // Ignore only the duplicate-column error; keep other migration failures visible.
+  try {
+    await db.prepare('ALTER TABLE sessions ADD COLUMN last_seen_at TEXT').run()
+  } catch (error) {
+    if (!String(error?.message || error).toLowerCase().includes('duplicate column')) throw error
+  }
+}
+
 export async function createSession(db, userId) {
+  await ensureSessionActivityColumn(db)
   const randomBytes = crypto.getRandomValues(new Uint8Array(32))
   const token = bytesToBase64Url(randomBytes)
   const tokenHash = await sha256Hex(token)
   const expiresAt = new Date(Date.now() + SESSION_TTL_SECONDS * 1000).toISOString()
   const id = crypto.randomUUID()
   await db.prepare(
-    'INSERT INTO sessions (id, user_id, token_hash, expires_at) VALUES (?1, ?2, ?3, ?4)',
+    'INSERT INTO sessions (id, user_id, token_hash, expires_at, last_seen_at) VALUES (?1, ?2, ?3, ?4, CURRENT_TIMESTAMP)',
   ).bind(id, userId, tokenHash, expiresAt).run()
   return { token, expiresAt }
 }
 
 export async function currentUser(request, env) {
   if (!hasDatabase(env)) return null
+  await ensureSessionActivityColumn(env.DB)
   const token = readCookie(request, COOKIE_NAME)
   if (!token) return null
   const tokenHash = await sha256Hex(token)
   const row = await env.DB.prepare(
-    `SELECT s.id AS session_id, s.user_id AS id, u.email AS email, u.role AS role
+    `SELECT s.id AS session_id, s.user_id AS id, s.last_seen_at AS last_seen_at,
+       u.email AS email, u.role AS role
      FROM sessions s JOIN users u ON u.id = s.user_id
      WHERE s.token_hash = ?1 AND s.expires_at > ?2 AND u.is_active = 1 LIMIT 1`,
   ).bind(tokenHash, new Date().toISOString()).first()
   if (!row) return null
-  await env.DB.prepare('UPDATE sessions SET last_seen_at = CURRENT_TIMESTAMP WHERE id = ?1')
-    .bind(row.session_id).run().catch(() => {})
+  if (row.role === 'admin') {
+    const lastSeen = Date.parse(row.last_seen_at || '')
+    if (!Number.isFinite(lastSeen) || Date.now() - lastSeen > ADMIN_IDLE_SECONDS * 1000) {
+      await env.DB.prepare('DELETE FROM sessions WHERE id = ?1').bind(row.session_id).run()
+      return null
+    }
+    const totp = await env.DB.prepare('SELECT enabled FROM admin_totp WHERE user_id = ?1 LIMIT 1').bind(row.id).first().catch(() => null)
+    if (!totp || Number(totp.enabled) !== 1) {
+      await env.DB.prepare('DELETE FROM sessions WHERE id = ?1').bind(row.session_id).run()
+      return null
+    }
+  }
   return { id: row.id, email: row.email, role: row.role }
+}
+
+export async function touchCurrentAdminSession(request, env, userId) {
+  if (!hasDatabase(env) || !userId) return false
+  const token = readCookie(request, COOKIE_NAME)
+  if (!token) return false
+  const tokenHash = await sha256Hex(token)
+  const result = await env.DB.prepare(`UPDATE sessions SET last_seen_at = CURRENT_TIMESTAMP
+    WHERE token_hash = ?1 AND user_id = ?2`).bind(tokenHash, userId).run()
+  return Number(result?.meta?.changes || 0) === 1
 }
 
 export async function deleteCurrentSession(request, env) {
@@ -310,4 +381,10 @@ export async function checkGeminiRateLimit(db, request) {
 export async function checkEngineerRequestRateLimit(db, request) {
   const ip = request.headers.get('CF-Connecting-IP') || 'unknown-ip'
   return checkOneRateLimit(db, `engineer-request:ip-hour:${ip}`, 3600, 5)
+}
+
+
+export async function deleteAllUserSessions(userId, env) {
+  if (!hasDatabase(env) || !userId) return
+  await env.DB.prepare('DELETE FROM sessions WHERE user_id = ?1').bind(userId).run()
 }

@@ -32,6 +32,7 @@ class MemoryD1 {
       async first() {
         const query = sql.replace(/\s+/g, ' ').trim().toLowerCase()
         if (query.includes('from sessions s join users u')) return db.admin
+        if (query.includes('from admin_totp')) return { enabled: 1 }
         if (query.includes('from pricing_settings')) return db.settings
         if (query.includes('from pricing_history')) return db.history.find((item) => item.id === values[0]) || null
         return null
@@ -54,6 +55,7 @@ db.admin = {
   id: 'admin-1',
   email: 'admin@example.test',
   role: 'admin',
+  last_seen_at: new Date().toISOString(),
 }
 const tokenHash = await sha256Hex(token)
 const basePrepare = db.prepare.bind(db)

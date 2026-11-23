@@ -54,6 +54,7 @@ export async function onRequestPost({ request, env }) {
     }
 
     await env.DB.prepare('DELETE FROM sessions WHERE user_id = ?1').bind(row.user_id).run()
+    await env.DB.prepare('DELETE FROM admin_totp WHERE user_id = ?1').bind(row.user_id).run().catch(() => {})
     await env.DB.prepare(
       'UPDATE password_reset_tokens SET used_at = CURRENT_TIMESTAMP WHERE user_id = ?1 AND used_at IS NULL',
     ).bind(row.user_id).run()

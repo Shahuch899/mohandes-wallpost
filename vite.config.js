@@ -62,7 +62,7 @@ export default defineConfig({
         const sitemap = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
           sitemapUrls.map((path) => '  <url><loc>' + siteUrl + path + '</loc><lastmod>' + lastmod + '</lastmod></url>').join('\n') +
           '\n</urlset>\n'
-        const robots = 'User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /account\nDisallow: /api\nDisallow: /projects\nDisallow: /plan-analysis\n\nSitemap: ' + siteUrl + '/sitemap.xml\n'
+        const robots = 'User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /admin/\nDisallow: /account\nDisallow: /api\nDisallow: /projects\nDisallow: /plan-analysis\n\nSitemap: ' + siteUrl + '/sitemap.xml\n'
         writeFileSync(resolve(dist, 'sitemap.xml'), sitemap)
         writeFileSync(resolve(dist, 'robots.txt'), robots)
       },

@@ -42,8 +42,11 @@ class MemoryD1 {
         if (query.includes('from admin_setup_codes') && query.includes('select code_hash')) {
           return db.setupCode ? { code_hash: db.setupCode.code_hash, expires_at: db.setupCode.expires_at, attempts: db.setupCode.attempts } : null
         }
+        if (query.includes("where role = 'admin'")) {
+          return db.user?.role === 'admin' ? { id: db.user.id } : null
+        }
         if (query.includes('from users') && query.includes('select id')) {
-          return db.user?.email === values[0] ? { id: db.user.id } : null
+          return values[0] && db.user?.email === values[0] ? { id: db.user.id, role: db.user.role } : null
         }
         return null
       },
@@ -112,23 +115,27 @@ try {
   })
   assert.equal(activated.status, 200)
   const activationPayload = await activated.json()
-  assert.equal(activationPayload.user.role, 'admin')
-  assert.equal(activationPayload.user.email, 'shahoob13@gmail.com')
-  assert.match(activated.headers.get('Set-Cookie') || '', /__Host-mw_session=.*HttpOnly; Secure; SameSite=Lax/)
+  assert.match(activationPayload.message, /Authenticator/)
+  assert.equal(activated.headers.get('Set-Cookie'), null, 'Initial account setup must not create an authenticated admin session before TOTP enrollment')
   assert.equal(db.user.role, 'admin')
-  assert.equal(db.sessions.length, 1)
+  assert.equal(db.sessions.length, 0)
   assert.notEqual(db.user.password_hash, 'StrongOwnerPassword2026!')
   assert.equal(await verifyPassword('StrongOwnerPassword2026!', db.user.password_salt, db.user.password_hash), true)
   assert.equal(db.setupCode, null, 'The verification code must be deleted after successful setup')
+
+  const lockedSetupPageApi = await requestSetupCode({
+    request: postRequest('/api/admin/setup-code', { email: 'shahoob13@gmail.com' }), env,
+  })
+  assert.equal(lockedSetupPageApi.status, 404, 'Setup code endpoint must disappear after an admin exists')
 
   const replay = await verifySetupCode({
     request: postRequest('/api/admin/setup-verify', {
       email: 'shahoob13@gmail.com', code: deliveredCode, password: 'AnotherStrongPassword2026!',
     }), env,
   })
-  assert.equal(replay.status, 400, 'A successfully used code must not be reusable')
+  assert.equal(replay.status, 404, 'Setup verification must return 404 after an admin account exists')
 } finally {
   globalThis.fetch = originalFetch
 }
 
-console.log('Admin setup tests passed: owner-only email, same-origin, resend cooldown, wrong-code rejection, one-time verification, password hashing, and secure admin session.')
+console.log('Admin setup tests passed: owner-only email, same-origin, resend cooldown, wrong-code rejection, one-time verification, password hashing, and mandatory TOTP enrollment before first admin session.')

@@ -218,7 +218,7 @@ const modules = [
   { number: '07', icon: '✉', title: 'محاسبه توسط مهندس', description: 'ارسال نقشه و دریافت فهرست اقلام و برآورد دستی، بدون هوش مصنوعی پولی' },
 ]
 
-function AuthScreen({ mode, setMode, form, setForm, message, busy, onSubmit, onCancel, adminMode = false }) {
+function AuthScreen({ mode, setMode, form, setForm, message, busy, onSubmit, onCancel, adminMode = false, adminAuthStep = 'password', totpSecret = '' }) {
   const registerMode = mode === 'register' && !adminMode
   const loginMode = mode === 'login'
   const forgotMode = mode === 'forgot'
@@ -252,7 +252,7 @@ function AuthScreen({ mode, setMode, form, setForm, message, busy, onSubmit, onC
     <div dir="rtl" style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: '20px', boxSizing: 'border-box', background: '#f3f5f8', fontFamily: 'Tahoma, Arial, sans-serif' }}>
       <section style={{ width: 'min(440px, 100%)', boxSizing: 'border-box', background: '#fff', border: '1px solid #e1e5eb', borderRadius: '20px', padding: '28px', boxShadow: '0 18px 55px rgba(30,41,59,.09)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '13px', marginBottom: '22px' }}>
-          <div style={{ width: '52px', height: '52px', display: 'grid', placeItems: 'center', borderRadius: '14px', background: '#f2bd27', color: '#171717', fontSize: '28px', fontWeight: 900 }}>و</div>
+          <img src="/images/mohandes-wallpost-logo.svg" alt="لوگوی مهندس وال‌پست" style={{ width: '92px', height: '52px', objectFit: 'contain', flex: '0 0 auto' }} />
           <div>
             <h1 style={{ margin: 0, fontSize: '22px', color: '#171b22' }}>مهندس وال‌پست</h1>
             <p style={{ margin: '5px 0 0', color: '#697386', fontSize: '13px' }}>{adminMode ? 'دسترسی مدیر سامانه' : 'ورود امن به فضای کاری'}</p>
@@ -262,14 +262,14 @@ function AuthScreen({ mode, setMode, form, setForm, message, busy, onSubmit, onC
         <p style={{ margin: '0 0 22px', color: '#5e6878', lineHeight: 1.8, fontSize: '14px' }}>{description}</p>
         {onCancel && <button type="button" onClick={onCancel} style={{ margin: '0 0 16px', border: '1px solid #e1e5eb', borderRadius: '9px', background: '#fff', padding: '9px 12px', color: '#596273', cursor: 'pointer', fontSize: '13px' }}>بازگشت به محاسبه بدون ثبت‌نام</button>}
         <form onSubmit={onSubmit} style={{ display: 'grid', gap: '15px' }}>
-          {!resetMode && <label style={labelStyle}>
+          {!resetMode && (!adminMode || adminAuthStep === 'password') && <label style={labelStyle}>
             ایمیل
             <input
               type="email" name="email" value={form.email} onChange={(event) => setForm((old) => ({ ...old, email: event.target.value }))}
               autoComplete="email" required maxLength={254} style={fieldStyle} placeholder="name@example.com"
             />
           </label>}
-          {!forgotMode && <label style={labelStyle}>
+          {!forgotMode && (!adminMode || adminAuthStep === 'password') && <label style={labelStyle}>
             {resetMode ? 'رمز عبور جدید (حداقل ۱۲ نویسه)' : `رمز عبور ${registerMode ? '(حداقل ۱۲ نویسه)' : ''}`}
             <input
               type="password" name="password" value={form.password} onChange={(event) => setForm((old) => ({ ...old, password: event.target.value }))}
@@ -277,11 +277,24 @@ function AuthScreen({ mode, setMode, form, setForm, message, busy, onSubmit, onC
               style={fieldStyle} placeholder={registerMode || resetMode ? 'حداقل ۱۲ نویسه' : 'رمز عبور'}
             />
           </label>}
+          {adminMode && adminAuthStep !== 'password' && <>
+            {adminAuthStep === 'setup' && <div style={{ padding: '12px', border: '1px solid #e5d5a4', borderRadius: '10px', background: '#fff9e9', color: '#57451a', fontSize: '13px', lineHeight: 1.9 }}>
+              برنامه Google Authenticator، Microsoft Authenticator یا برنامه سازگار را باز کنید و کلید زیر را به‌صورت دستی اضافه کنید:
+              <strong dir="ltr" style={{ display: 'block', margin: '9px 0', wordBreak: 'break-all', fontSize: '16px' }}>{totpSecret}</strong>
+              سپس کد شش‌رقمی فعلی برنامه را وارد کنید. این کلید را در اختیار هیچ‌کس قرار ندهید.
+            </div>}
+            <label style={labelStyle}>
+              کد شش‌رقمی Authenticator
+              <input type="text" name="totpCode" inputMode="numeric" autoComplete="one-time-code" maxLength={6}
+                value={form.totpCode || ''} onChange={(event) => setForm((old) => ({ ...old, totpCode: event.target.value.replace(/[^0-9۰-۹٠-٩]/g, '').slice(0, 6) }))}
+                required style={fieldStyle} placeholder="000000" />
+            </label>
+          </>}
           {message && <p role="status" style={{ margin: 0, padding: '11px 12px', background: '#fff4e5', border: '1px solid #f2d1a3', borderRadius: '9px', color: '#7a4310', fontSize: '13px', lineHeight: 1.8 }}>{message}</p>}
           <button type="submit" disabled={busy} style={buttonStyle}>
-            {busy ? 'لطفاً منتظر بمانید…' : registerMode ? 'ساخت حساب و ورود' : forgotMode ? 'ارسال لینک بازیابی' : resetMode ? 'ثبت رمز جدید' : adminMode ? 'ورود به پنل مدیریت' : 'ورود'}
+            {busy ? 'لطفاً منتظر بمانید…' : registerMode ? 'ساخت حساب و ورود' : forgotMode ? 'ارسال لینک بازیابی' : resetMode ? 'ثبت رمز جدید' : adminMode && adminAuthStep !== 'password' ? 'تأیید کد و ورود به پنل' : adminMode ? 'ادامه و تأیید دومرحله‌ای' : 'ورود'}
           </button>
-          {loginMode && <button type="button" onClick={() => setMode('forgot')} style={{ border: 0, background: 'transparent', padding: '7px', color: '#8a6500', fontWeight: 700, cursor: 'pointer' }}>رمز عبور را فراموش کرده‌ام</button>}
+          {loginMode && (!adminMode || adminAuthStep === 'password') && <button type="button" onClick={() => setMode('forgot')} style={{ border: 0, background: 'transparent', padding: '7px', color: '#8a6500', fontWeight: 700, cursor: 'pointer' }}>رمز عبور را فراموش کرده‌ام</button>}
         </form>
         {(registerMode || (loginMode && !adminMode)) && <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', marginTop: '18px', color: '#596273', fontSize: '14px' }}>
           <span>{registerMode ? 'قبلاً حساب ساخته‌ای؟' : 'حساب نداری؟'}</span>
@@ -295,18 +308,14 @@ function AuthScreen({ mode, setMode, form, setForm, message, busy, onSubmit, onC
         {!adminMode && <p style={{ margin: '20px 0 0', paddingTop: '14px', borderTop: '1px solid #eceff3', color: '#737d8e', fontSize: '11px', lineHeight: 1.8 }}>
           رمز عبور باید دست‌کم ۱۲ نویسه داشته باشد. لینک بازیابی فقط ۳۰ دقیقه اعتبار دارد و یک‌بار قابل استفاده است.
         </p>}
-        {adminMode && <p style={{ margin: '20px 0 0', paddingTop: '14px', borderTop: '1px solid #eceff3', color: '#737d8e', fontSize: '11px', lineHeight: 1.8 }}>
-          ورود فقط برای حسابی مجاز است که نقش مدیر آن در پایگاه داده تأیید شده باشد.
-          <br />
-          <a href="/admin-setup.html" style={{ display: 'inline-block', marginTop: '8px', color: '#8a6500', fontWeight: 700 }}>راه‌اندازی اولیه حساب مدیر</a>
-        </p>}
+        {adminMode && adminAuthStep === 'password' && <p style={{ margin: '20px 0 0', paddingTop: '14px', borderTop: '1px solid #eceff3', color: '#737d8e', fontSize: '11px', lineHeight: 1.8 }}>ورود مدیر پس از رمز عبور، با کد یک‌بارمصرف برنامه Authenticator تکمیل می‌شود.</p>}
       </section>
     </div>
   )
 }
 export default function App() {
   const authEnabled = import.meta.env.PROD
-  const adminLoginMode = window.location.pathname.replace(/\/+$/, '') === '/admin' || new URLSearchParams(window.location.search).get('admin') === '1'
+  const adminLoginMode = window.location.pathname.replace(/\/+$/, '') === '/admin'
   const resetTokenFromUrl = new URLSearchParams(window.location.search).get('resetToken') || ''
   const [authUser, setAuthUser] = useState(null)
   const [analysisTurnstileToken, setAnalysisTurnstileToken] = useState('')
@@ -314,7 +323,9 @@ export default function App() {
   const [authMode, setAuthMode] = useState(() => resetTokenFromUrl ? 'reset' : adminLoginMode ? 'login' : 'register')
   const [resetToken] = useState(resetTokenFromUrl)
   const [authPanelOpen, setAuthPanelOpen] = useState(() => Boolean(resetTokenFromUrl) || adminLoginMode || ['/plan-analysis', '/projects'].includes(window.location.pathname.replace(/\/+$/, '') || '/'))
-  const [authForm, setAuthForm] = useState({ email: '', password: '' })
+  const [authForm, setAuthForm] = useState({ email: '', password: '', totpCode: '' })
+  const [adminAuthStep, setAdminAuthStep] = useState('password')
+  const [totpSecret, setTotpSecret] = useState('')
   const [authMessage, setAuthMessage] = useState('')
   const [authBusy, setAuthBusy] = useState(false)
   const [userStorageReady, setUserStorageReady] = useState(!authEnabled)
@@ -469,7 +480,7 @@ export default function App() {
               headers: { 'Content-Type': 'application/json' },
               body: '{}',
             }).catch(() => {})
-            setAuthMessage('این حساب دسترسی مدیر ندارد. با حساب مدیر وارد شوید.')
+            setAuthMessage('ایمیل یا رمز عبور نادرست است')
             setAuthPanelOpen(true)
           } else {
             setAuthUser(data.user)
@@ -624,6 +635,31 @@ export default function App() {
     setAuthBusy(true)
     setAuthMessage('')
     try {
+      if (adminLoginMode && adminAuthStep !== 'password') {
+        const response = await fetch('/api/auth/admin-totp/verify', {
+          method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ code: authForm.totpCode || '' }),
+        })
+        const data = await response.json().catch(() => ({}))
+        if (!response.ok || !data.ok || !data.user || data.user.role !== 'admin') {
+          if (String(data.message || '').includes('مهلت') || String(data.message || '').includes('کامل نیست')) {
+            setAdminAuthStep('password')
+            setTotpSecret('')
+            setAuthForm((old) => ({ ...old, password: '', totpCode: '' }))
+          }
+          setAuthMessage(data.message || 'کد Authenticator تأیید نشد.')
+          return
+        }
+        setUserStorageReady(false)
+        setAuthUser(data.user)
+        setAuthForm({ email: data.user.email, password: '', totpCode: '' })
+        setAdminAuthStep('password')
+        setTotpSecret('')
+        setAuthPanelOpen(false)
+        setSelected('پنل مدیریت')
+        return
+      }
+
       if (authMode === 'forgot') {
         const response = await fetch('/api/auth/password-reset/request', {
           method: 'POST',
@@ -654,7 +690,7 @@ export default function App() {
         }
         window.history.replaceState({}, '', adminLoginMode ? '/admin' : '/')
         setAuthMode('login')
-        setAuthForm({ email, password: '' })
+        setAuthForm({ email, password: '', totpCode: '' })
         setAuthMessage(data.message || 'رمز عبور تغییر کرد. حالا با رمز جدید وارد شوید.')
         return
       }
@@ -663,11 +699,22 @@ export default function App() {
         method: 'POST',
         credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password: authForm.password }),
+        body: JSON.stringify({ email, password: authForm.password, ...(adminLoginMode ? { adminOnly: true } : {}) }),
       })
       const data = await response.json().catch(() => ({}))
-      if (!response.ok || !data.ok || !data.user) {
+      if (!response.ok || !data.ok) {
         setAuthMessage(data.message || 'درخواست انجام نشد؛ دوباره تلاش کنید.')
+        return
+      }
+      if (adminLoginMode && (data.requiresTotp || data.requiresTotpSetup)) {
+        setAdminAuthStep(data.requiresTotpSetup ? 'setup' : 'verify')
+        setTotpSecret(data.totpSecret || '')
+        setAuthForm((old) => ({ ...old, password: '', totpCode: '' }))
+        setAuthMessage(data.message || 'کد برنامه Authenticator را وارد کنید.')
+        return
+      }
+      if (!data.user) {
+        setAuthMessage('ایمیل یا رمز عبور نادرست است')
         return
       }
 
@@ -684,7 +731,7 @@ export default function App() {
 
       setUserStorageReady(false)
       setAuthUser(data.user)
-      setAuthForm({ email, password: '' })
+      setAuthForm({ email, password: '', totpCode: '' })
       setAuthMessage('')
       setAuthPanelOpen(false)
       if (data.user.role === 'admin') setSelected('پنل مدیریت')
@@ -707,14 +754,59 @@ export default function App() {
       // Local logout continues even if the remote request is unavailable.
     }
     setAuthUser(null)
-    setAuthForm({ email: '', password: '' })
+    setAuthForm({ email: '', password: '', totpCode: '' })
     setAuthMode('login')
     setAuthMessage('')
+    setAdminAuthStep('password')
+    setTotpSecret('')
     setAuthPanelOpen(Boolean(adminLoginMode || selected === 'پنل مدیریت'))
     setProjects([])
     setAnalysisRecords({})
     setUserStorageReady(false)
   }
+
+  useEffect(() => {
+    if (!authEnabled || authUser?.role !== 'admin' || authLoading) return undefined
+    let lastActivity = Date.now()
+    let lastPing = 0
+    let expired = false
+    const activityEvents = ['pointerdown', 'pointermove', 'mousemove', 'keydown', 'touchstart', 'scroll']
+    const markActivity = () => { lastActivity = Date.now() }
+    activityEvents.forEach((name) => window.addEventListener(name, markActivity, { passive: true }))
+    const timer = window.setInterval(async () => {
+      if (expired) return
+      if (Date.now() - lastActivity >= 30 * 60 * 1000) {
+        expired = true
+        await fetch('/api/auth/logout', {
+          method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: '{}',
+        }).catch(() => {})
+        window.location.replace('/admin')
+        return
+      }
+      if (Date.now() - lastActivity < 90 * 1000 && Date.now() - lastPing >= 60 * 1000) {
+        lastPing = Date.now()
+        try {
+          const response = await fetch('/api/auth/admin-activity', {
+            method: 'POST', credentials: 'same-origin', cache: 'no-store',
+            headers: { 'Content-Type': 'application/json' }, body: '{}',
+          })
+          if (!response.ok) {
+            expired = true
+            setAuthUser(null)
+            setAuthPanelOpen(true)
+            setAuthMessage('نشست مدیر به پایان رسیده است؛ دوباره وارد شوید.')
+            window.location.replace('/admin')
+          }
+        } catch {
+          // The server remains authoritative; a later request will revalidate the session.
+        }
+      }
+    }, 15000)
+    return () => {
+      window.clearInterval(timer)
+      activityEvents.forEach((name) => window.removeEventListener(name, markActivity))
+    }
+  }, [authEnabled, authUser?.role, authLoading])
 
   function updateField(event) {
     setForm({ ...form, [event.target.name]: event.target.value })
@@ -1236,7 +1328,7 @@ async function openSavedFile(file) {
     return <div dir="rtl" style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', fontFamily: 'Tahoma, Arial, sans-serif', color: '#444' }}>در حال بررسی حساب کاربری…</div>
   }
   if (authEnabled && !authUser && authPanelOpen) {
-    return <AuthScreen mode={authMode} setMode={(mode) => { setAuthMode(mode); setAuthMessage('') }} form={authForm} setForm={setAuthForm} message={authMessage} busy={authBusy} onSubmit={submitAuth} adminMode={adminLoginMode} onCancel={adminLoginMode ? null : () => { setAuthPanelOpen(false); if (selected === 'تحلیل هوشمند نقشه' || selected === 'مدیریت پروژه‌ها') navigateTo(null) }} />
+    return <AuthScreen mode={authMode} setMode={(mode) => { setAuthMode(mode); setAuthMessage('') }} form={authForm} setForm={setAuthForm} message={authMessage} busy={authBusy} onSubmit={submitAuth} adminMode={adminLoginMode} adminAuthStep={adminAuthStep} totpSecret={totpSecret} onCancel={adminLoginMode ? null : () => { setAuthPanelOpen(false); if (selected === 'تحلیل هوشمند نقشه' || selected === 'مدیریت پروژه‌ها') navigateTo(null) }} />
   }
 
   if (!selected || selected === '__services__') {
