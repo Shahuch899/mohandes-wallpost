@@ -9,6 +9,9 @@
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <title>پیش‌فاکتور آفلاین | مهندس وال‌پست</title>
 <style>
+.archive-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:8px 0}.archive-stat{padding:9px;border:1px solid #e6e9ee;border-radius:9px;background:#fafbfc;min-width:0}.archive-stat small{display:block;color:#747e89;font-size:9px}.archive-stat strong{display:block;margin-top:4px;color:#252c35;font-size:12px;overflow-wrap:anywhere}.archive-list,.customer-ledger{display:grid;gap:8px;margin-top:9px}.archive-entry,.ledger-entry{padding:10px;border:1px solid #e3e7ed;border-radius:9px;background:#fff;min-width:0}.archive-entry:nth-child(even),.ledger-entry:nth-child(even){background:#fffdf7}.archive-entry-top,.ledger-entry-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}.archive-entry-top strong,.ledger-entry-top strong{display:block;font-size:11px;color:#29313a}.archive-entry-top small,.ledger-entry-top small{display:block;margin-top:3px;color:#7a8490;font-size:9px}.archive-money{font-size:11px;font-weight:900;white-space:nowrap;color:#27303a}.archive-balance{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:8px 0}.archive-balance span{padding:6px;border-radius:6px;background:#f6f7f9;color:#69737e;font-size:9px}.archive-balance strong{display:block;margin-top:3px;color:#29313a;font-size:10px}.archive-entry-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.archive-entry-actions .btn{min-height:29px;padding:4px 8px;font-size:9px}.ledger-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:18px;padding-top:12px;border-top:1px solid #e6e9ee}.ledger-heading strong{font-size:12px}.ledger-heading small{font-size:9px;color:#7a8490}.ledger-entry{display:grid;gap:6px}.ledger-values{display:flex;flex-wrap:wrap;gap:6px 12px;color:#68727e;font-size:9px}.ledger-values strong{color:#2a313a}.archive-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}.archive-entry .due{color:#a33c34}.archive-entry .settled{color:#176b4c}
+@media(max-width:430px){.archive-stats{grid-template-columns:repeat(3,minmax(0,1fr))}.archive-stat{padding:7px}.archive-stat strong{font-size:10px}.archive-balance span{padding:5px;font-size:8px}.archive-balance strong{font-size:9px}.archive-entry-actions .btn{flex:1}}
+
 :root{font-family:Tahoma,"Vazirmatn",system-ui,sans-serif;color:#252b33;background:#f2f4f7;font-synthesis:none;text-rendering:optimizeLegibility;--ink:#20262e;--muted:#6d7784;--line:#e2e6eb;--gold:#e4c64b;--gold-soft:#fff7d8;--panel:#fff;--green:#176b4c;--red:#a63d35}
 *{box-sizing:border-box}
 html,body{margin:0;min-height:100%;width:100%;max-width:100%;overflow-x:hidden}
@@ -221,12 +224,23 @@ button:disabled{opacity:.45;cursor:not-allowed}
    <p class="note">این سند پیش‌فاکتور است، نه صورتحساب رسمی مالیاتی. در صورت فعال‌کردن مالیات، نرخ ۱۰٪ به جمع پس از تخفیف اضافه می‌شود.</p>
    <div class="invoice-actions">
     <button class="btn primary wide" id="print-invoice" type="button">چاپ / ذخیره پیش‌فاکتور PDF</button>
+    <button class="btn gold wide" id="save-archive" type="button">ذخیره در بایگانی</button>
     <button class="btn" id="copy-invoice" type="button">کپی متن فاکتور</button>
     <button class="btn gold" id="new-invoice" type="button">صدور فاکتور جدید</button>
    </div>
    <p class="status" id="status-message" role="status" aria-live="polite"></p>
   </section>
 
+  <section class="card archive-section" id="archive-panel">
+   <div class="section-head"><h2>بایگانی فاکتورها و حساب مشتریان</h2><small>ذخیره روی همین گوشی</small></div>
+   <div class="archive-stats" id="archive-stats"></div>
+   <input class="price-search" id="archive-search" type="search" placeholder="جست‌وجوی شماره فاکتور، نام یا تلفن مشتری">
+   <div id="archive-list" class="archive-list"><div class="empty">هنوز فاکتوری در بایگانی ذخیره نشده است.</div></div>
+   <div class="ledger-heading"><strong>مانده حساب مشتریان</strong><small>جمع خرید، پرداختی و بدهی</small></div>
+   <div id="customer-ledger" class="customer-ledger"><div class="empty">با ذخیرهٔ اولین فاکتور، پروندهٔ مشتریان اینجا نمایش داده می‌شود.</div></div>
+   <div class="archive-actions"><button class="btn small" id="export-archive" type="button">پشتیبان بایگانی و حساب‌ها</button><button class="btn small" id="import-archive" type="button">بازیابی بایگانی</button><input id="archive-file" type="file" accept="application/json,.json" hidden></div>
+   <p class="note">فاکتورها و پرداخت‌ها فقط در حافظهٔ همین گوشی ذخیره می‌شوند. برای انتقال به گوشی دیگر، فایل پشتیبان بگیر.</p>
+  </section>
   <details class="help">
    <summary>چطور این برنامه را روی گوشی نصب کنم؟</summary>
    <p>این صفحه را یک بار با اینترنت در Chrome باز کن. از منوی سه‌نقطهٔ Chrome گزینهٔ «Install app / نصب برنامه» یا «Add to Home screen / افزودن به صفحهٔ اصلی» را بزن. بعد از نصب، آیکون «پیش‌فاکتور وال‌پست» روی گوشی می‌ماند و پس از بارگذاری اولیه، برای ساخت فاکتور به اینترنت نیاز نداری.</p>
