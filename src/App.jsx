@@ -480,7 +480,7 @@ export default function App() {
               headers: { 'Content-Type': 'application/json' },
               body: '{}',
             }).catch(() => {})
-            setAuthMessage('این حساب دسترسی مدیر ندارد. با حساب مدیر وارد شوید.')
+            setAuthMessage('ایمیل یا رمز عبور نادرست است')
             setAuthPanelOpen(true)
           } else {
             setAuthUser(data.user)
@@ -699,7 +699,7 @@ export default function App() {
         method: 'POST',
         credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password: authForm.password }),
+        body: JSON.stringify({ email, password: authForm.password, ...(adminLoginMode ? { adminOnly: true } : {}) }),
       })
       const data = await response.json().catch(() => ({}))
       if (!response.ok || !data.ok) {
