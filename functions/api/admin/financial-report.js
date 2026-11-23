@@ -16,24 +16,25 @@ export async function onRequestGet({ request, env }) {
     const rows = result.results || []
     let totalSales = 0
     let totalReceived = 0
+    let submittedTotal = 0
     let submittedCount = 0
     let issuedCount = 0
     const byMonth = new Map()
     const bySource = new Map()
     for (const row of rows) {
       const total = Math.max(0, Number(row.total_toman || 0))
-      totalSales += total
-      if (row.status === 'submitted') submittedCount += 1
-      else issuedCount += 1
+      const isSubmitted = row.status === 'submitted'
+      if (isSubmitted) { submittedCount += 1; submittedTotal += total }
+      else { issuedCount += 1; totalSales += total }
       let invoice = {}
       try { invoice = JSON.parse(row.invoice_json || '{}') } catch {}
       const paid = Array.isArray(invoice.payments) ? invoice.payments.reduce((sum, payment) => sum + Math.max(0, Number(payment.amount || 0)), 0) : 0
-      totalReceived += paid
+      if (!isSubmitted) totalReceived += paid
       const month = String(row.created_at || '').slice(0, 7) || 'نامشخص'
-      const monthEntry = byMonth.get(month) || { month, count: 0, sales: 0, received: 0 }
+      const monthEntry = byMonth.get(month) || { month, count: 0, requests: 0, requestValue: 0, sales: 0, received: 0 }
       monthEntry.count += 1
-      monthEntry.sales += total
-      monthEntry.received += paid
+      if (isSubmitted) { monthEntry.requests += 1; monthEntry.requestValue += total }
+      else { monthEntry.sales += total; monthEntry.received += paid }
       byMonth.set(month, monthEntry)
       const source = String(row.source || 'unknown')
       const sourceEntry = bySource.get(source) || { source, count: 0, sales: 0, received: 0 }
@@ -50,6 +51,7 @@ export async function onRequestGet({ request, env }) {
       totals: {
         invoiceCount: rows.length,
         totalSales,
+        submittedTotal,
         totalReceived,
         outstanding: Math.max(0, totalSales - totalReceived),
         submittedCount,
@@ -57,7 +59,7 @@ export async function onRequestGet({ request, env }) {
       },
       byMonth: [...byMonth.values()].sort((a, b) => b.month.localeCompare(a.month)).slice(0, 12),
       bySource: [...bySource.values()],
-      note: rows.length === 0 ? 'با ثبت فاکتور، گزارش مالی به‌صورت خودکار تکمیل می‌شود.' : 'گزارش بر اساس فاکتورهای ثبت‌شده در بایگانی مشترک تهیه شده است؛ فاکتورهای خارج از سامانه در این آمار نیستند.',
+      note: rows.length === 0 ? 'با ثبت فاکتور، گزارش مالی به‌صورت خودکار تکمیل می‌شود.' : 'فروش و مانده فقط از فاکتورهای صادرشده محاسبه می‌شود؛ درخواست‌های پیش‌فاکتور جداگانه و به‌عنوان مبلغ پیشنهادی نمایش داده می‌شوند. فاکتورهای خارج از سامانه در این آمار نیستند.',
     })
   } catch (error) {
     console.error('Admin financial report failed:', error)
