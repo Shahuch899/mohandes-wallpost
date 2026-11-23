@@ -81,6 +81,11 @@ export async function onRequestPost({ request, env }) {
       (id, invoice_no, source, status, buyer_name, buyer_phone, buyer_address, total_toman, invoice_json, created_at, updated_at)
       VALUES (?1, ?2, 'website', 'submitted', ?3, ?4, ?5, ?6, ?7, ?8, ?8)
       ON CONFLICT(id) DO UPDATE SET
+        invoice_no = excluded.invoice_no,
+        buyer_name = excluded.buyer_name,
+        buyer_phone = excluded.buyer_phone,
+        buyer_address = excluded.buyer_address,
+        total_toman = excluded.total_toman,
         invoice_json = excluded.invoice_json,
         updated_at = excluded.updated_at
       WHERE invoices.source = 'website'`)
