@@ -318,7 +318,7 @@ export default function App() {
   const [authMessage, setAuthMessage] = useState('')
   const [authBusy, setAuthBusy] = useState(false)
   const [userStorageReady, setUserStorageReady] = useState(!authEnabled)
-  const [selected, setSelected] = useState(() => getRouteSection(window.location.pathname))
+  const [selected, setSelected] = useState(() => adminLoginMode ? 'پنل مدیریت' : getRouteSection(window.location.pathname))
   const navigationInitialized = useRef(false)
   const skipNextHistoryPush = useRef(false)
   const [assistantPrompt, setAssistantPrompt] = useState('')
