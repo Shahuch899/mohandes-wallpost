@@ -45,8 +45,8 @@ function makeCatalog(){
  rows.push({id:'screw-rawlplug-8',name:'پیچ و رول‌پلاک شماره 8',dimensions:'شماره 8',wall:null,unit:'ست',group:'اتصالات و پلیت‌ها',weight:0,base:12000,rust:12000});
  return rows;
 }
-const catalog=makeCatalog();
-const byId=Object.fromEntries(catalog.map(function(p){return[p.id,p]}));
+let catalog=makeCatalog();
+let byId=Object.fromEntries(catalog.map(function(p){return[p.id,p]}));
 function readJson(key,fallback){try{const raw=localStorage.getItem(key);return raw?JSON.parse(raw):fallback}catch(e){return fallback}}
 function loadPriceBook(){
  const saved=readJson(PRICE_KEY,{});
@@ -59,6 +59,33 @@ function loadPriceBook(){
 }
 let prices=loadPriceBook();
 function savePrices(){try{localStorage.setItem(PRICE_KEY,JSON.stringify(prices));$('#save-indicator').textContent='قیمت‌ها ذخیره شد'}catch(e){showStatus('ذخیره قیمت‌ها در این مرورگر امکان‌پذیر نیست. از پشتیبان استفاده کن.',true)}}
+async function syncCatalogFromWebsite(){
+ if(!navigator.onLine)return false;
+ try{
+  const response=await fetch('/api/products',{credentials:'same-origin',cache:'no-store'});
+  if(!response.ok)throw new Error('catalog request failed');
+  const payload=await response.json();
+  if(!payload.ok||!Array.isArray(payload.products)||!payload.products.length)throw new Error('invalid catalog');
+  const oldById=byId,previousPrices=prices;
+  const nextCatalog=payload.products.filter(function(p){return p&&typeof p.id==='string'&&p.id&&Number.isFinite(Number(p.priceToman))});
+  if(!nextCatalog.length)throw new Error('empty catalog');
+  const nextPrices={};
+  nextCatalog.forEach(function(p){
+   const old=oldById[p.id],saved=previousPrices[p.id]||{};
+   const oldBase=old?Number(old.base):NaN,oldRust=old?Number(old.rust):NaN;
+   const savedBase=Number(saved.base),savedRust=Number(saved.rust);
+   const customBase=Number.isFinite(savedBase)&&Number.isFinite(oldBase)&&savedBase!==oldBase;
+   const customRust=Number.isFinite(savedRust)&&Number.isFinite(oldRust)&&savedRust!==oldRust;
+   nextPrices[p.id]={base:customBase?savedBase:Math.round(Number(p.priceToman)),rust:customRust?savedRust:Math.round(Number(p.priceTomanWithAntiRust??p.priceToman))};
+  });
+  catalog=nextCatalog.map(function(p){return {...p,wall:p.wallCm==null?null:Number(p.wallCm),weight:Number(p.theoreticalWeightKg)||0,base:nextPrices[p.id].base,rust:nextPrices[p.id].rust}});
+  byId=Object.fromEntries(catalog.map(function(p){return[p.id,p]}));
+  prices=nextPrices;
+  try{localStorage.setItem(PRICE_KEY,JSON.stringify(prices))}catch(e){}
+  $('#save-indicator').textContent='کالاها و قیمت‌های سایت به‌روز شد';
+  return true;
+ }catch(e){$('#save-indicator').textContent='قیمت‌های ذخیره‌شدهٔ برنامه در حال استفاده است';return false}
+}
 function newInvoiceNumber(){const d=new Date();return 'WP-'+String(d.getFullYear()).slice(-2)+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')+'-'+String(d.getTime()).slice(-5)}
 const initial=readJson(STORAGE_KEY,{});
 let invoiceNo=typeof initial.invoiceNo==='string'?initial.invoiceNo:newInvoiceNumber();
@@ -370,7 +397,10 @@ $('#import-archive').addEventListener('click',function(){$('#archive-file').clic
 $('#archive-file').addEventListener('change',function(){importArchive(this.files&&this.files[0]);this.value=''});
 
 renderAll();renderArchive();
-if(navigator.onLine)syncArchiveWithServer();
+if(navigator.onLine){
+ syncCatalogFromWebsite().then(function(updated){if(updated){renderAll();renderArchive();showStatus('فهرست کالا و قیمت‌های سایت همگام شد. قیمت‌های دستی برنامه حفظ شدند.')}});
+ syncArchiveWithServer();
+}
 window.addEventListener('online',syncArchiveWithServer);
 window.addEventListener('focus',function(){if(navigator.onLine)syncArchiveWithServer()});
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&navigator.onLine)syncArchiveWithServer()});
