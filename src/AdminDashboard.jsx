@@ -35,6 +35,10 @@ export default function AdminDashboard() {
   const [pricingSaved, setPricingSaved] = useState('')
   const [pricingHistory, setPricingHistory] = useState([])
   const [historyRestoring, setHistoryRestoring] = useState('')
+  const [invoices, setInvoices] = useState([])
+  const [invoicesLoading, setInvoicesLoading] = useState(true)
+  const [invoicesError, setInvoicesError] = useState('')
+  const [invoiceSearch, setInvoiceSearch] = useState('')
 
   async function loadOverview() {
     setLoading(true)
@@ -57,6 +61,48 @@ export default function AdminDashboard() {
   }
 
   useEffect(() => { loadOverview() }, [])
+
+  async function loadInvoices() {
+    setInvoicesLoading(true)
+    setInvoicesError('')
+    try {
+      const response = await fetch('/api/admin/invoices', { credentials: 'same-origin', cache: 'no-store' })
+      const payload = await response.json().catch(() => ({}))
+      if (!response.ok || !payload.ok) throw new Error(payload.message || 'دریافت بایگانی فاکتورها ناموفق بود.')
+      setInvoices(Array.isArray(payload.invoices) ? payload.invoices : [])
+    } catch (requestError) {
+      setInvoicesError(requestError instanceof Error ? requestError.message : 'دریافت بایگانی ناموفق بود.')
+    } finally {
+      setInvoicesLoading(false)
+    }
+  }
+
+  async function recordInvoicePayment(invoice) {
+    const received = (invoice.payments || []).reduce((sum, payment) => sum + Number(payment.amount || 0), 0)
+    const balance = Number(invoice.total || 0) - received
+    const raw = window.prompt(`مبلغ دریافتی به تومان را وارد کنید. مانده فعلی: ${fa(balance)} تومان`)
+    if (raw == null) return
+    const amount = Math.floor(Number(String(raw).replace(/[٬،, ]/g, '').replace(/[۰-۹]/g, (digit) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit)))))
+    if (!Number.isSafeInteger(amount) || amount <= 0) {
+      window.alert('مبلغ باید عددی بیشتر از صفر باشد.')
+      return
+    }
+    const note = window.prompt('توضیح پرداخت (اختیاری):', '') || ''
+    try {
+      const response = await fetch('/api/admin/invoices', {
+        method: 'PUT', credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: invoice.id, amount, note }),
+      })
+      const payload = await response.json().catch(() => ({}))
+      if (!response.ok || !payload.ok) throw new Error(payload.message || 'ثبت دریافت وجه ناموفق بود.')
+      await loadInvoices()
+    } catch (requestError) {
+      window.alert(requestError instanceof Error ? requestError.message : 'ثبت دریافت وجه ناموفق بود.')
+    }
+  }
+
+  useEffect(() => { loadInvoices() }, [])
 
   useEffect(() => {
     let active = true
@@ -175,6 +221,44 @@ export default function AdminDashboard() {
             <article><span>کل پروژه‌ها</span><strong>{fa(data.stats.totalProjects)}</strong><small>پروژه‌های ثبت‌شده در D1</small></article>
             <article><span>نشست‌های فعال</span><strong>{fa(data.stats.activeSessions)}</strong><small>نشست‌های دارای زمان انقضای معتبر</small></article>
           </div>
+
+          <section className="mw-admin-panel mw-admin-invoice-archive">
+            <div className="mw-admin-panel-heading">
+              <div>
+                <h3>بایگانی یکپارچه فاکتورها و حساب مشتریان</h3>
+                <p>فاکتورهای برنامهٔ شخصی، سایت و لپ‌تاپ؛ فقط در دسترس مدیر اصلی.</p>
+              </div>
+              <button type="button" className="mw-admin-refresh" onClick={loadInvoices} disabled={invoicesLoading}>{invoicesLoading ? 'در حال دریافت…' : 'به‌روزرسانی بایگانی'}</button>
+            </div>
+            <div className="mw-admin-invoice-summary">
+              <span>فاکتورها <strong>{fa(invoices.length)}</strong></span>
+              <span>مجموع مبالغ <strong>{fa(invoices.reduce((sum, invoice) => sum + Number(invoice.total || 0), 0))} تومان</strong></span>
+              <span>دریافت‌شده <strong>{fa(invoices.reduce((sum, invoice) => sum + (invoice.payments || []).reduce((paid, payment) => paid + Number(payment.amount || 0), 0), 0))} تومان</strong></span>
+            </div>
+            <input className="mw-admin-invoice-search" type="search" value={invoiceSearch} onChange={(event) => setInvoiceSearch(event.target.value)} placeholder="جست‌وجوی شماره فاکتور، نام یا تلفن مشتری" aria-label="جست‌وجوی فاکتورها" />
+            {invoicesError && <div className="mw-admin-error" role="alert">{invoicesError}</div>}
+            {invoicesLoading ? <div className="mw-admin-state">در حال دریافت فاکتورها از پایگاه داده…</div> : (() => {
+              const filtered = invoices.filter((invoice) => [invoice.invoiceNo, invoice.buyerName, invoice.buyerPhone].join(' ').toLowerCase().includes(invoiceSearch.trim().toLowerCase()))
+              return filtered.length ? (
+                <div className="mw-admin-table-wrap">
+                  <table className="mw-admin-invoice-table">
+                    <thead><tr><th>مبدأ</th><th>وضعیت</th><th>خریدار</th><th>شماره فاکتور</th><th>مبلغ</th><th>دریافتی</th><th>مانده</th><th>تاریخ</th><th>عملیات</th></tr></thead>
+                    <tbody>{filtered.map((invoice) => {
+                      const paid = (invoice.payments || []).reduce((sum, payment) => sum + Number(payment.amount || 0), 0)
+                      const balance = Number(invoice.total || 0) - paid
+                      const source = invoice.source === 'website' ? 'سایت' : invoice.source === 'laptop' ? 'لپ‌تاپ' : 'برنامهٔ شخصی'
+                      const status = invoice.status === 'submitted' ? 'درخواست ثبت‌شده' : 'فاکتور صادرشده'
+                      return <tr key={invoice.id}>
+                        <td>{source}</td><td>{status}</td><td><strong>{invoice.buyerName || 'بدون نام'}</strong><small>{invoice.buyerPhone || '—'}</small></td>
+                        <td>{invoice.invoiceNo}</td><td>{fa(invoice.total)} تومان</td><td>{fa(paid)} تومان</td><td>{fa(balance)} تومان</td><td>{persianDate(invoice.createdAt || invoice.date)}</td>
+                        <td><button type="button" className="mw-admin-restore-button" onClick={() => recordInvoicePayment(invoice)}>ثبت دریافت</button></td>
+                      </tr>
+                    })}</tbody>
+                  </table>
+                </div>
+              ) : <div className="mw-admin-state">فاکتوری با این مشخصات پیدا نشد.</div>
+            })()}
+          </section>
 
           <section className="mw-admin-panel">
             <div className="mw-admin-panel-heading">
