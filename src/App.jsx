@@ -777,7 +777,9 @@ export default function App() {
       if (expired) return
       if (Date.now() - lastActivity >= 30 * 60 * 1000) {
         expired = true
-        await logout()
+        await fetch('/api/auth/logout', {
+          method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: '{}',
+        }).catch(() => {})
         window.location.replace('/admin')
         return
       }
