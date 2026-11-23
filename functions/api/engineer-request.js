@@ -26,11 +26,13 @@ async function ensureEngineerRequestTable(db) {
     file_name TEXT NOT NULL,
     file_type TEXT NOT NULL,
     file_size INTEGER NOT NULL DEFAULT 0,
+    file_key TEXT,
     delivery_status TEXT NOT NULL DEFAULT 'pending',
     status TEXT NOT NULL DEFAULT 'new',
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
   )`).run()
+  await db.prepare('ALTER TABLE engineer_requests ADD COLUMN file_key TEXT').run().catch(() => {})
   await db.prepare('CREATE INDEX IF NOT EXISTS idx_engineer_requests_created_at ON engineer_requests(created_at DESC)').run()
 }
 
@@ -85,13 +87,16 @@ export async function onRequestPost({ request, env }) {
   const safeName = String(file.name || 'plan').replace(/[\r\n"]/g, '_').slice(0, 120)
   const requestId = crypto.randomUUID()
   const createdAt = new Date().toISOString()
+  const fileKey = env.ENGINEER_FILES ? `engineer-requests/${requestId}/${safeName.replace(/[^a-zA-Z0-9._-]/g, '_')}` : null
   try {
     await ensureEngineerRequestTable(env.DB)
+    if (fileKey) await env.ENGINEER_FILES.put(fileKey, bytes, { httpMetadata: { contentType: file.type }, customMetadata: { requestId, originalName: safeName } })
     await env.DB.prepare(`INSERT INTO engineer_requests
-      (id, name, phone, city, notes, file_name, file_type, file_size, delivery_status, status, created_at, updated_at)
-      VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 'pending', 'new', ?9, ?9)`)
-      .bind(requestId, name, phone, city, notes, safeName, file.type, file.size, createdAt).run()
+      (id, name, phone, city, notes, file_name, file_type, file_size, file_key, delivery_status, status, created_at, updated_at)
+      VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, 'pending', 'new', ?10, ?10)`)
+      .bind(requestId, name, phone, city, notes, safeName, file.type, file.size, fileKey, createdAt).run()
   } catch (error) {
+    if (fileKey) await env.ENGINEER_FILES.delete(fileKey).catch(() => {})
     console.error('Engineer request could not be stored:', { requestId, error })
     return jsonResponse({ ok: false, message: 'ذخیره درخواست در سامانه انجام نشد. لطفاً دوباره تلاش کنید.' }, 503)
   }
@@ -156,7 +161,7 @@ export async function onRequestPost({ request, env }) {
   return jsonResponse({
     ok: true,
     requestId,
-    delivery: { email: true, stored: true },
+    delivery: { email: true, stored: Boolean(fileKey) },
     message: 'درخواست شما با موفقیت به ایمیل دفتر ارسال شد. برای گفت‌وگوی مستقیم می‌توانید از واتساپ استفاده کنید.',
   })
 }
