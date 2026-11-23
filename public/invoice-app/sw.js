@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mohandes-wallpost-invoice-app-v4';
+const CACHE_NAME = 'mohandes-wallpost-invoice-app-v5';
 const APP_FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './app.js'];
 
 self.addEventListener('install', (event) => {
@@ -24,7 +24,7 @@ self.addEventListener('fetch', (event) => {
   const request = event.request;
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin || !url.pathname.startsWith(new URL('./', self.registration.scope).pathname)) return;
+  if (url.origin !== self.location.origin || url.pathname.startsWith('/api/') || !url.pathname.startsWith(new URL('./', self.registration.scope).pathname)) return;
   event.respondWith(
     caches.match(request).then((cached) => cached || fetch(request).then((response) => {
       if (response.ok) {
