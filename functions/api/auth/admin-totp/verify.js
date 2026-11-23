@@ -39,8 +39,9 @@ export async function onRequestPost({ request, env }) {
     if (Number(record.enabled) !== 1) {
       await env.DB.prepare('UPDATE admin_totp SET enabled = 1, updated_at = CURRENT_TIMESTAMP WHERE user_id = ?1')
         .bind(challenge.user_id).run()
+      // Revoke sessions that may have existed before two-factor enforcement.
+      await deleteAllUserSessions(challenge.user_id, env)
     }
-    await deleteAllUserSessions(challenge.user_id, env)
     await consumeAdminChallenge(env.DB, challenge)
     const session = await createSession(env.DB, challenge.user_id)
     return jsonResponse({
