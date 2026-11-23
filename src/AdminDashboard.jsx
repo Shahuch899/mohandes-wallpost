@@ -198,7 +198,7 @@ export default function AdminDashboard() {
   }
 
   const customerLedger = Object.values(invoices.reduce((groups, invoice) => {
-    const key = String(invoice.buyerPhone || invoice.buyerName || 'بدون‌نام').replace(/\\s/g, '').toLowerCase()
+    const key = String(invoice.buyerPhone || invoice.buyerName || 'بدون‌نام').replace(/\s/g, '').toLowerCase()
     if (!groups[key]) groups[key] = { name: invoice.buyerName || 'مشتری بدون نام', phone: invoice.buyerPhone || '', sales: 0, paid: 0, count: 0 }
     groups[key].sales += Number(invoice.total || 0)
     groups[key].paid += (invoice.payments || []).reduce((sum, payment) => sum + Number(payment.amount || 0), 0)
