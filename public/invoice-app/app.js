@@ -213,12 +213,26 @@ function saveToArchive(){
  showStatus('پیش‌فاکتور '+record.invoiceNo+' در بایگانی ذخیره شد.');
 }
 function customerKey(record){return (digits(record.buyerPhone||'').trim()||String(record.buyerName||'').trim().toLowerCase()||'بدون‌نام');}
+
+function renderCustomerSuggestions(){
+ const customers={};archiveInvoices.forEach(function(r){const key=customerKey(r);if(!customers[key])customers[key]={name:r.buyerName||'',phone:r.buyerPhone||''};else if(!customers[key].phone&&r.buyerPhone)customers[key].phone=r.buyerPhone});
+ $('#saved-customer-names').innerHTML=Object.values(customers).filter(function(c){return c.name}).map(function(c){return '<option value="'+esc(c.name)+'" label="'+esc(c.phone)+'"></option>'}).join('');
+}
+function fillSavedCustomer(){
+ const name=$('#buyer-name').value.trim().toLowerCase();
+ const found=archiveInvoices.find(function(r){return (r.buyerName||'').trim().toLowerCase()===name});
+ if(found&&!$('#buyer-phone').value.trim())$('#buyer-phone').value=found.buyerPhone||'';
+ if(found&&!$('#buyer-address').value.trim())$('#buyer-address').value=found.buyerAddress||'';
+ saveDraft();
+}
+
 function renderArchive(){
  const query=($('#archive-search')&&$('#archive-search').value||'').trim().toLowerCase();
  const filtered=archiveInvoices.filter(function(r){return [r.invoiceNo,r.buyerName,r.buyerPhone].join(' ').toLowerCase().includes(query)});
  const total=archiveInvoices.reduce(function(s,r){return s+(Number(r.total)||0)},0);
  const paid=archiveInvoices.reduce(function(s,r){return s+(Array.isArray(r.payments)?r.payments.reduce(function(a,p){return a+(Number(p.amount)||0)},0):0)},0);
  const due=Math.max(0,total-paid);
+ renderCustomerSuggestions();
  $('#archive-stats').innerHTML='<div class="archive-stat"><small>تعداد فاکتورها</small><strong>'+fa(archiveInvoices.length)+'</strong></div><div class="archive-stat"><small>کل فروش ثبت‌شده</small><strong>'+fa(total)+' تومان</strong></div><div class="archive-stat"><small>ماندهٔ دریافتنی</small><strong>'+fa(due)+' تومان</strong></div>';
  $('#archive-list').innerHTML=filtered.length?filtered.map(function(r){
   const received=(r.payments||[]).reduce(function(s,p){return s+(Number(p.amount)||0)},0),balance=Math.max(0,(Number(r.total)||0)-received);
@@ -269,6 +283,7 @@ $('#invoice-items').addEventListener('click',function(event){const button=event.
 $('#anti-rust').addEventListener('change',function(){antiRust=this.checked;renderAll()});
 $('#vat').addEventListener('change',function(){vat=this.checked;renderAll()});
 ['buyer-name','buyer-phone','buyer-address','buyer-notes'].forEach(function(id){$('#'+id).addEventListener('input',saveDraft)});
+$('#buyer-name').addEventListener('change',fillSavedCustomer);
 $('#price-manager').addEventListener('toggle',function(){if(this.open)renderPriceEditor()});
 $('#open-prices').addEventListener('click',function(){$('#price-manager').open=true;$('#price-manager').scrollIntoView({behavior:'smooth',block:'start'})});
 $('#price-search').addEventListener('input',renderPriceEditor);
