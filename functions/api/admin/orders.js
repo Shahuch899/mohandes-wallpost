@@ -1,5 +1,6 @@
 import { currentUser, hasDatabase, isSameOrigin, jsonResponse, readJsonBody } from '../../_shared/auth.js'
 import { ORDER_STATUSES, syncWebsiteInvoiceOrders } from '../../_shared/orders.js'
+import { recordAdminActivity } from '../../_shared/admin-activity.js'
 
 async function requireAdmin(request, env) {
   if (!hasDatabase(env)) return { error: jsonResponse({ ok: false, message: 'پایگاه داده در دسترس نیست.' }, 503) }
@@ -50,6 +51,7 @@ export async function onRequestPut({ request, env }) {
     const result = await env.DB.prepare('UPDATE orders SET status = ?1, updated_at = ?2 WHERE id = ?3')
       .bind(status, now, id).run()
     if (!result.meta?.changes) return jsonResponse({ ok: false, message: 'سفارش پیدا نشد.' }, 404)
+    await recordAdminActivity(env.DB, auth.user, 'order_status_updated', { orderId: id, status, statusLabel: ORDER_STATUSES[status] })
     return jsonResponse({ ok: true, id, status, statusLabel: ORDER_STATUSES[status], updatedAt: now })
   } catch (error) {
     console.error('Admin order update failed:', error)
