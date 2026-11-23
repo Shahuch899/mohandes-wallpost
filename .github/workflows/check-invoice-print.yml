@@ -69,6 +69,20 @@ jobs:
             branch_slug="$(printf '%s' "$GITHUB_HEAD_REF" | tr '[:upper:]' '[:lower:]' | tr '/' '-' | cut -c1-28)"
             echo "BASE_URL=https://${branch_slug}.mohandes-wallpost.pages.dev" >> "$GITHUB_ENV"
           fi
+      - name: Wait for the latest standalone invoice app to reach Cloudflare Pages
+        run: |
+          base_url="${BASE_URL:-https://mohandes-wallpost.pages.dev}"
+          for attempt in $(seq 1 60); do
+            app_js="$(curl -fsS "${base_url}/invoice-app/app.js?deploy-check=${GITHUB_SHA}" || true)"
+            sw_js="$(curl -fsS "${base_url}/invoice-app/sw.js?deploy-check=${GITHUB_SHA}" || true)"
+            if printf '%s' "$app_js" | grep -q 'syncCatalogFromWebsite' && printf '%s' "$sw_js" | grep -q 'invoice-app-v5'; then
+              echo "Latest standalone invoice app assets are live at ${base_url}."
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "Cloudflare Pages has not served the latest standalone invoice app assets yet." >&2
+          exit 1
       - name: Check that all priced products print clearly across one or two A4 pages
         run: node scripts/check-invoice-print.mjs
       - name: Verify standalone offline invoice app
