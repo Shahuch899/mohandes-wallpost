@@ -66,10 +66,19 @@ export default function AdminDashboard() {
     setInvoicesLoading(true)
     setInvoicesError('')
     try {
-      const response = await fetch('/api/admin/invoices', { credentials: 'same-origin', cache: 'no-store' })
-      const payload = await response.json().catch(() => ({}))
-      if (!response.ok || !payload.ok) throw new Error(payload.message || 'دریافت بایگانی فاکتورها ناموفق بود.')
-      setInvoices(Array.isArray(payload.invoices) ? payload.invoices : [])
+      const firstResponse = await fetch('/api/admin/invoices?limit=500&offset=0', { credentials: 'same-origin', cache: 'no-store' })
+      const firstPage = await firstResponse.json().catch(() => ({}))
+      if (!firstResponse.ok || !firstPage.ok) throw new Error(firstPage.message || 'دریافت بایگانی فاکتورها ناموفق بود.')
+      const allInvoices = Array.isArray(firstPage.invoices) ? [...firstPage.invoices] : []
+      const total = Number(firstPage.count || allInvoices.length)
+      for (let offset = allInvoices.length; offset < total; offset += 500) {
+        const response = await fetch(`/api/admin/invoices?limit=500&offset=${offset}`, { credentials: 'same-origin', cache: 'no-store' })
+        const page = await response.json().catch(() => ({}))
+        if (!response.ok || !page.ok) throw new Error(page.message || 'دریافت ادامه بایگانی ناموفق بود.')
+        if (!Array.isArray(page.invoices) || page.invoices.length === 0) break
+        allInvoices.push(...page.invoices)
+      }
+      setInvoices(allInvoices)
     } catch (requestError) {
       setInvoicesError(requestError instanceof Error ? requestError.message : 'دریافت بایگانی ناموفق بود.')
     } finally {
