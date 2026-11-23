@@ -78,6 +78,7 @@ let archiveInvoices=readJson(ARCHIVE_KEY,[]);
 if(!Array.isArray(archiveInvoices))archiveInvoices=[];
 let activeArchiveId=null;
 let activeArchiveSource=null;
+let activeArchiveStatus=null;
 let activeGroup='10';
 function saveDraft(){
  const value={version:1,invoiceNo:invoiceNo,antiRust:antiRust,vat:vat,selected:selected,buyerName:$('#buyer-name').value,buyerPhone:$('#buyer-phone').value,buyerAddress:$('#buyer-address').value,buyerNotes:$('#buyer-notes').value};
@@ -142,7 +143,7 @@ function addProduct(id){
 function clearInvoice(){
  if(!Object.keys(selected).length&&!$('#buyer-name').value&&!$('#buyer-phone').value&&!$('#buyer-address').value&&!$('#buyer-notes').value)return;
  if(!confirm('اقلام و اطلاعات این پیش‌فاکتور پاک شود؟ قیمت‌های ویرایش‌شده باقی می‌مانند.'))return;
- selected={};quantityDrafts={};activeArchiveId=null;activeArchiveSource=null;invoiceNo=newInvoiceNumber();antiRust=false;vat=false;
+ selected={};quantityDrafts={};activeArchiveId=null;activeArchiveSource=null;activeArchiveStatus=null;invoiceNo=newInvoiceNumber();antiRust=false;vat=false;
  $('#anti-rust').checked=false;$('#vat').checked=false;
  $('#buyer-name').value='';$('#buyer-phone').value='';$('#buyer-address').value='';$('#buyer-notes').value='';
  $('#buyer-fields').open=false;renderAll();showStatus('پیش‌فاکتور جدید آماده است؛ قیمت‌های ذخیره‌شده باقی ماندند.');
@@ -235,7 +236,7 @@ async function syncArchiveWithServer(){
 }
 function invoiceSnapshot(){
  const now=new Date();
- return {id:activeArchiveId||('inv-'+now.getTime()+'-'+Math.random().toString(36).slice(2,7)),invoiceNo:invoiceNo,date:now.toISOString(),updatedAt:now.toISOString(),source:activeArchiveSource||getInvoiceSource(),buyerName:$('#buyer-name').value.trim(),buyerPhone:$('#buyer-phone').value.trim(),buyerAddress:$('#buyer-address').value.trim(),buyerNotes:$('#buyer-notes').value.trim(),antiRust:antiRust,vat:vat,selected:JSON.parse(JSON.stringify(selected)),total:totals().total,payments:[]};
+ return {id:activeArchiveId||('inv-'+now.getTime()+'-'+Math.random().toString(36).slice(2,7)),invoiceNo:invoiceNo,date:now.toISOString(),updatedAt:now.toISOString(),source:activeArchiveSource||getInvoiceSource(),status:activeArchiveStatus||'issued',buyerName:$('#buyer-name').value.trim(),buyerPhone:$('#buyer-phone').value.trim(),buyerAddress:$('#buyer-address').value.trim(),buyerNotes:$('#buyer-notes').value.trim(),antiRust:antiRust,vat:vat,selected:JSON.parse(JSON.stringify(selected)),total:totals().total,payments:[]};
 }
 function saveArchiveData(){try{localStorage.setItem(ARCHIVE_KEY,JSON.stringify(archiveInvoices))}catch(e){showStatus('فضای ذخیره بایگانی کافی نیست؛ فایل پشتیبان بگیر.',true)}}
 function saveToArchive(){
@@ -243,7 +244,7 @@ function saveToArchive(){
  const record=invoiceSnapshot();const index=archiveInvoices.findIndex(x=>x.id===record.id);
  if(index>=0){record.payments=Array.isArray(archiveInvoices[index].payments)?archiveInvoices[index].payments:[];archiveInvoices[index]=record}
  else archiveInvoices.unshift(record);
- activeArchiveId=record.id;activeArchiveSource=record.source;saveArchiveData();renderArchive();
+ activeArchiveId=record.id;activeArchiveSource=record.source;activeArchiveStatus=record.status;saveArchiveData();renderArchive();
  showStatus('پیش‌فاکتور '+record.invoiceNo+' روی دستگاه ذخیره شد؛ در حال همگام‌سازی…');
  syncInvoiceRecord(record).then(function(ok){if(ok)showStatus('پیش‌فاکتور '+record.invoiceNo+' در بایگانی مشترک ذخیره شد.');else showStatus('فاکتور روی دستگاه محفوظ است؛ برای همگام‌سازی وارد حساب مدیر شو.',true)});
 }
@@ -279,7 +280,7 @@ function renderArchive(){
 }
 function loadArchive(id){
  const r=archiveInvoices.find(function(x){return x.id===id});if(!r)return;
- activeArchiveId=r.id;activeArchiveSource=r.source||null;invoiceNo=r.invoiceNo;antiRust=!!r.antiRust;vat=!!r.vat;selected=JSON.parse(JSON.stringify(r.selected||{}));quantityDrafts={};
+ activeArchiveId=r.id;activeArchiveSource=r.source||null;activeArchiveStatus=r.status||null;invoiceNo=r.invoiceNo;antiRust=!!r.antiRust;vat=!!r.vat;selected=JSON.parse(JSON.stringify(r.selected||{}));quantityDrafts={};
  $('#anti-rust').checked=antiRust;$('#vat').checked=vat;$('#buyer-name').value=r.buyerName||'';$('#buyer-phone').value=r.buyerPhone||'';$('#buyer-address').value=r.buyerAddress||'';$('#buyer-notes').value=r.buyerNotes||'';
  $('#buyer-fields').open=true;renderAll();$('#invoice-panel').scrollIntoView({behavior:'smooth',block:'start'});showStatus('فاکتور قبلی باز شد. پس از ویرایش، «ذخیره در بایگانی» را بزن.');
 }
