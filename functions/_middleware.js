@@ -62,7 +62,7 @@ function withSecurityHeaders(response, request, env) {
   if (url.pathname === '/admin-setup.html' && request.method === 'GET') {
     if (!hasDatabase(env)) return new Response('Not Found', { status: 404, headers: { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' } })
     try {
-      const existingAdmin = await env.DB.prepare("SELECT id FROM users WHERE role = 'admin' AND is_active = 1 LIMIT 1").first()
+      const existingAdmin = await env.DB.prepare("SELECT id FROM users WHERE role = 'admin' LIMIT 1").first()
       if (existingAdmin) return new Response('Not Found', { status: 404, headers: { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' } })
     } catch {
       return new Response('Not Found', { status: 404, headers: { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' } })
