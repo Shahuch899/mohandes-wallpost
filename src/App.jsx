@@ -635,6 +635,26 @@ export default function App() {
     setAuthBusy(true)
     setAuthMessage('')
     try {
+      if (adminLoginMode && adminAuthStep !== 'password') {
+        const response = await fetch('/api/auth/admin-totp/verify', {
+          method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ code: authForm.totpCode || '' }),
+        })
+        const data = await response.json().catch(() => ({}))
+        if (!response.ok || !data.ok || !data.user || data.user.role !== 'admin') {
+          setAuthMessage(data.message || 'کد Authenticator تأیید نشد.')
+          return
+        }
+        setUserStorageReady(false)
+        setAuthUser(data.user)
+        setAuthForm({ email: data.user.email, password: '', totpCode: '' })
+        setAdminAuthStep('password')
+        setTotpSecret('')
+        setAuthPanelOpen(false)
+        setSelected('پنل مدیریت')
+        return
+      }
+
       if (authMode === 'forgot') {
         const response = await fetch('/api/auth/password-reset/request', {
           method: 'POST',
@@ -665,7 +685,7 @@ export default function App() {
         }
         window.history.replaceState({}, '', adminLoginMode ? '/admin' : '/')
         setAuthMode('login')
-        setAuthForm({ email, password: '' })
+        setAuthForm({ email, password: '', totpCode: '' })
         setAuthMessage(data.message || 'رمز عبور تغییر کرد. حالا با رمز جدید وارد شوید.')
         return
       }
@@ -677,8 +697,19 @@ export default function App() {
         body: JSON.stringify({ email, password: authForm.password }),
       })
       const data = await response.json().catch(() => ({}))
-      if (!response.ok || !data.ok || !data.user) {
+      if (!response.ok || !data.ok) {
         setAuthMessage(data.message || 'درخواست انجام نشد؛ دوباره تلاش کنید.')
+        return
+      }
+      if (adminLoginMode && (data.requiresTotp || data.requiresTotpSetup)) {
+        setAdminAuthStep(data.requiresTotpSetup ? 'setup' : 'verify')
+        setTotpSecret(data.totpSecret || '')
+        setAuthForm((old) => ({ ...old, password: '', totpCode: '' }))
+        setAuthMessage(data.message || 'کد برنامه Authenticator را وارد کنید.')
+        return
+      }
+      if (!data.user) {
+        setAuthMessage('ایمیل یا رمز عبور نادرست است')
         return
       }
 
@@ -718,9 +749,11 @@ export default function App() {
       // Local logout continues even if the remote request is unavailable.
     }
     setAuthUser(null)
-    setAuthForm({ email: '', password: '' })
+    setAuthForm({ email: '', password: '', totpCode: '' })
     setAuthMode('login')
     setAuthMessage('')
+    setAdminAuthStep('password')
+    setTotpSecret('')
     setAuthPanelOpen(Boolean(adminLoginMode || selected === 'پنل مدیریت'))
     setProjects([])
     setAnalysisRecords({})
