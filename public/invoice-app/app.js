@@ -199,9 +199,42 @@ function changeAllPrices(){
  savePrices();renderAll();$('#price-search').value='';renderPriceEditor();showStatus('درصد تغییر روی همهٔ قیمت‌ها اعمال شد.');
 }
 
+function getInvoiceSource(){return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)?'personal-app':'laptop'}
+function sourceLabel(source){return source==='website'?'سایت':source==='laptop'?'لپ‌تاپ':'برنامهٔ شخصی'}
+async function syncInvoiceRecord(record){
+ try{
+  const response=await fetch('/api/admin/invoices',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({source:record.source||getInvoiceSource(),invoice:record})});
+  const result=await response.json().catch(function(){return{}});
+  if(!response.ok||!result.ok)throw new Error(result.message||'sync failed');
+  return true;
+ }catch(e){return false}
+}
+async function syncArchiveWithServer(){
+ try{
+  const response=await fetch('/api/admin/invoices',{credentials:'same-origin',cache:'no-store'});
+  if(response.status===401||response.status===403){showStatus('برای همگام‌سازی خودکار، ابتدا در سایت با حساب مدیر وارد شو.',true);return}
+  const result=await response.json().catch(function(){return{}});
+  if(!response.ok||!result.ok)throw new Error(result.message||'sync failed');
+  const remote=Array.isArray(result.invoices)?result.invoices:[];
+  const byId=new Map(remote.map(function(record){return[record.id,record]}));
+  archiveInvoices.forEach(function(local){
+   const server=byId.get(local.id);
+   if(!server){byId.set(local.id,local);return}
+   const localTime=new Date(local.updatedAt||local.date||0).getTime();
+   const serverTime=new Date(server.updatedAt||server.createdAt||server.date||0).getTime();
+   if(localTime>serverTime)byId.set(local.id,local);
+  });
+  archiveInvoices=Array.from(byId.values()).sort(function(a,b){return new Date(b.updatedAt||b.date||0)-new Date(a.updatedAt||a.date||0)});
+  saveArchiveData();
+  const localRecords=archiveInvoices.filter(function(record){return record.source!=='website'});
+  for(const record of localRecords)await syncInvoiceRecord(record);
+  renderArchive();
+  showStatus('بایگانی با پایگاه دادهٔ مشترک همگام شد.');
+ }catch(e){showStatus('اتصال به بایگانی مشترک برقرار نشد؛ اطلاعات روی همین دستگاه محفوظ است.',true)}
+}
 function invoiceSnapshot(){
  const now=new Date();
- return {id:activeArchiveId||('inv-'+now.getTime()+'-'+Math.random().toString(36).slice(2,7)),invoiceNo:invoiceNo,date:now.toISOString(),buyerName:$('#buyer-name').value.trim(),buyerPhone:$('#buyer-phone').value.trim(),buyerAddress:$('#buyer-address').value.trim(),buyerNotes:$('#buyer-notes').value.trim(),antiRust:antiRust,vat:vat,selected:JSON.parse(JSON.stringify(selected)),total:totals().total,payments:[]};
+ return {id:activeArchiveId||('inv-'+now.getTime()+'-'+Math.random().toString(36).slice(2,7)),invoiceNo:invoiceNo,date:now.toISOString(),updatedAt:now.toISOString(),source:getInvoiceSource(),buyerName:$('#buyer-name').value.trim(),buyerPhone:$('#buyer-phone').value.trim(),buyerAddress:$('#buyer-address').value.trim(),buyerNotes:$('#buyer-notes').value.trim(),antiRust:antiRust,vat:vat,selected:JSON.parse(JSON.stringify(selected)),total:totals().total,payments:[]};
 }
 function saveArchiveData(){try{localStorage.setItem(ARCHIVE_KEY,JSON.stringify(archiveInvoices))}catch(e){showStatus('فضای ذخیره بایگانی کافی نیست؛ فایل پشتیبان بگیر.',true)}}
 function saveToArchive(){
@@ -210,7 +243,8 @@ function saveToArchive(){
  if(index>=0){record.payments=Array.isArray(archiveInvoices[index].payments)?archiveInvoices[index].payments:[];archiveInvoices[index]=record}
  else archiveInvoices.unshift(record);
  activeArchiveId=record.id;saveArchiveData();renderArchive();
- showStatus('پیش‌فاکتور '+record.invoiceNo+' در بایگانی ذخیره شد.');
+ showStatus('پیش‌فاکتور '+record.invoiceNo+' روی دستگاه ذخیره شد؛ در حال همگام‌سازی…');
+ syncInvoiceRecord(record).then(function(ok){if(ok)showStatus('پیش‌فاکتور '+record.invoiceNo+' در بایگانی مشترک ذخیره شد.');else showStatus('فاکتور روی دستگاه محفوظ است؛ برای همگام‌سازی وارد حساب مدیر شو.',true)});
 }
 function customerKey(record){return (digits(record.buyerPhone||'').trim()||String(record.buyerName||'').trim().toLowerCase()||'بدون‌نام');}
 
@@ -236,7 +270,7 @@ function renderArchive(){
  $('#archive-stats').innerHTML='<div class="archive-stat"><small>تعداد فاکتورها</small><strong>'+fa(archiveInvoices.length)+'</strong></div><div class="archive-stat"><small>کل فروش ثبت‌شده</small><strong>'+fa(total)+' تومان</strong></div><div class="archive-stat"><small>ماندهٔ دریافتنی</small><strong>'+fa(due)+' تومان</strong></div>';
  $('#archive-list').innerHTML=filtered.length?filtered.map(function(r){
   const received=(r.payments||[]).reduce(function(s,p){return s+(Number(p.amount)||0)},0),balance=Math.max(0,(Number(r.total)||0)-received);
-  return '<article class="archive-entry" data-archive="'+esc(r.id)+'"><div class="archive-entry-top"><div><strong>'+esc(r.buyerName||'مشتری بدون نام')+'</strong><small>'+esc(r.invoiceNo)+' · '+esc(new Intl.DateTimeFormat("fa-IR").format(new Date(r.date)))+' · '+esc(r.buyerPhone||'بدون تلفن')+'</small></div><span class="archive-money">'+fa(r.total)+' تومان</span></div><div class="archive-balance"><span>مبلغ فاکتور<strong>'+fa(r.total)+'</strong></span><span>پرداختی<strong>'+fa(received)+'</strong></span><span>مانده<strong class="'+(balance?'due':'settled')+'">'+fa(balance)+'</strong></span></div><div class="archive-entry-actions"><button class="btn small" data-load="'+esc(r.id)+'" type="button">بازکردن / ویرایش</button><button class="btn small gold" data-payment="'+esc(r.id)+'" type="button">ثبت دریافت وجه</button><button class="btn small danger" data-delete-archive="'+esc(r.id)+'" type="button">حذف</button></div></article>';
+  return '<article class="archive-entry" data-archive="'+esc(r.id)+'"><div class="archive-entry-top"><div><strong>'+esc(r.buyerName||'مشتری بدون نام')+'</strong><small>'+esc(r.invoiceNo)+' · '+esc(new Intl.DateTimeFormat("fa-IR").format(new Date(r.date)))+' · '+esc(r.buyerPhone||'بدون تلفن')+' · مبدأ: '+esc(sourceLabel(r.source))+'</small></div><span class="archive-money">'+fa(r.total)+' تومان</span></div><div class="archive-balance"><span>مبلغ فاکتور<strong>'+fa(r.total)+'</strong></span><span>پرداختی<strong>'+fa(received)+'</strong></span><span>مانده<strong class="'+(balance?'due':'settled')+'">'+fa(balance)+'</strong></span></div><div class="archive-entry-actions"><button class="btn small" data-load="'+esc(r.id)+'" type="button">بازکردن / ویرایش</button><button class="btn small gold" data-payment="'+esc(r.id)+'" type="button">ثبت دریافت وجه</button><button class="btn small danger" data-delete-archive="'+esc(r.id)+'" type="button">حذف</button></div></article>';
  }).join(''):'<div class="empty">فاکتوری با این مشخصات پیدا نشد.</div>';
  const groups={};archiveInvoices.forEach(function(r){const key=customerKey(r);if(!groups[key])groups[key]={name:r.buyerName||'مشتری بدون نام',phone:r.buyerPhone||'',sales:0,paid:0,count:0};groups[key].sales+=Number(r.total)||0;groups[key].paid+=(r.payments||[]).reduce(function(s,p){return s+(Number(p.amount)||0)},0);groups[key].count++});
  const customers=Object.values(groups).sort(function(a,b){return (b.sales-b.paid)-(a.sales-a.paid)});
@@ -256,8 +290,8 @@ function recordPayment(id){
  if(raw===null)return;const amount=Math.floor(numeric(raw));
  if(!amount||amount>balance){alert('مبلغ باید بیشتر از صفر و حداکثر برابر مانده فاکتور باشد.');return}
  const note=prompt('توضیح پرداخت (اختیاری):','')||'';
- r.payments=Array.isArray(r.payments)?r.payments:[];r.payments.push({amount:amount,date:new Date().toISOString(),note:note});
- saveArchiveData();renderArchive();showStatus('دریافت '+fa(amount)+' تومان ثبت شد.');
+ r.payments=Array.isArray(r.payments)?r.payments:[];r.payments.push({id:'pay-'+Date.now(),amount:amount,date:new Date().toISOString(),note:note});r.updatedAt=new Date().toISOString();
+ saveArchiveData();renderArchive();showStatus('دریافت '+fa(amount)+' تومان روی دستگاه ثبت شد؛ در حال همگام‌سازی…');syncInvoiceRecord(r).then(function(ok){showStatus(ok?'دریافت وجه در بایگانی مشترک همگام شد.':'دریافت وجه روی دستگاه محفوظ است؛ همگام‌سازی پس از ورود مدیر انجام می‌شود.',!ok)});
 }
 function exportArchive(){
  const payload={app:'mohandes-wallpost-offline-archive',version:1,exportedAt:new Date().toISOString(),invoices:archiveInvoices};
@@ -320,9 +354,12 @@ $('#archive-list').addEventListener('click',function(event){
  if(del&&confirm('این فاکتور از بایگانی حذف شود؟')){archiveInvoices=archiveInvoices.filter(function(r){return r.id!==del.dataset.deleteArchive});saveArchiveData();renderArchive();showStatus('فاکتور از بایگانی حذف شد.')}
 });
 $('#export-archive').addEventListener('click',exportArchive);
+$('#sync-archive').addEventListener('click',syncArchiveWithServer);
 $('#import-archive').addEventListener('click',function(){$('#archive-file').click()});
 $('#archive-file').addEventListener('change',function(){importArchive(this.files&&this.files[0]);this.value=''});
 
 renderAll();renderArchive();
+if(navigator.onLine)syncArchiveWithServer();
+window.addEventListener('online',syncArchiveWithServer);
 if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('./sw.js',{scope:'./'}).then(function(){showStatus('برنامه برای استفادهٔ آفلاین آماده می‌شود.')}).catch(function(){showStatus('برنامه قابل استفاده است؛ ذخیرهٔ آفلاین مرورگر فعال نشد.',true)})})}
 })();
