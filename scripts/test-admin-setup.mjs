@@ -42,8 +42,11 @@ class MemoryD1 {
         if (query.includes('from admin_setup_codes') && query.includes('select code_hash')) {
           return db.setupCode ? { code_hash: db.setupCode.code_hash, expires_at: db.setupCode.expires_at, attempts: db.setupCode.attempts } : null
         }
+        if (query.includes("where role = 'admin'")) {
+          return db.user?.role === 'admin' ? { id: db.user.id } : null
+        }
         if (query.includes('from users') && query.includes('select id')) {
-          return db.user?.email === values[0] ? { id: db.user.id } : null
+          return values[0] && db.user?.email === values[0] ? { id: db.user.id, role: db.user.role } : null
         }
         return null
       },
