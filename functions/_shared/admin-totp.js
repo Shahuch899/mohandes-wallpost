@@ -66,9 +66,8 @@ export function totpProvisioningUri(secret, email) {
   return 'otpauth://totp/' + label + '?secret=' + secret + '&issuer=' + issuer + '&algorithm=SHA1&digits=6&period=30'
 }
 export async function verifyTotp(secret, suppliedCode, now = Date.now()) {
-  const code = String(suppliedCode || '').replace(/[۰-۹٠-٩]/g, (digit) => '۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩'.indexOf(digit) < 10
-    ? String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit))
-    : String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit) - 10))
+  const digitMap = { '۰':'0','۱':'1','۲':'2','۳':'3','۴':'4','۵':'5','۶':'6','۷':'7','۸':'8','۹':'9','٠':'0','١':'1','٢':'2','٣':'3','٤':'4','٥':'5','٦':'6','٧':'7','٨':'8','٩':'9' }
+  const code = String(suppliedCode || '').replace(/[۰-۹٠-٩]/g, (digit) => digitMap[digit])
   if (!/^\d{6}$/.test(code)) return false
   const key = await crypto.subtle.importKey('raw', base32Decode(secret), { name: 'HMAC', hash: 'SHA-1' }, false, ['sign'])
   const counter = Math.floor(now / 30000)
@@ -84,6 +83,7 @@ export async function verifyTotp(secret, suppliedCode, now = Date.now()) {
   }
   return false
 }
+
 function readCookie(request, name) {
   for (const part of (request.headers.get('Cookie') || '').split(';')) {
     const index = part.indexOf('=')
