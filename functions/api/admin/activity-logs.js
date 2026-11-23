@@ -7,6 +7,7 @@ const LABELS = {
   invoice_saved: 'ثبت فاکتور',
   invoice_payment_recorded: 'ثبت دریافت وجه',
   order_status_updated: 'تغییر وضعیت سفارش',
+  engineer_request_status_updated: 'تغییر وضعیت درخواست مهندسی',
 }
 
 export async function onRequestGet({ request, env }) {
