@@ -14,6 +14,24 @@ function fileSignatureValid(bytes, type) {
     bytes[4] === 0x0d && bytes[5] === 0x0a && bytes[6] === 0x1a && bytes[7] === 0x0a
 }
 
+async function ensureEngineerRequestTable(db) {
+  await db.prepare(`CREATE TABLE IF NOT EXISTS engineer_requests (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    phone TEXT NOT NULL,
+    city TEXT NOT NULL,
+    notes TEXT NOT NULL DEFAULT '',
+    file_name TEXT NOT NULL,
+    file_type TEXT NOT NULL,
+    file_size INTEGER NOT NULL DEFAULT 0,
+    delivery_status TEXT NOT NULL DEFAULT 'pending',
+    status TEXT NOT NULL DEFAULT 'new',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  )`).run()
+  await db.prepare('CREATE INDEX IF NOT EXISTS idx_engineer_requests_created_at ON engineer_requests(created_at DESC)').run()
+}
+
 function bytesToBase64(bytes) {
   let binary = ''
   for (let offset = 0; offset < bytes.length; offset += 0x8000) {
@@ -63,7 +81,19 @@ export async function onRequestPost({ request, env }) {
   const bytes = new Uint8Array(await file.arrayBuffer())
   if (!fileSignatureValid(bytes, file.type)) return jsonResponse({ ok: false, message: 'محتوای فایل با نوع اعلام‌شده مطابقت ندارد.' }, 400)
   const safeName = String(file.name || 'plan').replace(/[\r\n"]/g, '_').slice(0, 120)
-  const requestId = crypto.randomUUID().slice(0, 12)
+  const requestId = crypto.randomUUID()
+  const createdAt = new Date().toISOString()
+  try {
+    await ensureEngineerRequestTable(env.DB)
+    await env.DB.prepare(`INSERT INTO engineer_requests
+      (id, name, phone, city, notes, file_name, file_type, file_size, delivery_status, status, created_at, updated_at)
+      VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 'pending', 'new', ?9, ?9)`)
+      .bind(requestId, name, phone, city, notes, safeName, file.type, file.size, createdAt).run()
+  } catch (error) {
+    console.error('Engineer request could not be stored:', { requestId, error })
+    return jsonResponse({ ok: false, message: 'ذخیره درخواست در سامانه انجام نشد. لطفاً دوباره تلاش کنید.' }, 503)
+  }
+
   const message = [
     'درخواست جدید بررسی وال‌پست',
     `شناسه: ${requestId}`,
@@ -94,13 +124,18 @@ export async function onRequestPost({ request, env }) {
   const emailOk = emailResult[0].status === 'fulfilled' && emailResult[0].value.ok
   if (!emailOk) {
     console.error('Engineer request email delivery failed:', { requestId, email: emailResult[0].status })
-    return jsonResponse({ ok: false, code: 'EMAIL_DELIVERY_FAILED', message: 'ارسال ایمیل درخواست انجام نشد. لطفاً کمی بعد دوباره تلاش کنید.' }, 502)
+    await env.DB.prepare('UPDATE engineer_requests SET delivery_status = ?1, updated_at = ?2 WHERE id = ?3')
+      .bind('failed', new Date().toISOString(), requestId).run().catch(() => {})
+    return jsonResponse({ ok: false, code: 'EMAIL_DELIVERY_FAILED', message: 'درخواست در سامانه ذخیره شد، اما ارسال ایمیل انجام نشد. دفتر می‌تواند آن را از پنل مدیریت پیگیری کند.' }, 502)
   }
+
+  await env.DB.prepare('UPDATE engineer_requests SET delivery_status = ?1, updated_at = ?2 WHERE id = ?3')
+    .bind('sent', new Date().toISOString(), requestId).run()
 
   return jsonResponse({
     ok: true,
     requestId,
-    delivery: { email: true },
+    delivery: { email: true, stored: true },
     message: 'درخواست شما با موفقیت به ایمیل دفتر ارسال شد. برای گفت‌وگوی مستقیم می‌توانید از واتساپ استفاده کنید.',
   })
 }
