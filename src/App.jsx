@@ -306,7 +306,7 @@ function AuthScreen({ mode, setMode, form, setForm, message, busy, onSubmit, onC
 }
 export default function App() {
   const authEnabled = import.meta.env.PROD
-  const adminLoginMode = window.location.pathname.replace(/\/+$/, '') === '/admin'
+  const adminLoginMode = window.location.pathname.replace(/\/+$/, '') === '/admin' || new URLSearchParams(window.location.search).get('admin') === '1'
   const resetTokenFromUrl = new URLSearchParams(window.location.search).get('resetToken') || ''
   const [authUser, setAuthUser] = useState(null)
   const [analysisTurnstileToken, setAnalysisTurnstileToken] = useState('')
