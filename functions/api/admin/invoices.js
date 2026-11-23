@@ -137,6 +137,9 @@ export async function onRequestPut({ request, env }) {
     if (!row) return jsonResponse({ ok: false, message: 'فاکتور پیدا نشد.' }, 404)
     const invoice = JSON.parse(row.invoice_json)
     invoice.payments = Array.isArray(invoice.payments) ? invoice.payments : []
+    const received = invoice.payments.reduce((sum, payment) => sum + Number(payment.amount || 0), 0)
+    const balance = Number(invoice.total || 0) - received
+    if (amount > balance || balance <= 0) return jsonResponse({ ok: false, message: 'مبلغ پرداخت نباید از مانده فاکتور بیشتر باشد.' }, 400)
     invoice.payments.push({ id: crypto.randomUUID(), amount, date: new Date().toISOString(), note })
     await saveRecord(env.DB, invoice, invoice.source || 'personal-app', invoice.status || 'issued')
     return jsonResponse({ ok: true, invoice })
