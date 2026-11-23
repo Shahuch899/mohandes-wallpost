@@ -106,11 +106,12 @@ export async function onRequestPost({ request, env }) {
   if (!parsed.ok) return jsonResponse({ ok: false, message: parsed.message }, 400)
   const source = parsed.data.source === 'laptop' ? 'laptop' : parsed.data.source === 'personal-app' ? 'personal-app' : ''
   if (!source) return jsonResponse({ ok: false, message: 'مبدأ فاکتور معتبر نیست.' }, 400)
-  const record = safeRecord(parsed.data.invoice, source, 'issued')
+  const requestedStatus = parsed.data.invoice?.status === 'submitted' && source === 'website' ? 'submitted' : 'issued'
+  const record = safeRecord(parsed.data.invoice, source, requestedStatus)
   if (!record) return jsonResponse({ ok: false, message: 'اطلاعات فاکتور معتبر نیست.' }, 400)
   try {
     await ensureInvoiceTables(env.DB)
-    await saveRecord(env.DB, record, source, 'issued')
+    await saveRecord(env.DB, record, source, requestedStatus)
     return jsonResponse({ ok: true, invoice: record })
   } catch (error) {
     console.error('Admin invoice save failed:', error)
