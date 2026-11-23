@@ -6,11 +6,11 @@ const rfcSecret = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ'
 assert.equal(await verifyTotp(rfcSecret, '287082', 59000), true, 'RFC 6238 SHA-1 vector must validate')
 assert.equal(await verifyTotp(rfcSecret, '287083', 59000), false, 'Incorrect TOTP must be rejected')
 assert.equal(await verifyTotp(rfcSecret, '۲۸۷۰۸۲', 59000), true, 'Persian digits must be accepted')
-const user = { password_hash: 'hash-for-test', password_salt: 'salt-for-test' }
+const testEnvironment = { ADMIN_TOTP_ENCRYPTION_KEY: 'test-only-key-with-at-least-32-characters-long' }
 const secret = createTotpSecret()
-const encrypted = await encryptTotpSecret(secret, user)
+const encrypted = await encryptTotpSecret(secret, testEnvironment)
 assert.notEqual(encrypted.encryptedSecret, secret, 'TOTP secret must not be stored in plaintext')
-assert.equal(await decryptTotpSecret({ encrypted_secret: encrypted.encryptedSecret, iv: encrypted.iv }, user), secret)
+assert.equal(await decryptTotpSecret({ encrypted_secret: encrypted.encryptedSecret, iv: encrypted.iv }, testEnvironment), secret)
 
 const middleware = await readFile(new URL('../functions/_middleware.js', import.meta.url), 'utf8')
 const app = await readFile(new URL('../src/App.jsx', import.meta.url), 'utf8')
