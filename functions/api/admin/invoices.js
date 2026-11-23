@@ -82,16 +82,20 @@ export async function onRequestGet({ request, env }) {
   if (auth.error) return auth.error
   try {
     await ensureInvoiceTables(env.DB)
-    const result = await env.DB.prepare(
-      'SELECT invoice_json, source, status, created_at, updated_at FROM invoices ORDER BY created_at DESC LIMIT 500'
-    ).all()
+    const url = new URL(request.url)
+    const limit = Math.min(500, Math.max(1, Number.parseInt(url.searchParams.get('limit') || '500', 10) || 500))
+    const offset = Math.max(0, Number.parseInt(url.searchParams.get('offset') || '0', 10) || 0)
+    const [result, countRow] = await Promise.all([
+      env.DB.prepare('SELECT invoice_json, source, status, created_at, updated_at FROM invoices ORDER BY created_at DESC LIMIT ?1 OFFSET ?2').bind(limit, offset).all(),
+      env.DB.prepare('SELECT COUNT(*) AS total FROM invoices').first(),
+    ])
     const invoices = (result.results || []).flatMap((row) => {
       try {
         const record = JSON.parse(row.invoice_json)
         return [{ ...record, source: row.source, status: row.status, createdAt: row.created_at, updatedAt: row.updated_at }]
       } catch { return [] }
     })
-    return jsonResponse({ ok: true, invoices, count: invoices.length })
+    return jsonResponse({ ok: true, invoices, count: Number(countRow?.total || 0), limit, offset })
   } catch (error) {
     console.error('Admin invoice archive read failed:', error)
     return jsonResponse({ ok: false, message: 'بارگذاری بایگانی فاکتورها ناموفق بود.' }, 500)
