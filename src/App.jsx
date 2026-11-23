@@ -294,7 +294,7 @@ function AuthScreen({ mode, setMode, form, setForm, message, busy, onSubmit, onC
           <button type="submit" disabled={busy} style={buttonStyle}>
             {busy ? 'لطفاً منتظر بمانید…' : registerMode ? 'ساخت حساب و ورود' : forgotMode ? 'ارسال لینک بازیابی' : resetMode ? 'ثبت رمز جدید' : adminMode && adminAuthStep !== 'password' ? 'تأیید کد و ورود به پنل' : adminMode ? 'ادامه و تأیید دومرحله‌ای' : 'ورود'}
           </button>
-          {loginMode && <button type="button" onClick={() => setMode('forgot')} style={{ border: 0, background: 'transparent', padding: '7px', color: '#8a6500', fontWeight: 700, cursor: 'pointer' }}>رمز عبور را فراموش کرده‌ام</button>}
+          {loginMode && (!adminMode || adminAuthStep === 'password') && <button type="button" onClick={() => setMode('forgot')} style={{ border: 0, background: 'transparent', padding: '7px', color: '#8a6500', fontWeight: 700, cursor: 'pointer' }}>رمز عبور را فراموش کرده‌ام</button>}
         </form>
         {(registerMode || (loginMode && !adminMode)) && <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', marginTop: '18px', color: '#596273', fontSize: '14px' }}>
           <span>{registerMode ? 'قبلاً حساب ساخته‌ای؟' : 'حساب نداری؟'}</span>
@@ -642,6 +642,11 @@ export default function App() {
         })
         const data = await response.json().catch(() => ({}))
         if (!response.ok || !data.ok || !data.user || data.user.role !== 'admin') {
+          if (String(data.message || '').includes('مهلت') || String(data.message || '').includes('کامل نیست')) {
+            setAdminAuthStep('password')
+            setTotpSecret('')
+            setAuthForm((old) => ({ ...old, password: '', totpCode: '' }))
+          }
           setAuthMessage(data.message || 'کد Authenticator تأیید نشد.')
           return
         }
