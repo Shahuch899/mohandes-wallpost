@@ -240,6 +240,7 @@ export default function ProductPricing() {
       items: invoiceItems.map((item) => ({
         id: item.id, name: item.name, dimensions: item.dimensions, unit: item.unit,
         quantity: item.quantity, priceToman: item.priceToman,
+        basePriceToman: item.basePriceToman, priceTomanWithAntiRust: item.priceTomanWithAntiRust,
         discountToman: item.discountToman, payableToman: item.payableToman,
       })),
       subtotal: invoiceSubtotal,
