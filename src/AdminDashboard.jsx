@@ -197,6 +197,16 @@ export default function AdminDashboard() {
     }
   }
 
+  const customerLedger = Object.values(invoices.reduce((groups, invoice) => {
+    const key = String(invoice.buyerPhone || invoice.buyerName || 'بدون‌نام').replace(/\\s/g, '').toLowerCase()
+    if (!groups[key]) groups[key] = { name: invoice.buyerName || 'مشتری بدون نام', phone: invoice.buyerPhone || '', sales: 0, paid: 0, count: 0 }
+    groups[key].sales += Number(invoice.total || 0)
+    groups[key].paid += (invoice.payments || []).reduce((sum, payment) => sum + Number(payment.amount || 0), 0)
+    groups[key].count += 1
+    if (!groups[key].phone && invoice.buyerPhone) groups[key].phone = invoice.buyerPhone
+    return groups
+  }, {})).sort((a, b) => (b.sales - b.paid) - (a.sales - a.paid))
+
   return (
     <section className="mw-admin-dashboard" dir="rtl">
       <header className="mw-admin-heading">
@@ -259,6 +269,19 @@ export default function AdminDashboard() {
                 </div>
               ) : <div className="mw-admin-state">فاکتوری با این مشخصات پیدا نشد.</div>
             })()}
+            <div className="mw-admin-customer-ledger">
+              <div className="mw-admin-panel-heading"><div><h3>دفتر حساب یکپارچه مشتریان</h3><p>جمع فاکتورهای سایت، برنامه و لپ‌تاپ بر اساس شماره تماس</p></div><span>{fa(customerLedger.length)} مشتری</span></div>
+              {customerLedger.length ? (
+                <div className="mw-admin-table-wrap">
+                  <table><thead><tr><th>مشتری</th><th>شماره تماس</th><th>تعداد فاکتور</th><th>مجموع خرید</th><th>پرداختی</th><th>مانده حساب</th></tr></thead>
+                    <tbody>{customerLedger.map((customer) => <tr key={customer.phone || customer.name}>
+                      <td><strong>{customer.name}</strong></td><td>{customer.phone || '—'}</td><td>{fa(customer.count)}</td>
+                      <td>{fa(customer.sales)} تومان</td><td>{fa(customer.paid)} تومان</td><td>{fa(customer.sales - customer.paid)} تومان</td>
+                    </tr>)}</tbody>
+                  </table>
+                </div>
+              ) : <div className="mw-admin-state">پس از ثبت اولین فاکتور، حساب مشتریان در این بخش نمایش داده می‌شود.</div>}
+            </div>
           </section>
 
           <section className="mw-admin-panel">
