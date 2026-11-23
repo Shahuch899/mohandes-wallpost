@@ -74,7 +74,7 @@ async function saveRecord(db, record, source, status) {
       invoice_json = excluded.invoice_json,
       updated_at = excluded.updated_at`)
     .bind(record.id, record.invoiceNo, source, status, record.buyerName, record.buyerPhone,
-      record.buyerAddress, record.total, JSON.stringify(record), now, now).run()
+      record.buyerAddress, record.total, JSON.stringify(record), now).run()
 }
 
 export async function onRequestGet({ request, env }) {
