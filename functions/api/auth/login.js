@@ -48,7 +48,7 @@ export async function onRequestPost({ request, env }) {
       let setup = Number(totp?.enabled || 0) !== 1
       if (setup) {
         const secret = createTotpSecret()
-        const encrypted = await encryptTotpSecret(secret, user)
+        const encrypted = await encryptTotpSecret(secret, env)
         await env.DB.prepare(`INSERT INTO admin_totp (user_id, encrypted_secret, iv, enabled, updated_at)
           VALUES (?1, ?2, ?3, 0, CURRENT_TIMESTAMP)
           ON CONFLICT(user_id) DO UPDATE SET encrypted_secret = excluded.encrypted_secret,
