@@ -104,7 +104,7 @@ export async function onRequestPost({ request, env }) {
   if (auth.error) return auth.error
   const parsed = await readJsonBody(request, MAX_BODY_BYTES)
   if (!parsed.ok) return jsonResponse({ ok: false, message: parsed.message }, 400)
-  const source = parsed.data.source === 'laptop' ? 'laptop' : parsed.data.source === 'personal-app' ? 'personal-app' : ''
+  const source = ['website', 'laptop', 'personal-app'].includes(parsed.data.source) ? parsed.data.source : ''
   if (!source) return jsonResponse({ ok: false, message: 'مبدأ فاکتور معتبر نیست.' }, 400)
   const requestedStatus = parsed.data.invoice?.status === 'submitted' && source === 'website' ? 'submitted' : 'issued'
   const record = safeRecord(parsed.data.invoice, source, requestedStatus)
