@@ -1,5 +1,6 @@
 const COOKIE_NAME = '__Host-mw_session'
 const SESSION_TTL_SECONDS = 7 * 24 * 60 * 60
+const ADMIN_IDLE_SECONDS = 30 * 60
 const encoder = new TextEncoder()
 
 export function jsonResponse(data, status = 200, extraHeaders = {}) {
@@ -156,7 +157,7 @@ async function checkOneRateLimit(db, key, windowSeconds, maxAttempts) {
 export async function isLoginRateLimited(db, request, identity) {
   const ip = request.headers.get('CF-Connecting-IP') || 'unknown-ip'
   const now = Math.floor(Date.now() / 1000)
-  const keys = ['login:ip:' + ip, 'login:ip-email:' + ip + ':' + identity]
+  const keys = ['login:ip:' + ip, 'login:email:' + identity]
   for (const key of keys) {
     const bucket = await sha256Hex(key)
     const row = await db.prepare(
@@ -172,13 +173,13 @@ export async function isLoginRateLimited(db, request, identity) {
 export async function recordFailedLogin(db, request, identity) {
   const ip = request.headers.get('CF-Connecting-IP') || 'unknown-ip'
   const ipAllowed = await checkOneRateLimit(db, 'login:ip:' + ip, 900, 5)
-  const identityAllowed = await checkOneRateLimit(db, 'login:ip-email:' + ip + ':' + identity, 900, 5)
+  const identityAllowed = await checkOneRateLimit(db, 'login:email:' + identity, 900, 5)
   return ipAllowed && identityAllowed
 }
 
 export async function clearLoginRateLimit(db, request, identity) {
   const ip = request.headers.get('CF-Connecting-IP') || 'unknown-ip'
-  const keys = ['login:ip:' + ip, 'login:ip-email:' + ip + ':' + identity]
+  const keys = ['login:ip:' + ip, 'login:email:' + identity]
   for (const key of keys) {
     const bucket = await sha256Hex(key)
     await db.prepare('DELETE FROM auth_rate_limits WHERE bucket = ?1').bind(bucket).run()
@@ -269,11 +270,24 @@ export async function currentUser(request, env) {
   if (!token) return null
   const tokenHash = await sha256Hex(token)
   const row = await env.DB.prepare(
-    `SELECT s.id AS session_id, s.user_id AS id, u.email AS email, u.role AS role
+    `SELECT s.id AS session_id, s.user_id AS id, s.last_seen_at AS last_seen_at,
+       u.email AS email, u.role AS role
      FROM sessions s JOIN users u ON u.id = s.user_id
      WHERE s.token_hash = ?1 AND s.expires_at > ?2 AND u.is_active = 1 LIMIT 1`,
   ).bind(tokenHash, new Date().toISOString()).first()
   if (!row) return null
+  if (row.role === 'admin') {
+    const lastSeen = Date.parse(row.last_seen_at || '')
+    if (!Number.isFinite(lastSeen) || Date.now() - lastSeen > ADMIN_IDLE_SECONDS * 1000) {
+      await env.DB.prepare('DELETE FROM sessions WHERE id = ?1').bind(row.session_id).run()
+      return null
+    }
+    const totp = await env.DB.prepare('SELECT enabled FROM admin_totp WHERE user_id = ?1 LIMIT 1').bind(row.id).first().catch(() => null)
+    if (!totp || Number(totp.enabled) !== 1) {
+      await env.DB.prepare('DELETE FROM sessions WHERE id = ?1').bind(row.session_id).run()
+      return null
+    }
+  }
   await env.DB.prepare('UPDATE sessions SET last_seen_at = CURRENT_TIMESTAMP WHERE id = ?1')
     .bind(row.session_id).run().catch(() => {})
   return { id: row.id, email: row.email, role: row.role }
@@ -310,4 +324,10 @@ export async function checkGeminiRateLimit(db, request) {
 export async function checkEngineerRequestRateLimit(db, request) {
   const ip = request.headers.get('CF-Connecting-IP') || 'unknown-ip'
   return checkOneRateLimit(db, `engineer-request:ip-hour:${ip}`, 3600, 5)
+}
+
+
+export async function deleteAllUserSessions(userId, env) {
+  if (!hasDatabase(env) || !userId) return
+  await env.DB.prepare('DELETE FROM sessions WHERE user_id = ?1').bind(userId).run()
 }
