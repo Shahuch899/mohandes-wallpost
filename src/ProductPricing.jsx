@@ -219,7 +219,7 @@ export default function ProductPricing() {
   }
 
   async function submitInvoiceRequest() {
-    if (requestSubmitting || requestStatus) return
+    if (requestSubmitting || requestStatus.includes('ثبت شد')) return
     if (invoiceItems.length === 0 || antiRustMissingCount > 0) return
     if (customerName.trim().length < 2 || customerPhone.trim().replace(/[^0-9۰-۹٠-٩]/g, '').length < 7) {
       setCustomerDetailsExpanded(true)
