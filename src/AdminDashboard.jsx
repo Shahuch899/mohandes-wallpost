@@ -51,6 +51,10 @@ export default function AdminDashboard() {
   const [activityLogs, setActivityLogs] = useState([])
   const [activityLogsLoading, setActivityLogsLoading] = useState(true)
   const [activityLogsError, setActivityLogsError] = useState('')
+  const [orders, setOrders] = useState([])
+  const [ordersLoading, setOrdersLoading] = useState(true)
+  const [ordersError, setOrdersError] = useState('')
+  const [orderSaving, setOrderSaving] = useState('')
 
   async function loadOverview() {
     setLoading(true)
@@ -141,6 +145,43 @@ export default function AdminDashboard() {
   }
 
   useEffect(() => { loadActivityLogs() }, [])
+
+  async function loadOrders() {
+    setOrdersLoading(true)
+    setOrdersError('')
+    try {
+      const response = await fetch('/api/admin/orders?limit=100', { credentials: 'same-origin', cache: 'no-store' })
+      const payload = await response.json().catch(() => ({}))
+      if (!response.ok || !payload.ok) throw new Error(payload.message || 'دریافت سفارش‌ها ناموفق بود.')
+      setOrders(Array.isArray(payload.orders) ? payload.orders : [])
+    } catch (requestError) {
+      setOrdersError(requestError instanceof Error ? requestError.message : 'دریافت سفارش‌ها ناموفق بود.')
+    } finally {
+      setOrdersLoading(false)
+    }
+  }
+
+  async function updateOrderStatus(orderId, status) {
+    setOrderSaving(orderId)
+    setOrdersError('')
+    try {
+      const response = await fetch('/api/admin/orders', {
+        method: 'PUT', credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: orderId, status }),
+      })
+      const payload = await response.json().catch(() => ({}))
+      if (!response.ok || !payload.ok) throw new Error(payload.message || 'به‌روزرسانی وضعیت سفارش ناموفق بود.')
+      setOrders((current) => current.map((order) => order.id === orderId ? { ...order, status, statusLabel: payload.statusLabel, updatedAt: payload.updatedAt } : order))
+    } catch (requestError) {
+      setOrdersError(requestError instanceof Error ? requestError.message : 'به‌روزرسانی سفارش ناموفق بود.')
+      await loadOrders()
+    } finally {
+      setOrderSaving('')
+    }
+  }
+
+  useEffect(() => { loadOrders() }, [])
 
   async function loadInvoices() {
     setInvoicesLoading(true)
@@ -529,6 +570,49 @@ export default function AdminDashboard() {
                 </table>
               </div>
             ) : <div className="mw-admin-state">از این پس فعالیت‌های مدیریتی در این بخش ثبت می‌شوند.</div>}
+          </section>
+
+          <section className="mw-admin-panel">
+            <div className="mw-admin-panel-heading">
+              <div>
+                <h3>مدیریت سفارش‌ها</h3>
+                <p>درخواست‌های پیش‌فاکتور ثبت‌شده از سایت به‌صورت سفارش جدید وارد این فهرست می‌شوند.</p>
+              </div>
+              <div>
+                <span>{fa(orders.length)} سفارش</span>
+                <button type="button" className="mw-admin-refresh" onClick={loadOrders} disabled={ordersLoading}>
+                  {ordersLoading ? 'در حال دریافت…' : 'به‌روزرسانی سفارش‌ها'}
+                </button>
+              </div>
+            </div>
+            {ordersError && <div className="mw-admin-error" role="alert">{ordersError}</div>}
+            {ordersLoading ? <div className="mw-admin-state">در حال دریافت سفارش‌ها…</div> : orders.length ? (
+              <div className="mw-admin-table-wrap">
+                <table>
+                  <thead><tr><th>شماره</th><th>خریدار</th><th>تماس</th><th>مبلغ</th><th>وضعیت سفارش</th><th>تاریخ</th></tr></thead>
+                  <tbody>{orders.map((order) => (
+                    <tr key={order.id}>
+                      <td><strong>{order.invoiceNo}</strong></td>
+                      <td>{order.buyerName || '—'}<small>{order.buyerAddress || ''}</small></td>
+                      <td dir="ltr">{order.buyerPhone || '—'}</td>
+                      <td>{fa(order.total)} تومان</td>
+                      <td>
+                        <select aria-label={`وضعیت سفارش ${order.invoiceNo}`} value={order.status} disabled={orderSaving === order.id} onChange={(event) => updateOrderStatus(order.id, event.target.value)}>
+                          <option value="new">جدید</option>
+                          <option value="reviewing">در حال بررسی</option>
+                          <option value="confirmed">تأیید شده</option>
+                          <option value="preparing">در حال آماده‌سازی</option>
+                          <option value="completed">تکمیل‌شده</option>
+                          <option value="cancelled">لغوشده</option>
+                        </select>
+                        {orderSaving === order.id && <small>در حال ذخیره…</small>}
+                      </td>
+                      <td>{persianDate(order.createdAt)}</td>
+                    </tr>
+                  ))}</tbody>
+                </table>
+              </div>
+            ) : <div className="mw-admin-state">هنوز سفارش جدیدی از سایت ثبت نشده است.</div>}
           </section>
 
           <section className="mw-admin-panel">
