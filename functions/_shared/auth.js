@@ -290,7 +290,18 @@ export function sessionCookie(token, maxAge = SESSION_TTL_SECONDS) {
   return `${COOKIE_NAME}=${token}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${maxAge}`
 }
 
+async function ensureSessionActivityColumn(db) {
+  // Existing production D1 databases predate the inactivity timestamp.
+  // Ignore only the duplicate-column error; keep other migration failures visible.
+  try {
+    await db.prepare('ALTER TABLE sessions ADD COLUMN last_seen_at TEXT').run()
+  } catch (error) {
+    if (!String(error?.message || error).toLowerCase().includes('duplicate column')) throw error
+  }
+}
+
 export async function createSession(db, userId) {
+  await ensureSessionActivityColumn(db)
   const randomBytes = crypto.getRandomValues(new Uint8Array(32))
   const token = bytesToBase64Url(randomBytes)
   const tokenHash = await sha256Hex(token)
@@ -304,6 +315,7 @@ export async function createSession(db, userId) {
 
 export async function currentUser(request, env) {
   if (!hasDatabase(env)) return null
+  await ensureSessionActivityColumn(env.DB)
   const token = readCookie(request, COOKIE_NAME)
   if (!token) return null
   const tokenHash = await sha256Hex(token)
