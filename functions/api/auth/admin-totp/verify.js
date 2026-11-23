@@ -33,7 +33,7 @@ export async function onRequestPost({ request, env }) {
     const record = await env.DB.prepare('SELECT encrypted_secret, iv, enabled FROM admin_totp WHERE user_id = ?1 LIMIT 1')
       .bind(challenge.user_id).first()
     if (!record) return jsonResponse({ ok: false, message: 'راه‌اندازی Authenticator کامل نیست. دوباره وارد شوید.' }, 401, { 'Set-Cookie': clearPendingCookie() })
-    const secret = await decryptTotpSecret(record, challenge)
+    const secret = await decryptTotpSecret(record, env)
     const valid = await verifyTotp(secret, code)
     if (!valid) {
       await failAdminChallenge(env.DB, challenge)
