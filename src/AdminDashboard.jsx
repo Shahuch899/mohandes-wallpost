@@ -45,6 +45,12 @@ export default function AdminDashboard() {
   const [engineerRequests, setEngineerRequests] = useState([])
   const [engineerRequestsLoading, setEngineerRequestsLoading] = useState(true)
   const [engineerRequestsError, setEngineerRequestsError] = useState('')
+  const [financialReport, setFinancialReport] = useState(null)
+  const [financialReportLoading, setFinancialReportLoading] = useState(true)
+  const [financialReportError, setFinancialReportError] = useState('')
+  const [activityLogs, setActivityLogs] = useState([])
+  const [activityLogsLoading, setActivityLogsLoading] = useState(true)
+  const [activityLogsError, setActivityLogsError] = useState('')
 
   async function loadOverview() {
     setLoading(true)
@@ -101,6 +107,40 @@ export default function AdminDashboard() {
   }
 
   useEffect(() => { loadEngineerRequests() }, [])
+
+  async function loadFinancialReport() {
+    setFinancialReportLoading(true)
+    setFinancialReportError('')
+    try {
+      const response = await fetch('/api/admin/financial-report', { credentials: 'same-origin', cache: 'no-store' })
+      const payload = await response.json().catch(() => ({}))
+      if (!response.ok || !payload.ok) throw new Error(payload.message || 'دریافت گزارش مالی ناموفق بود.')
+      setFinancialReport(payload)
+    } catch (requestError) {
+      setFinancialReportError(requestError instanceof Error ? requestError.message : 'دریافت گزارش مالی ناموفق بود.')
+    } finally {
+      setFinancialReportLoading(false)
+    }
+  }
+
+  useEffect(() => { loadFinancialReport() }, [])
+
+  async function loadActivityLogs() {
+    setActivityLogsLoading(true)
+    setActivityLogsError('')
+    try {
+      const response = await fetch('/api/admin/activity-logs?limit=50', { credentials: 'same-origin', cache: 'no-store' })
+      const payload = await response.json().catch(() => ({}))
+      if (!response.ok || !payload.ok) throw new Error(payload.message || 'دریافت تاریخچه فعالیت ناموفق بود.')
+      setActivityLogs(Array.isArray(payload.logs) ? payload.logs : [])
+    } catch (requestError) {
+      setActivityLogsError(requestError instanceof Error ? requestError.message : 'دریافت تاریخچه فعالیت ناموفق بود.')
+    } finally {
+      setActivityLogsLoading(false)
+    }
+  }
+
+  useEffect(() => { loadActivityLogs() }, [])
 
   async function loadInvoices() {
     setInvoicesLoading(true)
@@ -423,6 +463,72 @@ export default function AdminDashboard() {
                 </table>
               </div>
             ) : <div className="mw-admin-state">هنوز درخواست بررسی مهندسی ثبت نشده است.</div>}
+          </section>
+
+          <section className="mw-admin-panel">
+            <div className="mw-admin-panel-heading">
+              <div>
+                <h3>گزارش مالی</h3>
+                <p>خلاصه فروش، دریافتی و مانده بر اساس فاکتورهای ثبت‌شده در بایگانی مشترک.</p>
+              </div>
+              <button type="button" className="mw-admin-refresh" onClick={loadFinancialReport} disabled={financialReportLoading}>
+                {financialReportLoading ? 'در حال دریافت…' : 'به‌روزرسانی گزارش'}
+              </button>
+            </div>
+            {financialReportError && <div className="mw-admin-error" role="alert">{financialReportError}</div>}
+            {financialReportLoading ? <div className="mw-admin-state">در حال محاسبه گزارش مالی…</div> : financialReport ? (
+              <>
+                <div className="mw-admin-stats">
+                  <article><span>تعداد فاکتورها</span><strong>{fa(financialReport.totals.invoiceCount)}</strong><small>فاکتورهای موجود در بایگانی</small></article>
+                  <article><span>مجموع فروش</span><strong>{fa(financialReport.totals.totalSales)} تومان</strong><small>مجموع مبلغ فاکتورها</small></article>
+                  <article><span>مجموع دریافتی</span><strong>{fa(financialReport.totals.totalReceived)} تومان</strong><small>پرداخت‌های ثبت‌شده</small></article>
+                  <article><span>مانده حساب</span><strong>{fa(financialReport.totals.outstanding)} تومان</strong><small>فروش منهای دریافتی</small></article>
+                </div>
+                <div className="mw-admin-invoice-summary">
+                  <span>درخواست‌های ثبت‌شده <strong>{fa(financialReport.totals.submittedCount)}</strong></span>
+                  <span>فاکتورهای صادرشده <strong>{fa(financialReport.totals.issuedCount)}</strong></span>
+                </div>
+                {financialReport.byMonth?.length ? (
+                  <div className="mw-admin-table-wrap">
+                    <table>
+                      <thead><tr><th>ماه ثبت</th><th>تعداد</th><th>فروش</th><th>دریافتی</th><th>مانده</th></tr></thead>
+                      <tbody>{financialReport.byMonth.map((item) => (
+                        <tr key={item.month}><td>{item.month}</td><td>{fa(item.count)}</td><td>{fa(item.sales)} تومان</td><td>{fa(item.received)} تومان</td><td>{fa(item.sales - item.received)} تومان</td></tr>
+                      ))}</tbody>
+                    </table>
+                  </div>
+                ) : <div className="mw-admin-state">{financialReport.note}</div>}
+                <small className="mw-admin-notice">{financialReport.truncated ? 'گزارش به ۱۰٬۰۰۰ فاکتور اخیر محدود شده است.' : financialReport.note}</small>
+              </>
+            ) : null}
+          </section>
+
+          <section className="mw-admin-panel">
+            <div className="mw-admin-panel-heading">
+              <div>
+                <h3>تاریخچه فعالیت مدیر</h3>
+                <p>تغییر قیمت‌گذاری، بازگردانی نسخه، ثبت فاکتور و ثبت دریافت وجه از این پس ثبت می‌شوند.</p>
+              </div>
+              <button type="button" className="mw-admin-refresh" onClick={loadActivityLogs} disabled={activityLogsLoading}>
+                {activityLogsLoading ? 'در حال دریافت…' : 'به‌روزرسانی تاریخچه'}
+              </button>
+            </div>
+            {activityLogsError && <div className="mw-admin-error" role="alert">{activityLogsError}</div>}
+            {activityLogsLoading ? <div className="mw-admin-state">در حال دریافت تاریخچه فعالیت…</div> : activityLogs.length ? (
+              <div className="mw-admin-table-wrap">
+                <table>
+                  <thead><tr><th>فعالیت</th><th>مدیر</th><th>جزئیات</th><th>زمان</th></tr></thead>
+                  <tbody>{activityLogs.map((item) => (
+                    <tr key={item.id}>
+                      <td><strong>{item.label}</strong></td>
+                      <td>{item.actorEmail || 'مدیر'}</td>
+                      <td>{Object.entries(item.details || {}).map(([key, value]) => `${key}: ${String(value)}`).join('، ') || '—'}</td>
+                      <td>{persianDate(item.createdAt)}</td>
+                    </tr>
+                  ))}</tbody>
+                </table>
+              </div>
+            ) : <div className="mw-admin-state">از این پس فعالیت‌های مدیریتی در این بخش ثبت می‌شوند.</div>}
           </section>
 
           <section className="mw-admin-panel">
