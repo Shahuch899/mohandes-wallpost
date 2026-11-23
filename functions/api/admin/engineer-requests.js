@@ -19,15 +19,28 @@ export async function onRequestGet({ request, env }) {
       file_name TEXT NOT NULL,
       file_type TEXT NOT NULL,
       file_size INTEGER NOT NULL DEFAULT 0,
+      file_key TEXT,
       delivery_status TEXT NOT NULL DEFAULT 'pending',
       status TEXT NOT NULL DEFAULT 'new',
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL
     )`).run()
+    await env.DB.prepare('ALTER TABLE engineer_requests ADD COLUMN file_key TEXT').run().catch(() => {})
     await env.DB.prepare('CREATE INDEX IF NOT EXISTS idx_engineer_requests_created_at ON engineer_requests(created_at DESC)').run()
     const url = new URL(request.url)
+    const downloadId = String(url.searchParams.get('download') || '').trim()
+    if (downloadId) {
+      if (!env.ENGINEER_FILES) return jsonResponse({ ok: false, message: 'فضای ذخیره‌سازی فایل هنوز متصل نشده است.' }, 503)
+      const row = await env.DB.prepare('SELECT file_key, file_name, file_type FROM engineer_requests WHERE id = ?1 LIMIT 1').bind(downloadId).first()
+      if (!row?.file_key) return jsonResponse({ ok: false, message: 'فایل ذخیره‌شده‌ای برای این درخواست پیدا نشد.' }, 404)
+      const object = await env.ENGINEER_FILES.get(row.file_key)
+      if (!object) return jsonResponse({ ok: false, message: 'فایل در فضای ذخیره‌سازی پیدا نشد.' }, 404)
+      const headers = new Headers({ 'Content-Type': row.file_type || 'application/octet-stream', 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff', 'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(row.file_name || 'plan')}` })
+      if (object.size) headers.set('Content-Length', String(object.size))
+      return new Response(object.body, { headers })
+    }
     const limit = Math.min(100, Math.max(1, Number.parseInt(url.searchParams.get('limit') || '50', 10) || 50))
-    const result = await env.DB.prepare(`SELECT id, name, phone, city, notes, file_name, file_type, file_size,
+    const result = await env.DB.prepare(`SELECT id, name, phone, city, notes, file_name, file_type, file_size, file_key,
       delivery_status, status, created_at, updated_at
       FROM engineer_requests ORDER BY created_at DESC LIMIT ?1`).bind(limit).all()
     const count = await env.DB.prepare('SELECT COUNT(*) AS total FROM engineer_requests').first()
@@ -35,7 +48,7 @@ export async function onRequestGet({ request, env }) {
       ok: true,
       requests: (result.results || []).map((row) => ({
         id: row.id, name: row.name, phone: row.phone, city: row.city, notes: row.notes,
-        fileName: row.file_name, fileType: row.file_type, fileSize: Number(row.file_size || 0),
+        fileName: row.file_name, fileType: row.file_type, fileSize: Number(row.file_size || 0), fileStored: Boolean(row.file_key),
         deliveryStatus: row.delivery_status, status: row.status,
         createdAt: row.created_at, updatedAt: row.updated_at,
       })),
