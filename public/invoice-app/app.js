@@ -213,11 +213,19 @@ async function syncInvoiceRecord(record){
 }
 async function syncArchiveWithServer(){
  try{
-  const response=await fetch('/api/admin/invoices',{credentials:'same-origin',cache:'no-store'});
+  const response=await fetch('/api/admin/invoices?limit=500&offset=0',{credentials:'same-origin',cache:'no-store'});
   if(response.status===401||response.status===403){showStatus('برای همگام‌سازی خودکار، ابتدا در سایت با حساب مدیر وارد شو.',true);return}
   const result=await response.json().catch(function(){return{}});
   if(!response.ok||!result.ok)throw new Error(result.message||'sync failed');
-  const remote=Array.isArray(result.invoices)?result.invoices:[];
+  const remote=Array.isArray(result.invoices)?result.invoices.slice():[];
+  const total=Number(result.count||remote.length);
+  for(let offset=remote.length;offset<total;offset+=500){
+   const pageResponse=await fetch('/api/admin/invoices?limit=500&offset='+offset,{credentials:'same-origin',cache:'no-store'});
+   const page=await pageResponse.json().catch(function(){return{}});
+   if(!pageResponse.ok||!page.ok)throw new Error(page.message||'sync failed');
+   if(!Array.isArray(page.invoices)||!page.invoices.length)break;
+   remote.push.apply(remote,page.invoices);
+  }
   const byId=new Map(remote.map(function(record){return[record.id,record]}));
   archiveInvoices.forEach(function(local){
    const server=byId.get(local.id);
@@ -236,7 +244,8 @@ async function syncArchiveWithServer(){
 }
 function invoiceSnapshot(){
  const now=new Date();
- return {id:activeArchiveId||('inv-'+now.getTime()+'-'+Math.random().toString(36).slice(2,7)),invoiceNo:invoiceNo,date:now.toISOString(),updatedAt:now.toISOString(),source:activeArchiveSource||getInvoiceSource(),status:activeArchiveStatus||'issued',buyerName:$('#buyer-name').value.trim(),buyerPhone:$('#buyer-phone').value.trim(),buyerAddress:$('#buyer-address').value.trim(),buyerNotes:$('#buyer-notes').value.trim(),antiRust:antiRust,vat:vat,selected:JSON.parse(JSON.stringify(selected)),total:totals().total,payments:[]};
+ const existing=activeArchiveId?archiveInvoices.find(function(record){return record.id===activeArchiveId}):null;
+ return {id:activeArchiveId||('inv-'+now.getTime()+'-'+Math.random().toString(36).slice(2,7)),invoiceNo:invoiceNo,date:existing&&existing.date?existing.date:now.toISOString(),updatedAt:now.toISOString(),source:activeArchiveSource||getInvoiceSource(),status:activeArchiveStatus||'issued',buyerName:$('#buyer-name').value.trim(),buyerPhone:$('#buyer-phone').value.trim(),buyerAddress:$('#buyer-address').value.trim(),buyerNotes:$('#buyer-notes').value.trim(),antiRust:antiRust,vat:vat,selected:JSON.parse(JSON.stringify(selected)),total:totals().total,payments:[]};
 }
 function saveArchiveData(){try{localStorage.setItem(ARCHIVE_KEY,JSON.stringify(archiveInvoices))}catch(e){showStatus('فضای ذخیره بایگانی کافی نیست؛ فایل پشتیبان بگیر.',true)}}
 function saveToArchive(){
@@ -301,7 +310,7 @@ function exportArchive(){
  a.href=url;a.download='mohandes-wallpost-archive-backup.json';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);showStatus('فایل پشتیبان بایگانی و حساب مشتریان آماده شد.');
 }
 function importArchive(file){
- if(!file)return;const reader=new FileReader();reader.onload=function(){try{const data=JSON.parse(String(reader.result||''));if(data.app!=='mohandes-wallpost-offline-archive'||!Array.isArray(data.invoices))throw new Error('invalid');archiveInvoices=data.invoices.filter(function(r){return r&&r.id&&r.invoiceNo&&r.selected&&typeof r.selected==='object'});saveArchiveData();renderArchive();showStatus('بایگانی و حساب مشتریان بازیابی شد.')}catch(e){showStatus('فایل پشتیبان بایگانی معتبر نیست.',true)}};reader.readAsText(file);
+ if(!file)return;const reader=new FileReader();reader.onload=function(){try{const data=JSON.parse(String(reader.result||''));if(data.app!=='mohandes-wallpost-offline-archive'||!Array.isArray(data.invoices))throw new Error('invalid');archiveInvoices=data.invoices.filter(function(r){return r&&r.id&&r.invoiceNo&&r.selected&&typeof r.selected==='object'});saveArchiveData();renderArchive();showStatus('بایگانی و حساب مشتریان بازیابی شد؛ در حال همگام‌سازی…');if(navigator.onLine)syncArchiveWithServer()}catch(e){showStatus('فایل پشتیبان بایگانی معتبر نیست.',true)}};reader.readAsText(file);
 }
 
 $('#anti-rust').checked=antiRust;$('#vat').checked=vat;
@@ -363,5 +372,7 @@ $('#archive-file').addEventListener('change',function(){importArchive(this.files
 renderAll();renderArchive();
 if(navigator.onLine)syncArchiveWithServer();
 window.addEventListener('online',syncArchiveWithServer);
+window.addEventListener('focus',function(){if(navigator.onLine)syncArchiveWithServer()});
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&navigator.onLine)syncArchiveWithServer()});
 if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('./sw.js',{scope:'./'}).then(function(){showStatus('برنامه برای استفادهٔ آفلاین آماده می‌شود.')}).catch(function(){showStatus('برنامه قابل استفاده است؛ ذخیرهٔ آفلاین مرورگر فعال نشد.',true)})})}
 })();
