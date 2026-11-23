@@ -770,7 +770,7 @@ export default function App() {
     let lastActivity = Date.now()
     let lastPing = 0
     let expired = false
-    const activityEvents = ['pointerdown', 'keydown', 'touchstart', 'scroll']
+    const activityEvents = ['pointerdown', 'pointermove', 'mousemove', 'keydown', 'touchstart', 'scroll']
     const markActivity = () => { lastActivity = Date.now() }
     activityEvents.forEach((name) => window.addEventListener(name, markActivity, { passive: true }))
     const timer = window.setInterval(async () => {
