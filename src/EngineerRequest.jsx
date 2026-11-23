@@ -4,11 +4,12 @@ import { SITE_CONFIG, hasSiteValue } from './config/site.ts'
 import { trackSiteEvent } from './config/analytics.js'
 import { formatFaMoney, formatFaNumber } from './utils/formatFaNumber.js'
 
-const MAX_FILE_SIZE = 10 * 1024 * 1024
+const MAX_FILE_SIZE = 15 * 1024 * 1024
 const ACCEPTED_TYPES = new Set([
   'application/pdf',
   'image/jpeg',
   'image/png',
+  'image/webp',
 ])
 const ENGINEER_WHATSAPP = hasSiteValue(SITE_CONFIG.contact.whatsapp) ? SITE_CONFIG.contact.whatsapp : ''
 
@@ -193,13 +194,13 @@ export default function EngineerRequest() {
 
     if (!ACCEPTED_TYPES.has(file.type)) {
       setPlanFile(null)
-      setMessage('فقط فایل PDF، JPG یا PNG پذیرفته می‌شود.')
+      setMessage('فقط فایل PDF، JPG، PNG یا WebP پذیرفته می‌شود.')
       setMessageType('error')
       return
     }
     if (file.size > MAX_FILE_SIZE) {
       setPlanFile(null)
-      setMessage('حجم فایل باید حداکثر ۱۰ مگابایت باشد.')
+      setMessage('حجم فایل باید حداکثر ۱۵ مگابایت باشد.')
       setMessageType('error')
       return
     }
@@ -288,8 +289,8 @@ export default function EngineerRequest() {
           <span className="engineer-upload-box">
             <span className="engineer-upload-icon" aria-hidden="true">⇧</span>
             <strong>{planFile ? planFile.name : 'برای بارگذاری نقشه ضربه بزن'}</strong>
-            <small>{planFile ? formatFileSize(planFile.size) : 'PDF، JPG یا PNG · حداکثر ۱۰ مگابایت'}</small>
-            <input type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" onChange={handleFileChange} />
+            <small>{planFile ? formatFileSize(planFile.size) : 'PDF، JPG، PNG یا WebP · حداکثر ۱۵ مگابایت'}</small>
+            <input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" onChange={handleFileChange} />
           </span>
         </label>
 
