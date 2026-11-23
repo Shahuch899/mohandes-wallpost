@@ -1,4 +1,7 @@
-import { currentUser, hasDatabase, jsonResponse } from '../../_shared/auth.js'
+import { currentUser, hasDatabase, isSameOrigin, jsonResponse, readJsonBody } from '../../_shared/auth.js'
+import { recordAdminActivity } from '../../_shared/admin-activity.js'
+
+const REQUEST_STATUSES = { new: 'جدید', reviewing: 'در حال بررسی', need_info: 'نیازمند اطلاعات تکمیلی', quoted: 'پیشنهاد قیمت ارسال شد', completed: 'انجام‌شده', rejected: 'ردشده' }
 
 export async function onRequestGet({ request, env }) {
   if (!hasDatabase(env)) return jsonResponse({ ok: false, message: 'پایگاه داده در دسترس نیست.' }, 503)
@@ -41,5 +44,36 @@ export async function onRequestGet({ request, env }) {
   } catch (error) {
     console.error('Admin engineer requests read failed:', error)
     return jsonResponse({ ok: false, message: 'دریافت درخواست‌های بررسی مهندسی ناموفق بود.' }, 500)
+  }
+}
+
+
+export async function onRequestPut({ request, env }) {
+  if (!isSameOrigin(request)) return jsonResponse({ ok: false, message: 'مبدأ درخواست معتبر نیست.' }, 403)
+  if (!hasDatabase(env)) return jsonResponse({ ok: false, message: 'پایگاه داده در دسترس نیست.' }, 503)
+  const user = await currentUser(request, env)
+  if (!user) return jsonResponse({ ok: false, message: 'برای تغییر درخواست وارد حساب مدیر شوید.' }, 401)
+  if (user.role !== 'admin') return jsonResponse({ ok: false, message: 'دسترسی مدیر اصلی لازم است.' }, 403)
+  const parsed = await readJsonBody(request, 4096)
+  if (!parsed.ok) return jsonResponse({ ok: false, message: parsed.message }, 400)
+  const id = String(parsed.data.id || '').trim().slice(0, 80)
+  const status = String(parsed.data.status || '')
+  if (!id || !Object.hasOwn(REQUEST_STATUSES, status)) return jsonResponse({ ok: false, message: 'شناسه یا وضعیت درخواست معتبر نیست.' }, 400)
+  try {
+    await env.DB.prepare(`CREATE TABLE IF NOT EXISTS engineer_requests (
+      id TEXT PRIMARY KEY, name TEXT NOT NULL, phone TEXT NOT NULL, city TEXT NOT NULL,
+      notes TEXT NOT NULL DEFAULT '', file_name TEXT NOT NULL, file_type TEXT NOT NULL,
+      file_size INTEGER NOT NULL DEFAULT 0, delivery_status TEXT NOT NULL DEFAULT 'pending',
+      status TEXT NOT NULL DEFAULT 'new', created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )`).run()
+    const existing = await env.DB.prepare('SELECT status FROM engineer_requests WHERE id = ?1 LIMIT 1').bind(id).first()
+    if (!existing) return jsonResponse({ ok: false, message: 'درخواست موردنظر پیدا نشد.' }, 404)
+    const updatedAt = new Date().toISOString()
+    await env.DB.prepare('UPDATE engineer_requests SET status = ?1, updated_at = ?2 WHERE id = ?3').bind(status, updatedAt, id).run()
+    await recordAdminActivity(env.DB, user, 'engineer_request_status_updated', { requestId: id, from: existing.status, to: status })
+    return jsonResponse({ ok: true, status, statusLabel: REQUEST_STATUSES[status], updatedAt })
+  } catch (error) {
+    console.error('Engineer request status update failed:', error)
+    return jsonResponse({ ok: false, message: 'به‌روزرسانی وضعیت درخواست انجام نشد.' }, 500)
   }
 }
