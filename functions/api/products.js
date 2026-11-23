@@ -138,6 +138,7 @@ export async function onRequestGet({ env }) {
     basePricePerKg: Math.round(basePrice),
     products: catalog,
   }, 200, {
-    'Cache-Control': 'public, max-age=30, stale-while-revalidate=120',
+    // Pricing is administrator-editable; never let a CDN serve an old price after a save.
+    'Cache-Control': 'private, no-store, no-cache, must-revalidate',
   })
 }
