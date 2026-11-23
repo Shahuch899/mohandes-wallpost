@@ -30,10 +30,11 @@ export async function onRequestPost({ request, env }) {
   // Normalize text bindings before use. Cloudflare Secrets are exposed on the
   // Pages Function context env at runtime; never include their values in logs.
   const resendApiKey = readTextBinding(env, 'RESEND_API_KEY')
-  const resendFromEmail = readTextBinding(env, 'RESEND_FROM_EMAIL')
+  // Resend's built-in sender works for the owner's address in test mode.
+  // A verified custom sender may override it through RESEND_FROM_EMAIL.
+  const resendFromEmail = readTextBinding(env, 'RESEND_FROM_EMAIL') || 'onboarding@resend.dev'
   const missing = [
     ...(!resendApiKey ? ['RESEND_API_KEY'] : []),
-    ...(!resendFromEmail ? ['RESEND_FROM_EMAIL'] : []),
   ]
   if (missing.length) {
     console.error('Admin setup email bindings unavailable:', {
@@ -41,14 +42,13 @@ export async function onRequestPost({ request, env }) {
       d1Available: Boolean(env?.DB),
       resendApiKeyType: typeof env?.RESEND_API_KEY,
       resendApiKeyPresent: Boolean(resendApiKey),
-      resendFromEmailPresent: Boolean(resendFromEmail),
       availableResendBindingNames: Object.keys(env || {}).filter((name) => /^RESEND_/i.test(name)),
     })
     const resendBindingNames = Object.keys(env || {}).filter((name) => /RESEND/i.test(name))
     return jsonResponse({
       ok: false,
       code: 'EMAIL_NOT_CONFIGURED',
-      message: 'تنظیمات ارسال ایمیل کامل نیست.',
+      message: 'کلید ارسال ایمیل در سرور تنظیم نشده است.',
       missing,
       diagnostics: {
         apiKeyValueType: typeof env?.RESEND_API_KEY,
