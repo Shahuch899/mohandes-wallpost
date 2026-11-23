@@ -220,6 +220,7 @@ export default function AdminDashboard() {
             <article><span>کل کاربران</span><strong>{fa(data.stats.totalUsers)}</strong><small>تعداد رکوردهای جدول users</small></article>
             <article><span>کل پروژه‌ها</span><strong>{fa(data.stats.totalProjects)}</strong><small>پروژه‌های ثبت‌شده در D1</small></article>
             <article><span>نشست‌های فعال</span><strong>{fa(data.stats.activeSessions)}</strong><small>نشست‌های دارای زمان انقضای معتبر</small></article>
+            <article><span>کل فاکتورها</span><strong>{fa(invoices.length || data.stats.totalInvoices || 0)}</strong><small>بایگانی مشترک گوشی، سایت و لپ‌تاپ</small></article>
           </div>
 
           <section className="mw-admin-panel mw-admin-invoice-archive">
