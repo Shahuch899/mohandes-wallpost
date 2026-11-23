@@ -227,17 +227,17 @@ async function syncArchiveWithServer(){
    remote.push.apply(remote,page.invoices);
   }
   const byId=new Map(remote.map(function(record){return[record.id,record]}));
+  const pendingUploads=[];
   archiveInvoices.forEach(function(local){
    const server=byId.get(local.id);
-   if(!server){byId.set(local.id,local);return}
+   if(!server){byId.set(local.id,local);if(local.source!=='website')pendingUploads.push(local);return}
    const localTime=new Date(local.updatedAt||local.date||0).getTime();
    const serverTime=new Date(server.updatedAt||server.createdAt||server.date||0).getTime();
-   if(localTime>serverTime)byId.set(local.id,local);
+   if(localTime>serverTime){byId.set(local.id,local);if(local.source!=='website')pendingUploads.push(local)}
   });
   archiveInvoices=Array.from(byId.values()).sort(function(a,b){return new Date(b.updatedAt||b.date||0)-new Date(a.updatedAt||a.date||0)});
   saveArchiveData();
-  const localRecords=archiveInvoices.filter(function(record){return record.source!=='website'});
-  for(const record of localRecords)await syncInvoiceRecord(record);
+  for(const record of pendingUploads)await syncInvoiceRecord(record);
   renderArchive();
   showStatus('بایگانی با پایگاه دادهٔ مشترک همگام شد.');
  }catch(e){showStatus('اتصال به بایگانی مشترک برقرار نشد؛ اطلاعات روی همین دستگاه محفوظ است.',true)}
