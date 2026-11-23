@@ -210,6 +210,33 @@ export async function checkAuthRateLimit(db, request, action, identity = '') {
   return true
 }
 
+export async function isAdminTotpRateLimited(db, request, identity) {
+  const ip = request.headers.get('CF-Connecting-IP') || 'unknown-ip'
+  const keys = ['admin-totp:ip:' + ip, 'admin-totp:email:' + identity]
+  const now = Math.floor(Date.now() / 1000)
+  for (const key of keys) {
+    const bucket = await sha256Hex(key)
+    const row = await db.prepare('SELECT window_started_at, attempts, blocked_until FROM auth_rate_limits WHERE bucket = ?1 LIMIT 1').bind(bucket).first()
+    if (!row) continue
+    if (Number(row.blocked_until || 0) > now) return true
+    if (now - Number(row.window_started_at || 0) < 900 && Number(row.attempts || 0) >= 5) return true
+  }
+  return false
+}
+export async function recordFailedAdminTotp(db, request, identity) {
+  const ip = request.headers.get('CF-Connecting-IP') || 'unknown-ip'
+  const ipAllowed = await checkOneRateLimit(db, 'admin-totp:ip:' + ip, 900, 5)
+  const emailAllowed = await checkOneRateLimit(db, 'admin-totp:email:' + identity, 900, 5)
+  return ipAllowed && emailAllowed
+}
+export async function clearAdminTotpRateLimit(db, request, identity) {
+  const ip = request.headers.get('CF-Connecting-IP') || 'unknown-ip'
+  for (const key of ['admin-totp:ip:' + ip, 'admin-totp:email:' + identity]) {
+    const bucket = await sha256Hex(key)
+    await db.prepare('DELETE FROM auth_rate_limits WHERE bucket = ?1').bind(bucket).run()
+  }
+}
+
 export async function checkAdminSetupCodeRateLimit(db, request, identity) {
   const ip = request.headers.get('CF-Connecting-IP') || 'unknown-ip'
   const ipAllowed = await checkOneRateLimit(db, 'admin-setup-code:ip:' + ip, 3600, 3)
