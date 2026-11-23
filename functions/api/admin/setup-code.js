@@ -20,7 +20,7 @@ export async function onRequestPost({ request, env }) {
   if (!isSameOrigin(request)) return jsonResponse({ ok: false, message: 'مبدأ درخواست معتبر نیست.' }, 403)
   if (!hasDatabase(env)) return jsonResponse({ ok: false, message: 'پایگاه داده در دسترس نیست.' }, 503)
 
-  const adminExists = await env.DB.prepare("SELECT id FROM users WHERE role = 'admin' AND is_active = 1 LIMIT 1").first()
+  const adminExists = await env.DB.prepare("SELECT id FROM users WHERE role = 'admin' LIMIT 1").first()
   if (adminExists) return jsonResponse({ ok: false, message: 'یافت نشد.' }, 404)
 
   const parsed = await readJsonBody(request, 2048)
