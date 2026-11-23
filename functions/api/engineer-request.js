@@ -1,4 +1,4 @@
-import { checkEngineerRequestRateLimit, hasDatabase, isSameOrigin, jsonResponse, normalizeIranianMobile } from '../_shared/auth.js'
+import { checkEngineerRequestRateLimit, hasDatabase, isSameOrigin, jsonResponse, normalizeEmail, normalizeIranianMobile, validEmail } from '../_shared/auth.js'
 
 const MAX_FILE_BYTES = 10 * 1024 * 1024
 const ALLOWED_TYPES = new Set(['application/pdf', 'image/jpeg', 'image/png'])
@@ -47,7 +47,7 @@ export async function onRequestPost({ request, env }) {
   const allowed = await checkEngineerRequestRateLimit(env.DB, request)
   if (!allowed) return jsonResponse({ ok: false, code: 'REQUEST_RATE_LIMIT', message: 'سقف ثبت درخواست در این ساعت تکمیل شده است. لطفاً کمی بعد دوباره تلاش کنید.' }, 429)
 
-  const required = ['RESEND_API_KEY', 'RESEND_FROM_EMAIL', 'ENGINEER_REQUEST_EMAIL']
+  const required = ['RESEND_API_KEY', 'RESEND_FROM_EMAIL']
   const missing = required.filter((key) => !env[key])
   if (missing.length) {
     return jsonResponse({
@@ -104,9 +104,28 @@ export async function onRequestPost({ request, env }) {
     `توضیحات: ${notes || 'ندارد'}`,
   ].join('\n')
 
+  // An explicit office destination takes priority; otherwise deliver to the active admin account.
+  let requestRecipient = normalizeEmail(env.ENGINEER_REQUEST_EMAIL || '')
+  if (!validEmail(requestRecipient)) {
+    const adminRecipient = await env.DB.prepare(
+      "SELECT email FROM users WHERE role = 'admin' AND is_active = 1 LIMIT 1",
+    ).first()
+    requestRecipient = normalizeEmail(adminRecipient?.email || '')
+  }
+  if (!validEmail(requestRecipient)) {
+    await env.DB.prepare('UPDATE engineer_requests SET delivery_status = ?1, updated_at = ?2 WHERE id = ?3')
+      .bind('missing_recipient', new Date().toISOString(), requestId).run().catch(() => {})
+    return jsonResponse({
+      ok: false,
+      code: 'REQUEST_RECIPIENT_NOT_CONFIGURED',
+      message: 'درخواست در سامانه ثبت شد، اما ایمیل مدیر برای دریافت فایل پیدا نشد.',
+      requestId,
+    }, 503)
+  }
+
   const emailPayload = {
     from: env.RESEND_FROM_EMAIL,
-    to: [env.ENGINEER_REQUEST_EMAIL],
+    to: [requestRecipient],
     subject: `درخواست بررسی وال‌پست — ${name} — ${city}`,
     text: message,
     attachments: [{ filename: safeName, content: bytesToBase64(bytes) }],
