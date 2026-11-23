@@ -206,6 +206,13 @@ export async function checkAuthRateLimit(db, request, action, identity = '') {
   return true
 }
 
+export async function checkAdminSetupCodeRateLimit(db, request, identity) {
+  const ip = request.headers.get('CF-Connecting-IP') || 'unknown-ip'
+  const ipAllowed = await checkOneRateLimit(db, 'admin-setup-code:ip:' + ip, 3600, 3)
+  if (!ipAllowed) return false
+  return checkOneRateLimit(db, 'admin-setup-code:email:' + identity, 3600, 3)
+}
+
 export async function checkSiteEventRateLimit(db, request) {
   const ip = request.headers.get('CF-Connecting-IP') || 'unknown-ip'
   return checkOneRateLimit(db, 'site-events:ip:' + ip, 3600, 60)
