@@ -499,7 +499,7 @@ export default function AdminDashboard() {
             <div className="mw-admin-panel-heading">
               <div>
                 <h3>درخواست‌های «محاسبه توسط مهندس»</h3>
-                <p>وضعیت بررسی را از همین‌جا تغییر دهید. در صورت اتصال فضای ذخیره‌سازی، فایل نقشه از همین بخش قابل دانلود است؛ در غیر این صورت فایل به ایمیل دفتر ارسال می‌شود.</p>
+                <p>وضعیت بررسی را از همین‌جا تغییر دهید. برای جلوگیری از هزینه اضافه، فایل نقشه به پیوست ایمیل دفتر ارسال می‌شود؛ اگر ذخیره‌سازی ابری رایگان متصل نباشد، فایل را از پیوست همان ایمیل دریافت کنید.</p>
               </div>
               <div>
                 <span>{fa(engineerRequests.length)} مورد</span>
@@ -518,7 +518,7 @@ export default function AdminDashboard() {
                       <td><strong>{item.name}</strong></td>
                       <td dir="ltr">{item.phone}</td>
                       <td>{item.city}</td>
-                      <td><strong>{item.fileName}</strong><small>{fa(Math.round(item.fileSize / 1024))} کیلوبایت</small>{item.fileStored ? <a className="mw-admin-refresh" href={'/api/admin/engineer-requests?download=' + encodeURIComponent(item.id)} target="_blank" rel="noreferrer">دانلود فایل</a> : <small>فایل ذخیره دائمی نشده است</small>}</td>
+                      <td><strong>{item.fileName}</strong><small>{fa(Math.round(item.fileSize / 1024))} کیلوبایت</small>{item.fileStored ? <a className="mw-admin-refresh" href={'/api/admin/engineer-requests?download=' + encodeURIComponent(item.id)} target="_blank" rel="noreferrer">دانلود فایل</a> : <small>{item.deliveryStatus === 'sent' ? 'فایل به پیوست ایمیل دفتر ارسال شده؛ از ایمیل دانلود کنید' : item.deliveryStatus === 'failed' ? 'ارسال فایل ناموفق؛ درخواست در سامانه ثبت شده' : 'فایل هنوز ارسال نشده است'}</small>}</td>
                       <td>{item.deliveryStatus === 'sent' ? 'ارسال‌شده' : item.deliveryStatus === 'failed' ? 'ارسال ناموفق؛ اطلاعات درخواست ذخیره شده' : item.deliveryStatus === 'missing_recipient' ? 'ایمیل مدیر تنظیم نشده' : 'در انتظار ارسال'}</td>
                       <td><select aria-label={'وضعیت درخواست ' + item.name} value={item.status || 'new'} disabled={engineerRequestSaving === item.id} onChange={(event) => updateEngineerRequestStatus(item.id, event.target.value)}><option value="new">جدید</option><option value="reviewing">در حال بررسی</option><option value="need_info">نیازمند اطلاعات تکمیلی</option><option value="quoted">پیشنهاد قیمت ارسال شد</option><option value="completed">انجام‌شده</option><option value="rejected">ردشده</option></select></td>
                       <td>{item.notes || '—'}</td>
