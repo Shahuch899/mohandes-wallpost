@@ -786,7 +786,10 @@ export default function App() {
       if (Date.now() - lastActivity < 90 * 1000 && Date.now() - lastPing >= 60 * 1000) {
         lastPing = Date.now()
         try {
-          const response = await fetch('/api/auth/me', { credentials: 'same-origin', cache: 'no-store' })
+          const response = await fetch('/api/auth/admin-activity', {
+            method: 'POST', credentials: 'same-origin', cache: 'no-store',
+            headers: { 'Content-Type': 'application/json' }, body: '{}',
+          })
           if (!response.ok) {
             expired = true
             setAuthUser(null)
