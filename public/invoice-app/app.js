@@ -2,6 +2,7 @@
 'use strict';
 const STORAGE_KEY='mw_offline_quote_app_v1';
 const PRICE_KEY='mw_offline_quote_prices_v1';
+const ARCHIVE_KEY='mw_offline_quote_archive_v1';
 const VAT_RATE=0.10;
 const DENSITY=7850;
 const moneyFormatter=new Intl.NumberFormat('fa-IR');
@@ -72,6 +73,9 @@ if(initial.selected&&typeof initial.selected==='object'){
  });
 }
 let quantityDrafts={};
+let archiveInvoices=readJson(ARCHIVE_KEY,[]);
+if(!Array.isArray(archiveInvoices))archiveInvoices=[];
+let activeArchiveId=null;
 let activeGroup='10';
 function saveDraft(){
  const value={version:1,invoiceNo:invoiceNo,antiRust:antiRust,vat:vat,selected:selected,buyerName:$('#buyer-name').value,buyerPhone:$('#buyer-phone').value,buyerAddress:$('#buyer-address').value,buyerNotes:$('#buyer-notes').value};
@@ -136,7 +140,7 @@ function addProduct(id){
 function clearInvoice(){
  if(!Object.keys(selected).length&&!$('#buyer-name').value&&!$('#buyer-phone').value&&!$('#buyer-address').value&&!$('#buyer-notes').value)return;
  if(!confirm('اقلام و اطلاعات این پیش‌فاکتور پاک شود؟ قیمت‌های ویرایش‌شده باقی می‌مانند.'))return;
- selected={};quantityDrafts={};invoiceNo=newInvoiceNumber();antiRust=false;vat=false;
+ selected={};quantityDrafts={};activeArchiveId=null;invoiceNo=newInvoiceNumber();antiRust=false;vat=false;
  $('#anti-rust').checked=false;$('#vat').checked=false;
  $('#buyer-name').value='';$('#buyer-phone').value='';$('#buyer-address').value='';$('#buyer-notes').value='';
  $('#buyer-fields').open=false;renderAll();showStatus('پیش‌فاکتور جدید آماده است؛ قیمت‌های ذخیره‌شده باقی ماندند.');
@@ -193,6 +197,62 @@ function changeAllPrices(){
  catalog.forEach(function(p){prices[p.id].base=roundPrice(prices[p.id].base*(1+percent/100));prices[p.id].rust=roundPrice(prices[p.id].rust*(1+percent/100))});
  savePrices();renderAll();$('#price-search').value='';renderPriceEditor();showStatus('درصد تغییر روی همهٔ قیمت‌ها اعمال شد.');
 }
+
+function invoiceSnapshot(){
+ const now=new Date();
+ return {id:activeArchiveId||('inv-'+now.getTime()+'-'+Math.random().toString(36).slice(2,7)),invoiceNo:invoiceNo,date:now.toISOString(),buyerName:$('#buyer-name').value.trim(),buyerPhone:$('#buyer-phone').value.trim(),buyerAddress:$('#buyer-address').value.trim(),buyerNotes:$('#buyer-notes').value.trim(),antiRust:antiRust,vat:vat,selected:JSON.parse(JSON.stringify(selected)),total:totals().total,payments:[]};
+}
+function saveArchiveData(){try{localStorage.setItem(ARCHIVE_KEY,JSON.stringify(archiveInvoices))}catch(e){showStatus('فضای ذخیره بایگانی کافی نیست؛ فایل پشتیبان بگیر.',true)}}
+function saveToArchive(){
+ if(!Object.keys(selected).length){showStatus('برای ذخیره در بایگانی ابتدا کالا انتخاب کن.',true);return}
+ const record=invoiceSnapshot();const index=archiveInvoices.findIndex(x=>x.id===record.id);
+ if(index>=0){record.payments=Array.isArray(archiveInvoices[index].payments)?archiveInvoices[index].payments:[];archiveInvoices[index]=record}
+ else archiveInvoices.unshift(record);
+ activeArchiveId=record.id;saveArchiveData();renderArchive();
+ showStatus('پیش‌فاکتور '+record.invoiceNo+' در بایگانی ذخیره شد.');
+}
+function customerKey(record){return (digits(record.buyerPhone||'').trim()||String(record.buyerName||'').trim().toLowerCase()||'بدون‌نام');}
+function renderArchive(){
+ const query=($('#archive-search')&&$('#archive-search').value||'').trim().toLowerCase();
+ const filtered=archiveInvoices.filter(function(r){return [r.invoiceNo,r.buyerName,r.buyerPhone].join(' ').toLowerCase().includes(query)});
+ const total=archiveInvoices.reduce(function(s,r){return s+(Number(r.total)||0)},0);
+ const paid=archiveInvoices.reduce(function(s,r){return s+(Array.isArray(r.payments)?r.payments.reduce(function(a,p){return a+(Number(p.amount)||0)},0):0)},0);
+ const due=Math.max(0,total-paid);
+ $('#archive-stats').innerHTML='<div class="archive-stat"><small>تعداد فاکتورها</small><strong>'+fa(archiveInvoices.length)+'</strong></div><div class="archive-stat"><small>کل فروش ثبت‌شده</small><strong>'+fa(total)+' تومان</strong></div><div class="archive-stat"><small>ماندهٔ دریافتنی</small><strong>'+fa(due)+' تومان</strong></div>';
+ $('#archive-list').innerHTML=filtered.length?filtered.map(function(r){
+  const received=(r.payments||[]).reduce(function(s,p){return s+(Number(p.amount)||0)},0),balance=Math.max(0,(Number(r.total)||0)-received);
+  return '<article class="archive-entry" data-archive="'+esc(r.id)+'"><div class="archive-entry-top"><div><strong>'+esc(r.buyerName||'مشتری بدون نام')+'</strong><small>'+esc(r.invoiceNo)+' · '+esc(new Intl.DateTimeFormat("fa-IR").format(new Date(r.date)))+' · '+esc(r.buyerPhone||'بدون تلفن')+'</small></div><span class="archive-money">'+fa(r.total)+' تومان</span></div><div class="archive-balance"><span>مبلغ فاکتور<strong>'+fa(r.total)+'</strong></span><span>پرداختی<strong>'+fa(received)+'</strong></span><span>مانده<strong class="'+(balance?'due':'settled')+'">'+fa(balance)+'</strong></span></div><div class="archive-entry-actions"><button class="btn small" data-load="'+esc(r.id)+'" type="button">بازکردن / ویرایش</button><button class="btn small gold" data-payment="'+esc(r.id)+'" type="button">ثبت دریافت وجه</button><button class="btn small danger" data-delete-archive="'+esc(r.id)+'" type="button">حذف</button></div></article>';
+ }).join(''):'<div class="empty">فاکتوری با این مشخصات پیدا نشد.</div>';
+ const groups={};archiveInvoices.forEach(function(r){const key=customerKey(r);if(!groups[key])groups[key]={name:r.buyerName||'مشتری بدون نام',phone:r.buyerPhone||'',sales:0,paid:0,count:0};groups[key].sales+=Number(r.total)||0;groups[key].paid+=(r.payments||[]).reduce(function(s,p){return s+(Number(p.amount)||0)},0);groups[key].count++});
+ const customers=Object.values(groups).sort(function(a,b){return (b.sales-b.paid)-(a.sales-a.paid)});
+ $('#customer-ledger').innerHTML=customers.length?customers.map(function(c){const balance=Math.max(0,c.sales-c.paid);return '<article class="ledger-entry"><div class="ledger-entry-top"><div><strong>'+esc(c.name)+'</strong><small>'+esc(c.phone||'شماره ثبت نشده')+' · '+fa(c.count)+' فاکتور</small></div><span class="archive-money '+(balance?'due':'settled')+'">'+fa(balance)+' تومان بدهی</span></div><div class="ledger-values"><span>خرید: <strong>'+fa(c.sales)+' تومان</strong></span><span>پرداخت: <strong>'+fa(c.paid)+' تومان</strong></span><span>مانده: <strong>'+fa(balance)+' تومان</strong></span></div></article>'}).join(''):'<div class="empty">هنوز مشتری ثبت نشده است.</div>';
+}
+function loadArchive(id){
+ const r=archiveInvoices.find(function(x){return x.id===id});if(!r)return;
+ activeArchiveId=r.id;invoiceNo=r.invoiceNo;antiRust=!!r.antiRust;vat=!!r.vat;selected=JSON.parse(JSON.stringify(r.selected||{}));quantityDrafts={};
+ $('#anti-rust').checked=antiRust;$('#vat').checked=vat;$('#buyer-name').value=r.buyerName||'';$('#buyer-phone').value=r.buyerPhone||'';$('#buyer-address').value=r.buyerAddress||'';$('#buyer-notes').value=r.buyerNotes||'';
+ $('#buyer-fields').open=true;renderAll();$('#invoice-panel').scrollIntoView({behavior:'smooth',block:'start'});showStatus('فاکتور قبلی باز شد. پس از ویرایش، «ذخیره در بایگانی» را بزن.');
+}
+function recordPayment(id){
+ const r=archiveInvoices.find(function(x){return x.id===id});if(!r)return;
+ const paid=(r.payments||[]).reduce(function(s,p){return s+(Number(p.amount)||0)},0),balance=Math.max(0,(Number(r.total)||0)-paid);
+ if(!balance){showStatus('این فاکتور تسویه شده است.');return}
+ const raw=prompt('مبلغ دریافتی به تومان را وارد کن. مانده فعلی: '+fa(balance)+' تومان');
+ if(raw===null)return;const amount=Math.floor(numeric(raw));
+ if(!amount||amount>balance){alert('مبلغ باید بیشتر از صفر و حداکثر برابر مانده فاکتور باشد.');return}
+ const note=prompt('توضیح پرداخت (اختیاری):','')||'';
+ r.payments=Array.isArray(r.payments)?r.payments:[];r.payments.push({amount:amount,date:new Date().toISOString(),note:note});
+ saveArchiveData();renderArchive();showStatus('دریافت '+fa(amount)+' تومان ثبت شد.');
+}
+function exportArchive(){
+ const payload={app:'mohandes-wallpost-offline-archive',version:1,exportedAt:new Date().toISOString(),invoices:archiveInvoices};
+ const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download='mohandes-wallpost-archive-backup.json';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);showStatus('فایل پشتیبان بایگانی و حساب مشتریان آماده شد.');
+}
+function importArchive(file){
+ if(!file)return;const reader=new FileReader();reader.onload=function(){try{const data=JSON.parse(String(reader.result||''));if(data.app!=='mohandes-wallpost-offline-archive'||!Array.isArray(data.invoices))throw new Error('invalid');archiveInvoices=data.invoices.filter(function(r){return r&&r.id&&r.invoiceNo&&r.selected&&typeof r.selected==='object'});saveArchiveData();renderArchive();showStatus('بایگانی و حساب مشتریان بازیابی شد.')}catch(e){showStatus('فایل پشتیبان بایگانی معتبر نیست.',true)}};reader.readAsText(file);
+}
+
 $('#anti-rust').checked=antiRust;$('#vat').checked=vat;
 $('#buyer-name').value=initial.buyerName||'';$('#buyer-phone').value=initial.buyerPhone||'';$('#buyer-address').value=initial.buyerAddress||'';$('#buyer-notes').value=initial.buyerNotes||'';
 $$('.tab').forEach(function(button){button.addEventListener('click',function(){activeGroup=button.dataset.group;renderCatalog()})});
@@ -232,8 +292,21 @@ $('#reset-prices').addEventListener('click',function(){if(!confirm('همهٔ ق�
 $('#clear-invoice').addEventListener('click',clearInvoice);
 $('#new-invoice').addEventListener('click',clearInvoice);
 $('#new-invoice-top').addEventListener('click',clearInvoice);
-$('#print-invoice').addEventListener('click',function(){if(buildPrint())window.print()});
+$('#print-invoice').addEventListener('click',function(){if(buildPrint()){saveToArchive();window.print()}});
 $('#copy-invoice').addEventListener('click',copyInvoice);
-renderAll();
+
+$('#save-archive').addEventListener('click',saveToArchive);
+$('#archive-search').addEventListener('input',renderArchive);
+$('#archive-list').addEventListener('click',function(event){
+ const load=event.target.closest('[data-load]'),payment=event.target.closest('[data-payment]'),del=event.target.closest('[data-delete-archive]');
+ if(load)loadArchive(load.dataset.load);
+ if(payment)recordPayment(payment.dataset.payment);
+ if(del&&confirm('این فاکتور از بایگانی حذف شود؟')){archiveInvoices=archiveInvoices.filter(function(r){return r.id!==del.dataset.deleteArchive});saveArchiveData();renderArchive();showStatus('فاکتور از بایگانی حذف شد.')}
+});
+$('#export-archive').addEventListener('click',exportArchive);
+$('#import-archive').addEventListener('click',function(){$('#archive-file').click()});
+$('#archive-file').addEventListener('change',function(){importArchive(this.files&&this.files[0]);this.value=''});
+
+renderAll();renderArchive();
 if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('./sw.js',{scope:'./'}).then(function(){showStatus('برنامه برای استفادهٔ آفلاین آماده می‌شود.')}).catch(function(){showStatus('برنامه قابل استفاده است؛ ذخیرهٔ آفلاین مرورگر فعال نشد.',true)})})}
 })();
