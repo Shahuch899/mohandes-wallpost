@@ -34,10 +34,12 @@ export async function onRequestPost({ request, env }) {
     ).bind(email).first()
     if (!user) return jsonResponse({ ok: true, message: publicMessage })
 
-    if (!env.RESEND_API_KEY || !env.RESEND_FROM_EMAIL) {
-      console.error('Password recovery email configuration is incomplete.')
-      return jsonResponse({ ok: false, code: 'EMAIL_NOT_CONFIGURED', message: 'ارسال ایمیل بازیابی هنوز در سرور تنظیم نشده است.' }, 503)
+    if (!env.RESEND_API_KEY) {
+      console.error('Password recovery email API key is unavailable.')
+      return jsonResponse({ ok: false, code: 'EMAIL_NOT_CONFIGURED', message: 'کلید ارسال ایمیل در سرور تنظیم نشده است.' }, 503)
     }
+    // Use Resend's built-in sender unless a verified custom sender is configured.
+    const resendFromEmail = String(env.RESEND_FROM_EMAIL || '').trim() || 'onboarding@resend.dev'
 
     const token = tokenFromBytes(crypto.getRandomValues(new Uint8Array(32)))
     const tokenHash = await sha256Hex(token)
@@ -59,7 +61,7 @@ export async function onRequestPost({ request, env }) {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        from: env.RESEND_FROM_EMAIL,
+        from: resendFromEmail,
         to: [user.email],
         subject: 'بازیابی رمز عبور مهندس وال‌پست',
         html: '<div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;line-height:2;color:#20242b"><h2>بازیابی رمز عبور</h2><p>برای انتخاب رمز جدید روی دکمه زیر بزنید. این لینک فقط ۳۰ دقیقه اعتبار دارد و یک‌بار قابل استفاده است.</p><p><a href="' + resetUrl.href + '" style="display:inline-block;background:#f2bd27;color:#171717;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:bold">انتخاب رمز جدید</a></p><p>اگر این درخواست را نداده‌اید، این ایمیل را نادیده بگیرید.</p></div>',
