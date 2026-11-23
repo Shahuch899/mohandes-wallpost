@@ -22,7 +22,15 @@ export async function getPricingSettings(env) {
       'CREATE TABLE IF NOT EXISTS pricing_settings (id INTEGER PRIMARY KEY CHECK (id = 1), settings_json TEXT NOT NULL, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)'
     ).run()
     const row = await env.DB.prepare('SELECT settings_json, updated_at FROM pricing_settings WHERE id = 1').first()
-    if (!row?.settings_json) return { settings: DEFAULT_PRICING_SETTINGS, updatedAt: null }
+    if (!row?.settings_json) {
+      // Keep the first-run manual price identical across the admin panel and public catalog.
+      // The admin pricing endpoint already presents the current market average until a manual
+      // price is explicitly saved; the public catalog must use that same effective base price.
+      return {
+        settings: { ...DEFAULT_PRICING_SETTINGS, manualBasePricePerKg: Math.round(MARKET_PRICE_PER_KG) },
+        updatedAt: null,
+      }
+    }
 
     const saved = JSON.parse(row.settings_json)
     const settings = sanitizePricingSettings(saved)
