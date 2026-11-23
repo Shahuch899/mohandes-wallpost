@@ -1,6 +1,7 @@
 import {
-  createSession, deleteAllUserSessions, hasDatabase, isSameOrigin, jsonResponse,
-  readJsonBody, sessionCookie,
+  clearAdminTotpRateLimit, createSession, deleteAllUserSessions, hasDatabase,
+  isAdminTotpRateLimited, isSameOrigin, jsonResponse, readJsonBody,
+  recordFailedAdminTotp, sessionCookie,
 } from '../../../_shared/auth.js'
 import {
   clearPendingCookie, consumeAdminChallenge, decryptTotpSecret, ensureAdminTotpTables,
@@ -26,6 +27,9 @@ export async function onRequestPost({ request, env }) {
       if (challenge) await consumeAdminChallenge(env.DB, challenge)
       return jsonResponse({ ok: false, message: 'مهلت تأیید ورود پایان یافته است. دوباره وارد شوید.' }, 401, { 'Set-Cookie': clearPendingCookie() })
     }
+    if (await isAdminTotpRateLimited(env.DB, request, challenge.email)) {
+      return jsonResponse({ ok: false, message: 'کد Authenticator نادرست است.' }, 429)
+    }
     const record = await env.DB.prepare('SELECT encrypted_secret, iv, enabled FROM admin_totp WHERE user_id = ?1 LIMIT 1')
       .bind(challenge.user_id).first()
     if (!record) return jsonResponse({ ok: false, message: 'راه‌اندازی Authenticator کامل نیست. دوباره وارد شوید.' }, 401, { 'Set-Cookie': clearPendingCookie() })
@@ -33,9 +37,11 @@ export async function onRequestPost({ request, env }) {
     const valid = await verifyTotp(secret, code)
     if (!valid) {
       await failAdminChallenge(env.DB, challenge)
+      await recordFailedAdminTotp(env.DB, request, challenge.email)
       return jsonResponse({ ok: false, message: 'کد Authenticator نادرست است.' }, 401)
     }
 
+    await clearAdminTotpRateLimit(env.DB, request, challenge.email)
     if (Number(record.enabled) !== 1) {
       await env.DB.prepare('UPDATE admin_totp SET enabled = 1, updated_at = CURRENT_TIMESTAMP WHERE user_id = ?1')
         .bind(challenge.user_id).run()
