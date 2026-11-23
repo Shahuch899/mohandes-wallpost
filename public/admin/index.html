@@ -24,6 +24,16 @@ a{color:#efb94d;text-decoration:none;font-size:13px}
 </main>
 <script>
 const form=document.getElementById('login-form'),statusBox=document.getElementById('status'),button=document.getElementById('submit');
+(async()=>{
+ try{
+  const response=await fetch('/api/auth/me',{credentials:'same-origin',cache:'no-store'});
+  const data=await response.json().catch(()=>({}));
+  if(response.ok&&data.ok&&data.user&&data.user.role==='admin'){
+   statusBox.textContent='حساب مدیر قبلاً تأیید شده؛ در حال ورود به پنل…';
+   location.replace('/?admin=1');
+  }
+ }catch(error){statusBox.textContent='برای ورود، ایمیل و رمز عبور را وارد کنید.';}
+})();
 form.addEventListener('submit',async event=>{
  event.preventDefault();button.disabled=true;statusBox.textContent='در حال بررسی اطلاعات…';
  try{
