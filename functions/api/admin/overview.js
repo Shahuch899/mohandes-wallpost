@@ -18,12 +18,14 @@ export async function onRequestGet({ request, env }) {
   }
 
   try {
+    await env.DB.prepare(`CREATE TABLE IF NOT EXISTS invoices (id TEXT PRIMARY KEY, invoice_no TEXT NOT NULL, source TEXT NOT NULL, status TEXT NOT NULL, buyer_name TEXT NOT NULL DEFAULT '', buyer_phone TEXT NOT NULL DEFAULT '', buyer_address TEXT NOT NULL DEFAULT '', total_toman INTEGER NOT NULL DEFAULT 0, invoice_json TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)`).run()
     const now = new Date().toISOString()
     const stats = await env.DB.prepare(
       `SELECT
         (SELECT COUNT(*) FROM users) AS total_users,
         (SELECT COUNT(*) FROM projects) AS total_projects,
-        (SELECT COUNT(*) FROM sessions WHERE expires_at > ?1) AS active_sessions`
+        (SELECT COUNT(*) FROM sessions WHERE expires_at > ?1) AS active_sessions,
+        (SELECT COUNT(*) FROM invoices) AS total_invoices`
     ).bind(now).first()
 
     const recent = await env.DB.prepare(
@@ -48,6 +50,7 @@ export async function onRequestGet({ request, env }) {
         totalUsers: Number(stats?.total_users || 0),
         totalProjects: Number(stats?.total_projects || 0),
         activeSessions: Number(stats?.active_sessions || 0),
+        totalInvoices: Number(stats?.total_invoices || 0),
       },
       recentProjects: (recent.results || []).map((row) => ({
         id: row.id,
@@ -60,11 +63,10 @@ export async function onRequestGet({ request, env }) {
       })),
       unavailableModules: [
         'orders',
-        'invoices',
         'financialReports',
         'activityLogs',
       ],
-      notice: 'آمار فقط از کاربران، نشست‌ها و پروژه‌های ثبت‌شده در D1 محاسبه شده است. فروش و سفارش‌ها تا زمان اتصال جداول و APIهای واقعی نمایش داده نمی‌شوند.',
+      notice: 'آمار کاربران، پروژه‌ها، نشست‌ها و فاکتورها از پایگاه داده D1 خوانده می‌شود. سفارش‌های مستقل و گزارش‌های مالی تفصیلی هنوز به ماژول جداگانه نیاز دارند.',
     })
   } catch (error) {
     console.error('Admin overview failed:', error)
