@@ -1,4 +1,5 @@
 import { currentUser, hasDatabase, isSameOrigin, jsonResponse, readJsonBody } from '../../_shared/auth.js'
+import { recordAdminActivity } from '../../_shared/admin-activity.js'
 
 const MAX_BODY_BYTES = 60000
 const MAX_TOTAL = 1000000000000
@@ -116,6 +117,12 @@ export async function onRequestPost({ request, env }) {
   try {
     await ensureInvoiceTables(env.DB)
     await saveRecord(env.DB, record, source, requestedStatus)
+    await recordAdminActivity(env.DB, auth.user, 'invoice_saved', {
+      invoiceNo: record.invoiceNo,
+      source,
+      status: requestedStatus,
+      total: record.total,
+    })
     return jsonResponse({ ok: true, invoice: record })
   } catch (error) {
     console.error('Admin invoice save failed:', error)
@@ -146,6 +153,11 @@ export async function onRequestPut({ request, env }) {
     if (amount > balance || balance <= 0) return jsonResponse({ ok: false, message: 'مبلغ پرداخت نباید از مانده فاکتور بیشتر باشد.' }, 400)
     invoice.payments.push({ id: crypto.randomUUID(), amount, date: new Date().toISOString(), note })
     await saveRecord(env.DB, invoice, invoice.source || 'personal-app', invoice.status || 'issued')
+    await recordAdminActivity(env.DB, auth.user, 'invoice_payment_recorded', {
+      invoiceNo: invoice.invoiceNo,
+      amount,
+      remainingBalance: balance - amount,
+    })
     return jsonResponse({ ok: true, invoice })
   } catch (error) {
     console.error('Invoice payment save failed:', error)
