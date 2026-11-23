@@ -1,3 +1,5 @@
+import { sha256Hex } from './auth.js'
+
 const encoder = new TextEncoder()
 const PENDING_COOKIE = '__Host-mw_admin_pending'
 
@@ -98,7 +100,6 @@ export function clearPendingCookie() {
 export async function createAdminChallenge(db, userId) {
   await ensureAdminTotpTables(db)
   const token = base32Encode(crypto.getRandomValues(new Uint8Array(32)))
-  const { sha256Hex } = await import('./auth.js')
   const tokenHash = await sha256Hex(token)
   const expiresAt = new Date(Date.now() + 5 * 60 * 1000).toISOString()
   await db.prepare('DELETE FROM admin_login_challenges WHERE user_id = ?1').bind(userId).run()
@@ -109,7 +110,6 @@ export async function createAdminChallenge(db, userId) {
 export async function getAdminChallenge(request, db) {
   const token = readCookie(request, PENDING_COOKIE)
   if (!token) return null
-  const { sha256Hex } = await import('./auth.js')
   const tokenHash = await sha256Hex(token)
   return db.prepare(`SELECT c.id AS challenge_id, c.user_id, c.expires_at, c.attempts,
     u.email, u.password_hash, u.password_salt, u.role, u.is_active
