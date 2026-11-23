@@ -518,7 +518,7 @@ export default function AdminDashboard() {
                       <td><strong>{item.name}</strong></td>
                       <td dir="ltr">{item.phone}</td>
                       <td>{item.city}</td>
-                      <td><strong>{item.fileName}</strong><small>{fa(Math.round(item.fileSize / 1024))} کیلوبایت</small></td>
+                      <td><strong>{item.fileName}</strong><small>{fa(Math.round(item.fileSize / 1024))} کیلوبایت</small>{item.fileStored ? <a className="mw-admin-refresh" href={'/api/admin/engineer-requests?download=' + encodeURIComponent(item.id)} target="_blank" rel="noreferrer">دانلود فایل</a> : <small>فایل ذخیره دائمی نشده است</small>}</td>
                       <td>{item.deliveryStatus === 'sent' ? 'ارسال‌شده' : item.deliveryStatus === 'failed' ? 'ارسال ناموفق؛ اطلاعات درخواست ذخیره شده' : item.deliveryStatus === 'missing_recipient' ? 'ایمیل مدیر تنظیم نشده' : 'در انتظار ارسال'}</td>
                       <td><select aria-label={'وضعیت درخواست ' + item.name} value={item.status || 'new'} disabled={engineerRequestSaving === item.id} onChange={(event) => updateEngineerRequestStatus(item.id, event.target.value)}><option value="new">جدید</option><option value="reviewing">در حال بررسی</option><option value="need_info">نیازمند اطلاعات تکمیلی</option><option value="quoted">پیشنهاد قیمت ارسال شد</option><option value="completed">انجام‌شده</option><option value="rejected">ردشده</option></select></td>
                       <td>{item.notes || '—'}</td>
