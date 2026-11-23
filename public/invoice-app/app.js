@@ -2,6 +2,7 @@
 'use strict';
 const STORAGE_KEY='mw_offline_quote_app_v1';
 const PRICE_KEY='mw_offline_quote_prices_v1';
+const SITE_PRICE_KEY='mw_offline_quote_site_prices_v1';
 const ARCHIVE_KEY='mw_offline_quote_archive_v1';
 // archive-v2 keeps invoice and payment history on this device.
 const VAT_RATE=0.10;
@@ -66,22 +67,26 @@ async function syncCatalogFromWebsite(){
   if(!response.ok)throw new Error('catalog request failed');
   const payload=await response.json();
   if(!payload.ok||!Array.isArray(payload.products)||!payload.products.length)throw new Error('invalid catalog');
-  const oldById=byId,previousPrices=prices;
+  const oldById=byId,previousPrices=prices,previousSitePrices=readJson(SITE_PRICE_KEY,{}),nextSitePrices={};
   const nextCatalog=payload.products.filter(function(p){return p&&typeof p.id==='string'&&p.id&&Number.isFinite(Number(p.priceToman))});
   if(!nextCatalog.length)throw new Error('empty catalog');
   const nextPrices={};
   nextCatalog.forEach(function(p){
    const old=oldById[p.id],saved=previousPrices[p.id]||{};
-   const oldBase=old?Number(old.base):NaN,oldRust=old?Number(old.rust):NaN;
+   const baseline=previousSitePrices[p.id]||{};
+   const oldBase=Number.isFinite(Number(baseline.base))?Number(baseline.base):(old?Number(old.base):NaN);
+   const oldRust=Number.isFinite(Number(baseline.rust))?Number(baseline.rust):(old?Number(old.rust):NaN);
    const savedBase=Number(saved.base),savedRust=Number(saved.rust);
    const customBase=Number.isFinite(savedBase)&&Number.isFinite(oldBase)&&savedBase!==oldBase;
    const customRust=Number.isFinite(savedRust)&&Number.isFinite(oldRust)&&savedRust!==oldRust;
-   nextPrices[p.id]={base:customBase?savedBase:Math.round(Number(p.priceToman)),rust:customRust?savedRust:Math.round(Number(p.priceTomanWithAntiRust??p.priceToman))};
+   const websiteBase=Math.round(Number(p.priceToman)),websiteRust=Math.round(Number(p.priceTomanWithAntiRust??p.priceToman));
+   nextPrices[p.id]={base:customBase?savedBase:websiteBase,rust:customRust?savedRust:websiteRust};
+   nextSitePrices[p.id]={base:websiteBase,rust:websiteRust};
   });
   catalog=nextCatalog.map(function(p){return {...p,wall:p.wallCm==null?null:Number(p.wallCm),weight:Number(p.theoreticalWeightKg)||0,base:nextPrices[p.id].base,rust:nextPrices[p.id].rust}});
   byId=Object.fromEntries(catalog.map(function(p){return[p.id,p]}));
   prices=nextPrices;
-  try{localStorage.setItem(PRICE_KEY,JSON.stringify(prices))}catch(e){}
+  try{localStorage.setItem(PRICE_KEY,JSON.stringify(prices));localStorage.setItem(SITE_PRICE_KEY,JSON.stringify(nextSitePrices))}catch(e){}
   $('#save-indicator').textContent='کالاها و قیمت‌های سایت به‌روز شد';
   return true;
  }catch(e){$('#save-indicator').textContent='قیمت‌های ذخیره‌شدهٔ برنامه در حال استفاده است';return false}
