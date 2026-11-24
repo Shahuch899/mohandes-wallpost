@@ -75,7 +75,7 @@ jobs:
           for attempt in $(seq 1 60); do
             app_js="$(curl -fsS "${base_url}/invoice-app/app.js?deploy-check=${GITHUB_SHA}" || true)"
             sw_js="$(curl -fsS "${base_url}/invoice-app/sw.js?deploy-check=${GITHUB_SHA}" || true)"
-            if printf '%s' "$app_js" | grep -q 'syncCatalogFromWebsite' && printf '%s' "$sw_js" | grep -q 'invoice-app-v9'; then
+            if printf '%s' "$app_js" | grep -q 'syncCatalogFromWebsite' && printf '%s' "$sw_js" | grep -q 'invoice-app-v19'; then
               echo "Latest standalone invoice app assets are live at ${base_url}."
               exit 0
             fi
