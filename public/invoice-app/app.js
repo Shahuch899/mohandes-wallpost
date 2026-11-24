@@ -361,7 +361,12 @@ $('#invoice-items').addEventListener('change',function(event){
 });
 $('#invoice-items').addEventListener('click',function(event){const button=event.target.closest('[data-remove]');if(button){delete selected[button.dataset.remove];renderAll();showStatus('کالا از پیش‌فاکتور حذف شد.')}});
 $('#anti-rust').addEventListener('change',function(){antiRust=this.checked;renderAll()});
-$('#vat').addEventListener('change',function(){vat=this.checked;renderAll();showStatus(vat?'مالیات ۱۰٪ روی جمع پس از تخفیف اعمال شد.':'محاسبه مالیات غیرفعال شد.')});
+$('#vat').addEventListener('change',function(event){
+ vat=event.currentTarget.checked===true;
+ renderInvoice();
+ saveDraft();
+ showStatus(vat?'مالیات ۱۰٪ روی جمع پس از تخفیف اعمال شد.':'محاسبه مالیات غیرفعال شد.');
+});
 $('#steel-rate-enabled').addEventListener('change',function(){steelRateEnabled=this.checked;$('#steel-rate').disabled=!steelRateEnabled;renderAll();showStatus(steelRateEnabled?'قیمت قطعات ورق‌کاری با نرخ دستی ورق محاسبه می‌شود.':'قیمت‌های ذخیره‌شده محصولات استفاده می‌شوند.')});
 $('#steel-rate').addEventListener('change',function(){const value=Math.round(numeric(this.value));if(value<1000||value>10000000){this.value=String(steelRatePerKg);showStatus('قیمت ورق باید بین ۱٬۰۰۰ و ۱۰٬۰۰۰٬۰۰۰ تومان باشد.',true);return}steelRatePerKg=value;this.value=String(value);renderAll();showStatus('نرخ ورق به '+fa(value)+' تومان برای هر کیلو تغییر کرد.')});
 ['buyer-name','buyer-phone','buyer-address','buyer-notes'].forEach(function(id){$('#'+id).addEventListener('input',saveDraft)});
