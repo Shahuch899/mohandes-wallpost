@@ -63,8 +63,9 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .product-name strong{display:block;color:#2b323b;font-size:10px;line-height:1.65}
 .product-name small{display:block;color:#77818d;font-size:9px;line-height:1.5}
 .product-price{text-align:center;min-width:0}
-.product-price strong{display:block;color:#303640;font-size:10px;line-height:1.5;overflow-wrap:anywhere}
-.product-price small{color:#858d97;font-size:8px}
+.inline-price-input{display:block;width:100%;min-width:0;height:31px;padding:3px 2px;border:1px solid #e4d78e;border-radius:7px;text-align:center;background:#fffdf2;color:#252b33;font-size:10px;font-weight:800;direction:ltr}
+.inline-price-input:focus{outline:2px solid #e4c64b;border-color:#b49323;background:#fff}
+.product-price small{display:block;color:#858d97;font-size:7px;line-height:1.35;margin-top:2px}
 .qty-input{width:100%;min-width:0;height:31px;padding:3px;border:1px solid #dce1e8;border-radius:7px;text-align:center;background:#fff;color:#222;font-size:12px}
 .add-btn{width:100%;min-height:31px;padding:4px 3px;border:0;border-radius:7px;background:#252c35;color:#f4d85e;font-size:9px;font-weight:900}
 .pagination-note{text-align:center;margin:8px 0 0;color:#707987;font-size:10px}
@@ -186,7 +187,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
   </section>
 
   <section class="card">
-   <div class="section-head"><h2>انتخاب محصولات</h2><button class="btn small" id="open-prices" type="button">ویرایش قیمت‌ها</button></div>
+   <div class="section-head"><h2>انتخاب محصولات</h2><small class="note">قیمت هر کالا را مستقیم در همان ردیف تغییر بده</small></div>
    <div class="group-tabs" role="group" aria-label="گروه محصولات">
     <button class="tab active" data-group="10" type="button">دیوار ۱۰</button>
     <button class="tab" data-group="15" type="button">دیوار ۱۵</button>
@@ -197,7 +198,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
    <p class="pagination-note" id="catalog-count"></p>
   </section>
 
-  <section class="card">
+  <section class="card" hidden>
    <details class="price-manager" id="price-manager">
     <summary class="summary-line">مدیریت و تغییر قیمت کالاها</summary>
     <div class="price-manager-body">
