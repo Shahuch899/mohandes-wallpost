@@ -57,7 +57,7 @@ try {
   await adminPage.locator('form button[type="submit"]').click()
   await adminPostLoginNavigation
   await adminPage.locator('.main .topbar h1').waitFor({ state: 'visible', timeout: 30000 })
-  assert.equal(new URL(adminPage.url()).pathname.replace(/\\/+$/, ''), '/admin', 'Successful administrator login must remain on /admin')
+  assert.ok(['/admin', '/admin/'].includes(new URL(adminPage.url()).pathname), 'Successful administrator login must remain on /admin')
   assert.equal((await adminPage.locator('.main .topbar h1').innerText()).trim(), 'پنل مدیریت', 'Successful login must render the administrator panel')
   assert.equal(await adminPage.locator('input[name="totpCode"]').count(), 0, 'Authenticated admin must not be returned to the login screen')
   console.log('PASS: direct /admin route, noindex headers, TOTP login simulation and authenticated admin panel reload.')
