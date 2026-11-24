@@ -338,7 +338,7 @@ export default function App() {
   useEffect(() => {
     const currentState = window.history.state || {}
     if (!navigationInitialized.current) {
-      window.history.replaceState({ ...currentState, mwAppNavigation: true, selected }, '', adminLoginMode && selected === 'پنل مدیریت' ? '/admin' : (SECTION_TO_ROUTE[selected] || '/'))
+      window.history.replaceState({ ...currentState, mwAppNavigation: true, selected }, '', adminLoginMode && selected === 'پنل مدیریت' ? '/admin/' : (SECTION_TO_ROUTE[selected] || '/'))
       navigationInitialized.current = true
       return
     }
@@ -348,7 +348,7 @@ export default function App() {
       return
     }
 
-    window.history.pushState({ ...currentState, mwAppNavigation: true, selected }, '', adminLoginMode && selected === 'پنل مدیریت' ? '/admin' : (SECTION_TO_ROUTE[selected] || '/'))
+    window.history.pushState({ ...currentState, mwAppNavigation: true, selected }, '', adminLoginMode && selected === 'پنل مدیریت' ? '/admin/' : (SECTION_TO_ROUTE[selected] || '/'))
   }, [selected, adminLoginMode])
 
   useEffect(() => {
@@ -505,7 +505,7 @@ export default function App() {
     if (authUser?.role === 'admin') {
       setAuthPanelOpen(false)
       if (window.location.pathname.replace(/\/+$/, '') !== '/admin') {
-        window.history.replaceState({ ...(window.history.state || {}), mwAppNavigation: true, selected: 'پنل مدیریت' }, '', '/admin')
+        window.history.replaceState({ ...(window.history.state || {}), mwAppNavigation: true, selected: 'پنل مدیریت' }, '', '/admin/')
       }
     } else if (!authLoading) {
       setAuthPanelOpen(true)
@@ -663,14 +663,9 @@ export default function App() {
           setAuthMessage(data.message || 'کد Authenticator تأیید نشد.')
           return
         }
-        setUserStorageReady(false)
-        setAuthUser(data.user)
-        setAuthForm({ email: data.user.email, password: '', totpCode: '' })
-        setAdminAuthStep('password')
-        setTotpSecret('')
-        setAuthPanelOpen(false)
-        setSelected('پنل مدیریت')
-        window.history.replaceState({ ...(window.history.state || {}), mwAppNavigation: true, selected: 'پنل مدیریت' }, '', '/admin')
+        // Re-enter through the dedicated route so the newly issued HttpOnly
+        // session cookie is verified by /api/auth/me before the admin panel renders.
+        window.location.replace('/admin/')
         return
       }
 
@@ -743,15 +738,16 @@ export default function App() {
         return
       }
 
+      if (adminLoginMode && data.user.role === 'admin') {
+        window.location.replace('/admin/')
+        return
+      }
       setUserStorageReady(false)
       setAuthUser(data.user)
       setAuthForm({ email, password: '', totpCode: '' })
       setAuthMessage('')
       setAuthPanelOpen(false)
-      if (adminLoginMode && data.user.role === 'admin') {
-        setSelected('پنل مدیریت')
-        window.history.replaceState({ ...(window.history.state || {}), mwAppNavigation: true, selected: 'پنل مدیریت' }, '', '/admin')
-      } else if (data.user.role === 'admin') setSelected('پنل مدیریت')
+      if (data.user.role === 'admin') setSelected('پنل مدیریت')
     } catch (error) {
       console.error('Authentication request failed:', error)
       setAuthMessage('ارتباط با سرور برقرار نشد. اتصال اینترنت و انتشار Cloudflare را بررسی کنید.')
@@ -797,7 +793,7 @@ export default function App() {
         await fetch('/api/auth/logout', {
           method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: '{}',
         }).catch(() => {})
-        window.location.replace('/admin')
+        window.location.replace('/admin/')
         return
       }
       if (Date.now() - lastActivity < 90 * 1000 && Date.now() - lastPing >= 60 * 1000) {
@@ -812,7 +808,7 @@ export default function App() {
             setAuthUser(null)
             setAuthPanelOpen(true)
             setAuthMessage('نشست مدیر به پایان رسیده است؛ دوباره وارد شوید.')
-            window.location.replace('/admin')
+            window.location.replace('/admin/')
           }
         } catch {
           // The server remains authoritative; a later request will revalidate the session.
