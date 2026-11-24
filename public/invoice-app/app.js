@@ -286,6 +286,9 @@ async function syncArchiveWithServer(){
   showArchiveSyncStatus('همگام‌سازی ناموفق بود: '+(e&&e.message?e.message:'خطای ناشناخته')+'؛ اطلاعات روی گوشی محفوظ است.',true);
  }
 }
+// Expose archive sync before the remaining UI initialization, so the bridge can still invoke it if a later UI handler fails.
+window.mwSyncArchiveWithServer=syncArchiveWithServer;
+
 function invoiceSnapshot(){
  const now=new Date();
  const existing=activeArchiveId?archiveInvoices.find(function(record){return record.id===activeArchiveId}):null;
@@ -416,7 +419,6 @@ $('#archive-list').addEventListener('click',function(event){
  if(del&&confirm('این فاکتور از بایگانی حذف شود؟')){archiveInvoices=archiveInvoices.filter(function(r){return r.id!==del.dataset.deleteArchive});saveArchiveData();renderArchive();showStatus('فاکتور از بایگانی حذف شد.')}
 });
 $('#export-archive').addEventListener('click',exportArchive);
-window.mwSyncArchiveWithServer=syncArchiveWithServer;
 $('#import-archive').addEventListener('click',function(){$('#archive-file').click()});
 $('#archive-file').addEventListener('change',function(){importArchive(this.files&&this.files[0]);this.value=''});
 
