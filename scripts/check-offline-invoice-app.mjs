@@ -4,6 +4,11 @@ import { chromium } from 'playwright'
 const baseUrl = process.env.BASE_URL || 'https://mohandes-wallpost.pages.dev'
 const browser = await chromium.launch({ headless: true })
 
+function moneyValue(value) {
+  const digitMap = { '۰':'0','۱':'1','۲':'2','۳':'3','۴':'4','۵':'5','۶':'6','۷':'7','۸':'8','۹':'9','٠':'0','١':'1','٢':'2','٣':'3','٤':'4','٥':'5','٦':'6','٧':'7','٨':'8','٩':'9' }
+  return Number(String(value || '').replace(/[۰-۹٠-٩]/g, (digit) => digitMap[digit]).replace(/[^0-9]/g, '') || 0)
+}
+
 try {
   const page = await browser.newPage({
     viewport: { width: 390, height: 844 },
@@ -77,8 +82,21 @@ try {
   await page.locator('#buyer-name').fill('آزمایش پیش‌فاکتور آفلاین')
   await page.locator('#buyer-phone').fill('09120000000')
   await page.locator('#buyer-address').fill('نشانی آزمایشی')
+  const beforeVatValues = await page.locator('#totals strong').allTextContents()
+  assert.equal(beforeVatValues.length, 5, 'Offline invoice summary must show subtotal, discount, taxable base, VAT and payable total')
+  const beforeTaxable = moneyValue(beforeVatValues[2])
+  const beforePayable = moneyValue(beforeVatValues[4])
+  assert.equal(moneyValue(beforeVatValues[3]), 0, 'Offline VAT must start at zero')
+  assert.equal(beforePayable, beforeTaxable, 'Offline payable total must equal discounted base while VAT is off')
   await page.locator('#vat').check()
+  const afterVatValues = await page.locator('#totals strong').allTextContents()
+  const expectedVat = Math.round(beforeTaxable * 0.10)
+  assert.equal(moneyValue(afterVatValues[3]), expectedVat, 'Offline VAT amount must equal 10% of the discounted base')
+  assert.equal(moneyValue(afterVatValues[4]), beforePayable + expectedVat, 'Offline payable total must increase by the VAT amount')
   await page.locator('#anti-rust').check()
+  const afterRustValues = await page.locator('#totals strong').allTextContents()
+  assert.equal(moneyValue(afterRustValues[3]), Math.round(moneyValue(afterRustValues[2]) * 0.10), 'Offline VAT must recalculate after anti-rust changes item prices')
+  assert.equal(moneyValue(afterRustValues[4]), moneyValue(afterRustValues[2]) + moneyValue(afterRustValues[3]), 'Offline total must equal taxable base plus VAT after anti-rust')
   const rustUnitText = await invoiceRow.locator('.item-fields label:nth-child(2) strong').innerText()
   const rustUnit = Number(rustUnitText.replace(/[۰-۹]/g, (digit) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit))).replace(/[^\d]/g, ''))
   assert.ok(rustUnit >= 250000, 'Invoice must use the edited anti-rust unit price')
