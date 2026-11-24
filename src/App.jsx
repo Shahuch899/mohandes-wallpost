@@ -504,7 +504,7 @@ export default function App() {
     setSelected('پنل مدیریت')
     if (authUser?.role === 'admin') {
       setAuthPanelOpen(false)
-      if (window.location.pathname.replace(/\/+$/) !== '/admin') {
+      if (window.location.pathname.replace(/\/+$/, '') !== '/admin') {
         window.history.replaceState({ ...(window.history.state || {}), mwAppNavigation: true, selected: 'پنل مدیریت' }, '', '/admin')
       }
     } else if (!authLoading) {
