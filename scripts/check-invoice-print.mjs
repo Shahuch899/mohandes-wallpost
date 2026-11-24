@@ -5,7 +5,64 @@ import { writeFile } from 'node:fs/promises'
 const baseUrl = process.env.BASE_URL || 'https://mohandes-wallpost.pages.dev'
 const browser = await chromium.launch({ headless: true })
 
+function moneyValue(value) {
+  const digitMap = { '۰':'0','۱':'1','۲':'2','۳':'3','۴':'4','۵':'5','۶':'6','۷':'7','۸':'8','۹':'9','٠':'0','١':'1','٢':'2','٣':'3','٤':'4','٥':'5','٦':'6','٧':'7','٨':'8','٩':'9' }
+  return Number(String(value || '').replace(/[۰-۹٠-٩]/g, (digit) => digitMap[digit]).replace(/[^0-9]/g, '') || 0)
+}
+
 try {
+  // Admin route smoke test: the direct route must not fall back to the homepage.
+  const adminPage = await browser.newPage({ viewport: { width: 390, height: 844 } })
+  const adminUrl = new URL('/admin/', baseUrl)
+  adminUrl.searchParams.set('admin-route-check', String(Date.now()))
+  const adminResponse = await adminPage.goto(adminUrl.toString(), { waitUntil: 'domcontentloaded', timeout: 45000 })
+  assert.equal(adminResponse?.status(), 200, 'Admin route must return HTTP 200')
+  assert.equal(new URL(adminPage.url()).pathname.replace(/\/+$/, ''), '/admin', 'Admin route must remain under /admin')
+  await adminPage.locator('input[type="email"]').waitFor({ state: 'visible', timeout: 30000 })
+  assert.match(adminResponse?.headers()['x-robots-tag'] || '', /noindex/i, 'Admin response must be noindex')
+  assert.match(await adminPage.locator('meta[name="robots"]').getAttribute('content') || '', /noindex/i, 'Admin document must include a noindex meta tag')
+  assert.ok(await adminPage.getByRole('heading', { name: 'ورود مدیر' }).isVisible(), 'Admin route must display the administrator login screen')
+
+  // Exercise the complete password -> TOTP -> authenticated admin-page reload
+  // with mocked auth responses; this does not use or modify a real account.
+  let mockedAdminSession = false
+  const mockedAdmin = { id: 'mock-admin', email: 'admin-test@example.com', role: 'admin' }
+  await adminPage.route('**/api/auth/me', async (route) => {
+    if (!mockedAdminSession) return route.continue()
+    return route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ ok: true, user: mockedAdmin }),
+    })
+  })
+  await adminPage.route('**/api/auth/login', (route) => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({ ok: true, requiresTotp: true, message: 'کد آزمایشی' }),
+  }))
+  await adminPage.route('**/api/auth/admin-totp/verify', async (route) => {
+    mockedAdminSession = true
+    return route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ ok: true, user: mockedAdmin }),
+    })
+  })
+  await adminPage.locator('input[name="email"]').fill(mockedAdmin.email)
+  await adminPage.locator('input[name="password"]').fill('mock-password-not-used')
+  await adminPage.locator('form button[type="submit"]').click()
+  await adminPage.locator('input[name="totpCode"]').waitFor({ state: 'visible' })
+  await adminPage.locator('input[name="totpCode"]').fill('123456')
+  const adminPostLoginNavigation = adminPage.waitForNavigation({ waitUntil: 'domcontentloaded', timeout: 30000 })
+  await adminPage.locator('form button[type="submit"]').click()
+  await adminPostLoginNavigation
+  await adminPage.locator('.main .topbar h1').waitFor({ state: 'visible', timeout: 30000 })
+  assert.ok(['/admin', '/admin/'].includes(new URL(adminPage.url()).pathname), 'Successful administrator login must remain on /admin')
+  assert.equal((await adminPage.locator('.main .topbar h1').innerText()).trim(), 'پنل مدیریت', 'Successful login must render the administrator panel')
+  assert.equal(await adminPage.locator('input[name="totpCode"]').count(), 0, 'Authenticated admin must not be returned to the login screen')
+  console.log('PASS: direct /admin route, noindex headers, TOTP login simulation and authenticated admin panel reload.')
+  await adminPage.close()
+
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1 })
   page.setDefaultTimeout(20000)
 
@@ -170,12 +227,23 @@ try {
   const vatSummary = page.locator('.customer-invoice-total.customer-invoice-summary-screen')
   const beforeOptionsSummary = await vatSummary.innerText()
   assert.ok(beforeOptionsSummary.includes('مالیات بر ارزش افزوده (اعمال نشده)'), 'VAT must be off until the customer enables its checkbox')
+  const beforeVatValues = await vatSummary.locator('strong').allTextContents()
+  assert.equal(beforeVatValues.length, 5, 'Invoice summary must show subtotal, discount, taxable base, VAT and payable total')
+  const beforeTaxable = moneyValue(beforeVatValues[2])
+  const beforeVat = moneyValue(beforeVatValues[3])
+  const beforePayable = moneyValue(beforeVatValues[4])
+  assert.equal(beforeVat, 0, 'VAT amount must be zero while the checkbox is off')
+  assert.equal(beforePayable, beforeTaxable, 'Payable total must equal the discounted base while VAT is off')
 
   const vatToggle = page.locator('input[aria-label="محاسبه مالیات بر ارزش افزوده"]')
   assert.equal(await vatToggle.isChecked(), false, 'VAT must be an independent, initially unchecked option')
   await vatToggle.check()
   const withVatSummary = await vatSummary.innerText()
   assert.ok(withVatSummary.includes('مالیات بر ارزش افزوده (۱۰٪)'), 'VAT must be calculated only after its checkbox is enabled')
+  const withVatValues = await vatSummary.locator('strong').allTextContents()
+  const expectedVat = Math.round(beforeTaxable * 0.10)
+  assert.equal(moneyValue(withVatValues[3]), expectedVat, 'Website VAT amount must equal 10% of the discounted base')
+  assert.equal(moneyValue(withVatValues[4]), beforePayable + expectedVat, 'Website payable total must increase by the VAT amount')
 
   const firstUnitPrice = page.locator('.customer-invoice-table tbody tr').first().locator('td').nth(3)
   const baseUnitPrice = (await firstUnitPrice.innerText()).trim()
@@ -190,6 +258,9 @@ try {
   const afterRustSummary = await vatSummary.innerText()
   assert.ok(afterRustSummary.includes('جمع کل اقلام (با ضدزنگ)'), 'The invoice subtotal must include anti-rust within item prices')
   assert.ok(afterRustSummary.includes('مالیات بر ارزش افزوده (۱۰٪)'), 'VAT must remain itemized after anti-rust is selected')
+  const afterRustValues = await vatSummary.locator('strong').allTextContents()
+  assert.equal(moneyValue(afterRustValues[3]), Math.round(moneyValue(afterRustValues[2]) * 0.10), 'Website VAT must be recalculated after anti-rust changes item prices')
+  assert.equal(moneyValue(afterRustValues[4]), moneyValue(afterRustValues[2]) + moneyValue(afterRustValues[3]), 'Website total must equal taxable base plus VAT after anti-rust');
 
   await page.emulateMedia({ media: 'print' })
   await page.evaluate(() => document.fonts.ready)

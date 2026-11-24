@@ -21,7 +21,7 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
           <img src="/images/mohandes-wallpost-logo.svg" alt="مهندس وال‌پست" width="600" height="248" decoding="async" />
         </a>
         <a
-          href="/admin"
+          href="/admin/"
           aria-label="ورود مدیر سامانه"
           style={{ marginInlineStart: 'auto', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: '7px 11px', border: '1px solid #e2bf43', borderRadius: '8px', color: '#775a04', background: '#fff9df', textDecoration: 'none', fontSize: '12px', fontWeight: 800, whiteSpace: 'nowrap' }}
         >
@@ -86,7 +86,7 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
           {userEmail
             ? <button type="button" onClick={() => goTo('مدیریت پروژه‌ها')}>حساب من</button>
             : <button type="button" onClick={() => onAccount()}>ورود مشتریان</button>}
-          <a href="/admin" aria-label="ورود مدیر سامانه">ورود مدیر</a>
+          <a href="/admin/" aria-label="ورود مدیر سامانه">ورود مدیر</a>
         </div>
         <div className="mw-home-minimal-footer-bottom">
           <span>© مهندس وال‌پست</span>
