@@ -338,7 +338,7 @@ export default function App() {
   useEffect(() => {
     const currentState = window.history.state || {}
     if (!navigationInitialized.current) {
-      window.history.replaceState({ ...currentState, mwAppNavigation: true, selected }, '', SECTION_TO_ROUTE[selected] || '/')
+      window.history.replaceState({ ...currentState, mwAppNavigation: true, selected }, '', adminLoginMode && selected === 'پنل مدیریت' ? '/admin' : (SECTION_TO_ROUTE[selected] || '/'))
       navigationInitialized.current = true
       return
     }
@@ -348,8 +348,8 @@ export default function App() {
       return
     }
 
-    window.history.pushState({ ...currentState, mwAppNavigation: true, selected }, '', SECTION_TO_ROUTE[selected] || '/')
-  }, [selected])
+    window.history.pushState({ ...currentState, mwAppNavigation: true, selected }, '', adminLoginMode && selected === 'پنل مدیریت' ? '/admin' : (SECTION_TO_ROUTE[selected] || '/'))
+  }, [selected, adminLoginMode])
 
   useEffect(() => {
     function handleAppPopState(event) {
