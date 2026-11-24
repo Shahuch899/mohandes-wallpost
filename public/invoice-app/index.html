@@ -177,7 +177,11 @@ button:disabled{opacity:.45;cursor:not-allowed}
    <div class="section-head"><h2>تنظیمات محاسبه</h2><small>قابل تغییر برای هر فاکتور</small></div>
    <div class="options-grid">
     <label class="option"><input id="anti-rust" type="checkbox"><span><strong>افزودن ضدزنگ</strong><small>اعمال قیمت پوشش‌دار هر قلم</small></span></label>
-    <label class="option"><input id="vat" type="checkbox"><span><strong>مالیات بر ارزش افزوده ۱۰٪</strong><small>محاسبه پس از تخفیف</small></span></label>
+    <label class="option"><input id="vat" type="checkbox"><span><strong>مالیات بر ارزش افزوده ۱۰٪</strong><small>محاسبه مستقیم روی جمع پس از تخفیف و درج در چاپ</small></span></label>
+    <label class="option"><input id="steel-rate-enabled" type="checkbox"><span><strong>تعیین دستی قیمت روز ورق</strong><small>با فعال‌کردن این گزینه، قیمت قطعات ورق‌کاری بر اساس نرخ واردشده محاسبه می‌شود.</small></span></label>
+    <label class="field" id="steel-rate-field">قیمت روز هر کیلو ورق (تومان)
+     <input id="steel-rate" type="number" min="1000" max="10000000" step="1000" inputmode="numeric" value="185000" disabled>
+    </label>
    </div>
   </section>
 

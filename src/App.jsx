@@ -500,6 +500,19 @@ export default function App() {
   }, [authEnabled])
 
   useEffect(() => {
+    if (!adminLoginMode) return
+    setSelected('پنل مدیریت')
+    if (authUser?.role === 'admin') {
+      setAuthPanelOpen(false)
+      if (window.location.pathname.replace(/\/+$/, '') !== '/admin') {
+        window.history.replaceState({ ...(window.history.state || {}), mwAppNavigation: true, selected: 'پنل مدیریت' }, '', '/admin')
+      }
+    } else if (!authLoading) {
+      setAuthPanelOpen(true)
+    }
+  }, [adminLoginMode, authUser?.role, authLoading])
+
+  useEffect(() => {
     if (!authEnabled || authLoading || !authUser?.id) return
     let cancelled = false
 
@@ -657,6 +670,7 @@ export default function App() {
         setTotpSecret('')
         setAuthPanelOpen(false)
         setSelected('پنل مدیریت')
+        window.history.replaceState({ ...(window.history.state || {}), mwAppNavigation: true, selected: 'پنل مدیریت' }, '', '/admin')
         return
       }
 
@@ -734,7 +748,10 @@ export default function App() {
       setAuthForm({ email, password: '', totpCode: '' })
       setAuthMessage('')
       setAuthPanelOpen(false)
-      if (data.user.role === 'admin') setSelected('پنل مدیریت')
+      if (adminLoginMode && data.user.role === 'admin') {
+        setSelected('پنل مدیریت')
+        window.history.replaceState({ ...(window.history.state || {}), mwAppNavigation: true, selected: 'پنل مدیریت' }, '', '/admin')
+      } else if (data.user.role === 'admin') setSelected('پنل مدیریت')
     } catch (error) {
       console.error('Authentication request failed:', error)
       setAuthMessage('ارتباط با سرور برقرار نشد. اتصال اینترنت و انتشار Cloudflare را بررسی کنید.')
