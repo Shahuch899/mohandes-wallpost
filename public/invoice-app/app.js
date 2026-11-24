@@ -415,7 +415,7 @@ $('#steel-rate').addEventListener('change',function(){const value=Math.round(num
 ['buyer-name','buyer-phone','buyer-address','buyer-notes'].forEach(function(id){$('#'+id).addEventListener('input',saveDraft)});
 $('#buyer-name').addEventListener('change',fillSavedCustomer);
 $('#price-manager').addEventListener('toggle',function(){if(this.open)renderPriceEditor()});
-$('#open-prices').addEventListener('click',function(){$('#price-manager').open=true;$('#price-manager').scrollIntoView({behavior:'smooth',block:'start'})});
+
 $('#price-search').addEventListener('input',renderPriceEditor);
 $('#price-edit-list').addEventListener('change',function(event){
  const id=event.target.dataset.price,kind=event.target.dataset.kind;
