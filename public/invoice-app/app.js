@@ -416,7 +416,7 @@ $('#archive-list').addEventListener('click',function(event){
  if(del&&confirm('این فاکتور از بایگانی حذف شود؟')){archiveInvoices=archiveInvoices.filter(function(r){return r.id!==del.dataset.deleteArchive});saveArchiveData();renderArchive();showStatus('فاکتور از بایگانی حذف شد.')}
 });
 $('#export-archive').addEventListener('click',exportArchive);
-$('#sync-archive').addEventListener('click',syncArchiveWithServer);
+window.mwSyncArchiveWithServer=syncArchiveWithServer;
 $('#import-archive').addEventListener('click',function(){$('#archive-file').click()});
 $('#archive-file').addEventListener('change',function(){importArchive(this.files&&this.files[0]);this.value=''});
 
