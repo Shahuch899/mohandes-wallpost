@@ -164,7 +164,7 @@ function totals(){
  return{subtotal:subtotal,discount:discount,taxable:taxable,tax:tax,total:taxable+tax};
 }
 function renderCatalog(){
- $('.tab').forEach(function(b){b.classList.toggle('active',b.dataset.group===activeGroup)});
+ $$('.tab').forEach(function(b){b.classList.toggle('active',b.dataset.group===activeGroup)});
  const list=catalog.filter(function(p){return activeGroup==='connections'?p.wall===null:p.wall===Number(activeGroup)});
  const kind=antiRust?'rust':'base';
  $('#catalog-list').innerHTML='<div class="catalog-head"><span>شرح کالا</span><span>قیمت هر واحد (تومان)</span><span>تعداد</span><span>افزودن</span></div>'+list.map(function(p){
