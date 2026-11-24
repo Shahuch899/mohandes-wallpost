@@ -280,7 +280,7 @@ async function syncArchiveWithServer(){
 function invoiceSnapshot(){
  const now=new Date();
  const existing=activeArchiveId?archiveInvoices.find(function(record){return record.id===activeArchiveId}):null;
- return {id:activeArchiveId||('inv-'+now.getTime()+'-'+Math.random().toString(36).slice(2,7)),invoiceNo:invoiceNo,date:existing&&existing.date?existing.date:now.toISOString(),updatedAt:now.toISOString(),source:activeArchiveSource||getInvoiceSource(),status:activeArchiveStatus||'issued',buyerName:$('#buyer-name').value.trim(),buyerPhone:$('#buyer-phone').value.trim(),buyerAddress:$('#buyer-address').value.trim(),buyerNotes:$('#buyer-notes').value.trim(),antiRust:antiRust,vat:vat,selected:JSON.parse(JSON.stringify(selected)),total:totals().total,payments:[]};
+ return {id:activeArchiveId||('inv-'+now.getTime()+'-'+Math.random().toString(36).slice(2,7)),invoiceNo:invoiceNo,date:existing&&existing.date?existing.date:now.toISOString(),updatedAt:now.toISOString(),source:activeArchiveSource||getInvoiceSource(),status:activeArchiveStatus||'issued',buyerName:$('#buyer-name').value.trim(),buyerPhone:$('#buyer-phone').value.trim(),buyerAddress:$('#buyer-address').value.trim(),buyerNotes:$('#buyer-notes').value.trim(),antiRust:antiRust,vat:vat,steelRateEnabled:steelRateEnabled,steelRatePerKg:steelRatePerKg,selected:JSON.parse(JSON.stringify(selected)),total:totals().total,payments:[]};
 }
 function saveArchiveData(){try{localStorage.setItem(ARCHIVE_KEY,JSON.stringify(archiveInvoices))}catch(e){showStatus('فضای ذخیره بایگانی کافی نیست؛ فایل پشتیبان بگیر.',true)}}
 function saveToArchive(){
