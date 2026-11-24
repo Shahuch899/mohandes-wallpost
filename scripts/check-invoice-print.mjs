@@ -107,6 +107,39 @@ try {
       .filter((item) => item.left < -1 || item.right > innerWidth + 1)
       .sort((a, b) => Math.max(Math.abs(a.left), Math.abs(a.right - innerWidth)) - Math.max(Math.abs(b.left), Math.abs(b.right - innerWidth)))
       .slice(-20)
+    const clippedContainers = [...document.querySelectorAll('body *')]
+      .filter(visible)
+      .map((element) => {
+        const style = getComputedStyle(element)
+        return {
+          selector: selector(element),
+          clientWidth: element.clientWidth,
+          scrollWidth: element.scrollWidth,
+          overflowX: style.overflowX,
+          rect: {
+            left: Math.round(element.getBoundingClientRect().left * 10) / 10,
+            right: Math.round(element.getBoundingClientRect().right * 10) / 10,
+          },
+        }
+      })
+      .filter((item) => ['hidden', 'clip'].includes(item.overflowX) && item.scrollWidth > item.clientWidth + 4)
+      .sort((a, b) => (b.scrollWidth - b.clientWidth) - (a.scrollWidth - a.clientWidth))
+      .slice(0, 20)
+    const images = [...document.querySelectorAll('.mw-public-site img')].map((element) => {
+      const rect = element.getBoundingClientRect()
+      const style = getComputedStyle(element)
+      return {
+        alt: element.alt,
+        selector: selector(element),
+        left: Math.round(rect.left * 10) / 10,
+        right: Math.round(rect.right * 10) / 10,
+        width: Math.round(rect.width * 10) / 10,
+        naturalWidth: element.naturalWidth,
+        naturalHeight: element.naturalHeight,
+        objectFit: style.objectFit,
+        maxWidth: style.maxWidth,
+      }
+    })
     const metrics = {
       innerWidth,
       visualViewportWidth: window.visualViewport?.width || null,
@@ -121,6 +154,8 @@ try {
       publicOverflowX: getComputedStyle(document.querySelector('.mw-public-site')).overflowX,
       publicOverflowY: getComputedStyle(document.querySelector('.mw-public-site')).overflowY,
       offenders,
+      clippedContainers,
+      images,
     }
     return metrics
   })
