@@ -105,3 +105,44 @@
 
 .mw-admin-customer-ledger{margin-top:20px;padding-top:16px;border-top:1px solid rgba(190,207,224,.13)}
 .mw-admin-customer-ledger .mw-admin-panel-heading{margin-bottom:10px}
+
+
+/* Keep ordinary admin tables fully readable on narrow phones.
+   Deliberately wide invoice, pricing and history tables retain their own swipe area. */
+@media (max-width: 650px) {
+  .mw-admin-table-wrap {
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+  }
+  .mw-admin-table-wrap table:not(.mw-admin-invoice-table):not(.mw-admin-product-prices):not(.mw-admin-history-table) {
+    width: 100%;
+    min-width: 0 !important;
+    table-layout: fixed;
+  }
+  .mw-admin-table-wrap table:not(.mw-admin-invoice-table):not(.mw-admin-product-prices):not(.mw-admin-history-table) th,
+  .mw-admin-table-wrap table:not(.mw-admin-invoice-table):not(.mw-admin-product-prices):not(.mw-admin-history-table) td {
+    padding: 9px 5px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: normal;
+    font-size: 9px;
+    line-height: 1.8;
+  }
+  .mw-admin-panel {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .mw-admin-panel-heading {
+    min-width: 0;
+    flex-wrap: wrap;
+  }
+  .mw-admin-panel-heading > div {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .mw-admin-panel-heading p {
+    overflow-wrap: anywhere;
+  }
+}
