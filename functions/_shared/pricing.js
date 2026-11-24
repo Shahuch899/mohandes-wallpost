@@ -37,7 +37,7 @@ export async function getPricingSettings(env) {
 
     // Move the previous market/default configuration to the requested
     // administrator-supplied steel rate. Preserve any already-custom manual rate.
-    const needsManualRateMigration = saved?.mode !== 'manual' || Number(saved?.manualBasePricePerKg) === 160000
+    const needsManualRateMigration = saved?.mode !== 'manual' || [160000, 166867].includes(Number(saved?.manualBasePricePerKg))
     const needsMarkupMigration = Number(saved?.markupRate) === 0.2
     if (needsManualRateMigration || needsMarkupMigration) {
       if (needsManualRateMigration) {
@@ -46,6 +46,21 @@ export async function getPricingSettings(env) {
       }
       if (needsMarkupMigration) settings.markupRate = 0.30
       const now = new Date().toISOString()
+      if (Number(saved?.manualBasePricePerKg) === 166867) {
+        await env.DB.prepare(`CREATE TABLE IF NOT EXISTS pricing_history (
+          id TEXT PRIMARY KEY,
+          settings_json TEXT NOT NULL,
+          action TEXT NOT NULL DEFAULT 'update',
+          changed_by TEXT NOT NULL DEFAULT '',
+          created_at TEXT NOT NULL
+        )`).run()
+        await env.DB.prepare(
+          'INSERT INTO pricing_history (id, settings_json, action, changed_by, created_at) VALUES (?1, ?2, ?3, ?4, ?5)'
+        ).bind(crypto.randomUUID(), JSON.stringify({ ...sanitizePricingSettings(saved), __basePricePerKg: 166867 }), 'migration', 'system', now).run()
+        await env.DB.prepare(
+          'DELETE FROM pricing_history WHERE id NOT IN (SELECT id FROM pricing_history ORDER BY created_at DESC, rowid DESC LIMIT 20)'
+        ).run()
+      }
       await env.DB.prepare(
         'UPDATE pricing_settings SET settings_json = ?1, updated_at = ?2 WHERE id = 1'
       ).bind(JSON.stringify(settings), now).run()
