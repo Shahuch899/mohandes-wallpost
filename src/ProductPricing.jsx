@@ -4,7 +4,7 @@ import './ProductPricing.css'
 import { trackSiteEvent } from './config/analytics.js'
 import { createPortal } from 'react-dom'
 import { formatFaNumber, formatFaMoney } from './utils/formatFaNumber.js'
-import { GENERAL_VAT_RATE } from './utils/quoteMath.js'
+import { calculateQuoteTotals, GENERAL_VAT_RATE } from './utils/quoteMath.js'
 import { createInvoicePriceSnapshot, resolveInvoicePrices } from './utils/invoicePriceSnapshot.js'
 
 function formatNumber(value) {
@@ -161,10 +161,16 @@ export default function ProductPricing() {
   const antiRustMissingCount = antiRust
     ? invoiceItems.filter((item) => item.priceTomanWithAntiRust == null || !Number.isFinite(Number(item.priceTomanWithAntiRust))).length
     : 0
-  // Keep the tax checkbox as the single source of truth for both the live quote and print.
-  const invoiceTaxableTotal = Math.max(0, invoiceSubtotal - invoiceDiscountTotal)
-  const vatAmount = vatEnabled ? Math.round(invoiceTaxableTotal * GENERAL_VAT_RATE) : 0
-  const invoiceTotal = invoiceTaxableTotal + vatAmount
+  // Use the common money calculator so the screen, request payload and print
+  // all receive the same rounded taxable base, VAT amount and payable total.
+  const quoteTotals = calculateQuoteTotals({
+    subtotal: invoiceSubtotal,
+    discount: invoiceDiscountTotal,
+    vatRate: vatEnabled ? GENERAL_VAT_RATE : 0,
+  })
+  const invoiceTaxableTotal = quoteTotals.taxableBase
+  const vatAmount = quoteTotals.vatAmount
+  const invoiceTotal = quoteTotals.total
   const invoiceTaxLabel = vatEnabled
     ? `مالیات بر ارزش افزوده (${formatNumber(GENERAL_VAT_RATE * 100)}٪)`
     : 'مالیات بر ارزش افزوده (اعمال نشده)'
