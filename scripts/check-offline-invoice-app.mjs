@@ -17,6 +17,29 @@ try {
   page.setDefaultTimeout(25000)
   const pageErrors = []
   const consoleErrors = []
+  const historicalInvoice = {
+    id: 'archive-history-001', invoiceNo: 'WP-OLD-1405-001',
+    date: '2026-11-20T08:00:00.000Z', updatedAt: '2026-11-20T08:00:00.000Z',
+    source: 'personal-app', status: 'issued', buyerName: 'مشتری قدیمی آزمایشی',
+    buyerPhone: '09121111111', buyerAddress: 'آدرس آزمایش', buyerNotes: '',
+    antiRust: false, vat: false, steelRateEnabled: false, steelRatePerKg: 185000,
+    selected: { 'interrupted-10-20': { quantity: 2, basePrice: 123000, rustPrice: 138000, discount: 0 } },
+    items: [{ id: 'interrupted-10-20', name: 'ناودانی منقطع 20 سانتی‌متر', dimensions: '20 × 10.5 × 7 سانتی‌متر', unit: 'عدد', quantity: 2, unitPrice: 123000, basePrice: 123000, rustPrice: 138000, discount: 0, lineTotal: 246000 }],
+    total: 246000, payments: [],
+  }
+  await page.route('**/api/admin/invoices**', async (route) => {
+    const request = route.request()
+    if (request.method() === 'GET') {
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, invoices: [historicalInvoice], count: 1, limit: 500, offset: 0 }) })
+      return
+    }
+    if (request.method() === 'POST') {
+      const payload = JSON.parse(request.postData() || '{}')
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, invoice: payload.invoice || historicalInvoice }) })
+      return
+    }
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true }) })
+  })
   const failedRequests = []
   const apiRequests = []
   page.on('pageerror', (error) => pageErrors.push(error.message))
@@ -57,19 +80,21 @@ try {
   assert.deepEqual(groupCounts, { '10': 6, '15': 6, '20': 6, connections: 9 }, 'Offline app must contain all 27 catalogue products')
 
   await page.locator('[data-group="10"]').click()
-  const originalPrice = await page.locator('[data-product="interrupted-10-20"] .product-price strong').innerText()
-  await page.locator('#price-manager summary').click()
-  const basePriceInput = page.locator('[data-price="interrupted-10-20"][data-kind="base"]')
+  const priceSelector = '[data-product="interrupted-10-20"] [data-inline-price]'
+  const originalPrice = Number(await page.locator(priceSelector).inputValue())
+  assert.equal(await page.locator('#open-prices').count(), 0, 'The separate price editor button must not be visible in the product section')
+  assert.equal(await page.locator('#price-manager').isVisible(), false, 'The separate price management panel must remain hidden')
+  const basePriceInput = page.locator(priceSelector)
   await basePriceInput.fill('250000')
   await basePriceInput.press('Tab')
-  await page.waitForFunction(() => document.querySelector('[data-product="interrupted-10-20"] .product-price strong')?.textContent?.includes('۲۵۰'))
-  const rustPriceInput = page.locator('[data-price="interrupted-10-20"][data-kind="rust"]')
-  const rustPrice = Number(await rustPriceInput.inputValue())
+  await page.waitForFunction(() => document.querySelector('[data-product="interrupted-10-20"] [data-inline-price]')?.value === '250000')
+  const savedInlinePrices = await page.evaluate(() => JSON.parse(localStorage.getItem('mw_offline_quote_prices_v1') || '{}'))
+  const rustPrice = Number(savedInlinePrices['interrupted-10-20']?.rust)
   assert.ok(rustPrice >= 250000, 'Editing the base price must retain the anti-rust surcharge')
   await page.reload({ waitUntil: 'domcontentloaded' })
   await page.locator('#catalog-list .product-row').first().waitFor()
-  assert.ok((await page.locator('[data-product="interrupted-10-20"] .product-price strong').innerText()).includes('۲۵۰'), 'Custom product price must persist after refresh')
-  assert.notEqual(originalPrice, await page.locator('[data-product="interrupted-10-20"] .product-price strong').innerText())
+  assert.equal(Number(await page.locator(priceSelector).inputValue()), 250000, 'Custom product price must persist after refresh')
+  assert.notEqual(originalPrice, Number(await page.locator(priceSelector).inputValue()))
 
   const productRow = page.locator('[data-product="interrupted-10-20"]')
   await productRow.locator('input[data-qty]').fill('3')
@@ -143,11 +168,19 @@ try {
   await page.context().setOffline(true)
   await page.reload({ waitUntil: 'domcontentloaded' })
   await page.locator('#catalog-list .product-row').first().waitFor()
-  assert.ok((await page.locator('[data-product="interrupted-10-20"] .product-price strong').innerText()).includes('۲۶۵'), 'App must retain the edited price and anti-rust selection after an offline reload')
+  assert.equal(Number(await page.locator(priceSelector).inputValue()), 265000, 'App must retain the edited price and anti-rust selection after an offline reload')
   const savedPriceBook = await page.evaluate(() => JSON.parse(localStorage.getItem('mw_offline_quote_prices_v1') || '{}'))
   assert.equal(savedPriceBook['interrupted-10-20']?.base, 250000, 'Edited base price must persist in local storage')
   assert.equal(savedPriceBook['interrupted-10-20']?.rust, 265000, 'Edited anti-rust price must persist in local storage')
   assert.equal(await page.locator('[data-invoice-item="interrupted-10-20"]').count(), 1, 'Saved invoice draft must remain available offline')
+  await page.locator('#archive-panel').scrollIntoViewIfNeeded()
+  const recoveredInvoice = page.locator('[data-archive="archive-history-001"]')
+  await recoveredInvoice.waitFor()
+  assert.ok((await recoveredInvoice.innerText()).includes('مشتری قدیمی آزمایشی'), 'Previously saved server invoices must appear in the offline app archive')
+  await recoveredInvoice.locator('[data-load]').click()
+  await page.locator('[data-invoice-item="interrupted-10-20"]').waitFor()
+  assert.equal(await page.locator('#buyer-name').inputValue(), 'مشتری قدیمی آزمایشی', 'Opening an old archived invoice must restore its buyer data')
+  assert.equal(await page.locator('[data-invoice-item="interrupted-10-20"] [data-item-qty]').inputValue(), '2', 'Opening an old archived invoice must restore its original item quantity')
   const unexpectedApiRequests = apiRequests.filter((url) => !['/api/admin/invoices', '/api/products'].includes(new URL(url).pathname))
   assert.deepEqual(unexpectedApiRequests, [], 'Standalone app may only call the public product catalogue and owner-only shared invoice archive APIs')
   assert.ok(apiRequests.some((url) => new URL(url).pathname === '/api/products'), 'Standalone app must load the live website product catalogue when online')

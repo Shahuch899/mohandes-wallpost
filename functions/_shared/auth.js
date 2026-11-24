@@ -336,6 +336,9 @@ export async function currentUser(request, env) {
       await env.DB.prepare('DELETE FROM sessions WHERE id = ?1').bind(row.session_id).run()
       return null
     }
+    // Refresh the 30-minute idle window after each authenticated admin API request.
+    // Otherwise the PWA and admin dashboard can invalidate a session during normal use.
+    await touchCurrentAdminSession(request, env, row.id)
   }
   return { id: row.id, email: row.email, role: row.role }
 }

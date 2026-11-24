@@ -126,11 +126,21 @@ function showArchiveSyncStatus(message,error){const node=$('#archive-sync-status
 function esc(value){return String(value==null?'':value).replace(/[&<>"']/g,function(ch){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[ch]})}
 function inputPriceStore(id,kind,value){
  inlinePriceOverrides[id]=inlinePriceOverrides[id]&&typeof inlinePriceOverrides[id]==='object'?inlinePriceOverrides[id]:{};
- inlinePriceOverrides[id][kind]=value;
+ const oldBase=Math.max(0,Number(prices[id].base)||0);
+ const oldRust=Math.max(oldBase,Number(prices[id].rust)||oldBase);
  prices[id][kind]=value;
+ inlinePriceOverrides[id][kind]=value;
+ if(kind==='base'){
+  const antiRustDifference=Math.max(0,oldRust-oldBase);
+  prices[id].rust=value+antiRustDifference;
+  inlinePriceOverrides[id].rust=value+antiRustDifference;
+ }
  try{localStorage.setItem(INLINE_PRICE_KEY,JSON.stringify(inlinePriceOverrides))}catch(e){}
  savePrices();
- if(selected[id])selected[id][kind==='rust'?'rustPrice':'basePrice']=value;
+ if(selected[id]){
+  selected[id].basePrice=prices[id].base;
+  selected[id].rustPrice=prices[id].rust;
+ }
  renderCatalog();
  renderInvoice();
  saveDraft();
@@ -171,6 +181,14 @@ function renderPriceEditor(){
   return '<div class="price-edit-row"><div class="price-edit-name"><strong>'+esc(p.name)+'</strong><small>'+esc(p.dimensions)+'</small></div><label>بدون ضدزنگ<input type="number" inputmode="numeric" min="0" step="1000" data-price="'+p.id+'" data-kind="base" value="'+prices[p.id].base+'"></label><label>با ضدزنگ<input type="number" inputmode="numeric" min="0" step="1000" data-price="'+p.id+'" data-kind="rust" value="'+prices[p.id].rust+'"></label></div>';
  }).join('')||'<div class="empty">کالایی با این عبارت پیدا نشد.</div>';
 }
+function getInvoiceProduct(id){
+ const current=byId[id];
+ if(current)return current;
+ const record=activeArchiveId?archiveInvoices.find(function(item){return item.id===activeArchiveId}):null;
+ const snapshot=record&&Array.isArray(record.items)?record.items.find(function(item){return String(item.id||'')===String(id)}):null;
+ if(snapshot)return {id:id,name:String(snapshot.name||'کالای ثبت‌شده در فاکتور'),dimensions:String(snapshot.dimensions||''),unit:String(snapshot.unit||'عدد'),weight:0,group:'بایگانی'};
+ return {id:id,name:'کالای ثبت‌شده در فاکتور قدیمی',dimensions:'شناسه کالا: '+String(id),unit:'عدد',weight:0,group:'بایگانی'};
+}
 function renderInvoice(){
  const ids=Object.keys(selected);
  const t=totals();
@@ -182,7 +200,7 @@ function renderInvoice(){
   return;
  }
  $('#invoice-items').innerHTML=ids.map(function(id){
-  const p=byId[id],item=selected[id],unitPrice=currentUnit(item,id),line=unitPrice*item.quantity,discount=Math.min(line,item.discount||0);
+  const p=getInvoiceProduct(id),item=selected[id],unitPrice=currentUnit(item,id),line=unitPrice*item.quantity,discount=Math.min(line,item.discount||0);
   return '<article class="invoice-item" data-invoice-item="'+id+'"><div class="item-top"><div><strong>'+esc(p.name)+'</strong><small>'+esc(p.dimensions)+' · '+esc(p.unit)+'</small></div><button class="remove" type="button" data-remove="'+id+'" aria-label="حذف '+esc(p.name)+'">×</button></div><div class="item-fields"><label>تعداد<input type="number" min="1" max="999" step="1" inputmode="numeric" data-item-qty="'+id+'" value="'+item.quantity+'"></label><label>قیمت واحد<strong>'+toman(unitPrice)+'</strong></label><label>تخفیف (تومان)<input type="number" min="0" step="1000" inputmode="numeric" data-discount="'+id+'" value="'+(item.discount||'')+'"></label><label>جمع این قلم<strong class="item-total">'+toman(line-discount)+'</strong></label></div></article>';
  }).join('');
  $('#totals').hidden=false;
@@ -212,7 +230,7 @@ function buildPrint(){
  const customer=$('#buyer-name').value.trim(),phone=$('#buyer-phone').value.trim(),address=$('#buyer-address').value.trim(),notes=$('#buyer-notes').value.trim();
  const date=new Intl.DateTimeFormat('fa-IR-u-ca-persian',{year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
  const rows=ids.map(function(id,index){
-  const p=byId[id],item=selected[id],price=currentUnit(item,id),line=price*item.quantity,discount=Math.min(line,item.discount||0);
+  const p=getInvoiceProduct(id),item=selected[id],price=currentUnit(item,id),line=price*item.quantity,discount=Math.min(line,item.discount||0);
   return '<tr><td>'+fa(index+1)+'</td><td><strong>'+esc(p.name)+'</strong><small>'+esc(p.dimensions)+'</small></td><td>'+fa(item.quantity)+'</td><td>'+esc(p.unit)+'</td><td>'+fa(price)+'</td><td>'+fa(discount)+'</td><td><strong>'+fa(line-discount)+'</strong></td></tr>';
  }).join('');
  $('#print-document').innerHTML='<section class="customer-print-page"><header class="customer-print-letterhead"><div class="customer-print-logo"><svg viewBox="0 0 72 66" aria-hidden="true"><path d="M13 8 30 1l16 8-17 8-16-9Z" fill="#292d33"/><path d="M13 8v39l16 9V17L13 8Z" fill="#171a1f"/><path d="m29 17 17-8v38l-17 9V17Z" fill="#343a43"/><path d="m50 13 11-5-4 39-11 7 4-41Z" fill="#e6bd00"/><path d="M19 19v6m0 5v6m0 5v4m17-24v6m0 5v6m0 5v4M52 19l5-2m-6 9 5-2m-6 9 5-2m-6 9 5-2" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/></svg></div><strong>مهندس وال‌پست</strong><span class="customer-print-manager">به مدیریت مهندس شاهو چکاله</span><span class="customer-print-manager customer-print-office">نشانی دفتر: خیابان قدس، ساختمان ریزدنس</span></header><div class="customer-print-ribbon"><span>شماره فاکتور: '+esc(invoiceNo)+'</span><strong>پیش‌فاکتور فروش کالا و خدمات</strong><span>واحد پول: تومان</span></div><div class="customer-print-meta"><section><h4>مشخصات فاکتور</h4><p><b>شماره:</b> '+esc(invoiceNo)+'</p><p><b>تاریخ:</b> '+esc(date)+'</p><p><b>وضعیت:</b> پیش‌فاکتور</p><p><b>پوشش اقلام:</b> '+(antiRust?'با ضدزنگ':'بدون ضدزنگ')+'</p>'+'</section><section><h4>مشخصات خریدار</h4><p><b>طرف حساب:</b> '+esc(customer||'—')+'</p><p><b>شماره تماس:</b> '+esc(phone||'—')+'</p><p><b>نشانی پروژه:</b> '+esc(address||'—')+'</p><p><b>مالیات:</b> '+(vat?'۱۰٪ اعمال شده':'اعمال نشده')+'</p></section></div><table class="customer-print-table"><thead><tr><th>ردیف</th><th>شرح کالا / مشخصات</th><th>مقدار</th><th>واحد</th><th>قیمت واحد'+(antiRust?' با ضدزنگ':'')+'</th><th>تخفیف</th><th>جمع</th></tr></thead><tbody>'+rows+'</tbody></table><div class="customer-print-bottom-grid"><section class="customer-print-summary"><h4>خلاصه مبالغ</h4><div><span>جمع کل اقلام'+(antiRust?' (با ضدزنگ)':'')+'</span><strong>'+toman(t.subtotal)+'</strong></div><div><span>جمع تخفیف‌ها</span><strong>'+toman(t.discount)+'</strong></div><div><span>جمع کل پس از تخفیف</span><strong>'+toman(t.taxable)+'</strong></div>'+(vat?'<div><span>مالیات بر ارزش افزوده (۱۰٪)</span><strong>'+toman(t.tax)+'</strong></div>':'')+'<div class="customer-print-summary-final"><span>مبلغ قابل پرداخت</span><strong>'+toman(t.total)+'</strong></div></section><section class="customer-print-description"><h4>توضیحات</h4><p>'+esc(notes||'—')+'</p><small>این سند پیش‌فاکتور است، نه صورتحساب رسمی مالیاتی. قیمت‌ها بر اساس انتخاب و تنظیم فروشنده درج شده‌اند.</small></section></div><div class="customer-print-payable"><span>مبلغ قابل پرداخت'+(vat?' با مالیات':'')+'</span><strong>'+toman(t.total)+'</strong></div><div class="customer-print-signatures"><span>امضای خریدار</span><span>امضای فروشنده</span><span>تأیید سفارش / تحویل</span></div><footer class="customer-print-footer"><span><strong>مهندس وال‌پست</strong></span><span>قیمت نهایی پس از تأیید کارشناس معتبر است.</span><i aria-hidden="true"></i></footer></section>';
@@ -221,7 +239,7 @@ function buildPrint(){
 function copyInvoice(){
  if(!Object.keys(selected).length){showStatus('ابتدا کالا انتخاب کن.',true);return}
  const t=totals(),lines=['پیش‌فاکتور مهندس وال‌پست','شماره: '+invoiceNo,'خریدار: '+($('#buyer-name').value.trim()||'—'),'شماره تماس: '+($('#buyer-phone').value.trim()||'—')];
- Object.keys(selected).forEach(function(id){const p=byId[id],item=selected[id],price=currentUnit(item,id),line=price*item.quantity;lines.push(p.name+' | '+fa(item.quantity)+' '+p.unit+' × '+toman(price)+' | جمع: '+toman(line-Math.min(line,item.discount||0)))});
+ Object.keys(selected).forEach(function(id){const p=getInvoiceProduct(id),item=selected[id],price=currentUnit(item,id),line=price*item.quantity;lines.push(p.name+' | '+fa(item.quantity)+' '+p.unit+' × '+toman(price)+' | جمع: '+toman(line-Math.min(line,item.discount||0)))});
  lines.push('جمع اقلام: '+toman(t.subtotal),'تخفیف: '+toman(t.discount),'مالیات: '+toman(t.tax),'مبلغ قابل پرداخت: '+toman(t.total));
  const text=lines.join('\n');
  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(function(){showStatus('متن پیش‌فاکتور کپی شد.')}).catch(function(){fallbackCopy(text)})}else fallbackCopy(text);
@@ -277,8 +295,10 @@ async function syncArchiveWithServer(){
   if(response.status===401){showArchiveSyncStatus('ورود مدیر معتبر نیست یا منقضی شده است. در سایت دوباره وارد حساب مدیر شو؛ اطلاعات گوشی پاک نمی‌شود.',true);return}
   if(response.status===403){showArchiveSyncStatus(result.message||'حساب فعلی دسترسی مدیر اصلی ندارد.',true);return}
   if(!response.ok||!result.ok)throw new Error(result.message||('خطای سرور: '+response.status));
-  const remote=Array.isArray(result.invoices)?result.invoices.slice():[];
-  const total=Number(result.count||remote.length);
+  const remoteRecords=Array.isArray(result.invoices)?result.invoices:(Array.isArray(result.data&&result.data.invoices)?result.data.invoices:[]);
+  const remote=remoteRecords.slice();
+  const reportedCount=Number(result.count??(result.data&&result.data.count));
+  const total=Number.isFinite(reportedCount)&&reportedCount>=0?reportedCount:remote.length;
   for(let offset=remote.length;offset<total;offset+=500){
    const pageResponse=await fetch('/api/admin/invoices?limit=500&offset='+offset,{credentials:'same-origin',cache:'no-store'});
    const page=await pageResponse.json().catch(function(){return{}});
@@ -301,7 +321,9 @@ async function syncArchiveWithServer(){
   for(const record of pendingUploads){if(await syncInvoiceRecord(record))uploaded++;else failed++}
   renderArchive();
   if(failed)showArchiveSyncStatus('دریافت '+fa(remote.length)+' فاکتور انجام شد؛ ارسال '+fa(failed)+' فاکتور از گوشی ناموفق بود. اطلاعات محلی محفوظ است.',true);
-  else showArchiveSyncStatus('همگام‌سازی انجام شد؛ '+fa(remote.length)+' فاکتور در بایگانی مشترک موجود است.'+(uploaded?' '+fa(uploaded)+' فاکتور از گوشی ارسال شد.':''),false);
+  else if(total>0&&!remote.length)showArchiveSyncStatus('سرور '+fa(total)+' رکورد فاکتور گزارش می‌کند، اما محتوای قابل‌خواندن دریافت نشد. اطلاعات محلی دست‌نخورده باقی ماند.',true);
+  else if(!remote.length&&!archiveInvoices.length)showArchiveSyncStatus('اتصال برقرار شد، اما در بایگانی مشترک هیچ فاکتوری ثبت نشده است. داده‌های این گوشی پاک نشده‌اند.',true);
+  else showArchiveSyncStatus('همگام‌سازی انجام شد؛ '+fa(remote.length)+' فاکتور از سرور دریافت شد.'+(uploaded?' '+fa(uploaded)+' فاکتور از گوشی ارسال شد.':''),false);
  }catch(e){
   console.error('Invoice archive sync failed:',e);
   showArchiveSyncStatus('همگام‌سازی ناموفق بود: '+(e&&e.message?e.message:'خطای ناشناخته')+'؛ اطلاعات روی گوشی محفوظ است.',true);
@@ -313,7 +335,13 @@ window.mwSyncArchiveWithServer=syncArchiveWithServer;
 function invoiceSnapshot(){
  const now=new Date();
  const existing=activeArchiveId?archiveInvoices.find(function(record){return record.id===activeArchiveId}):null;
- return {id:activeArchiveId||('inv-'+now.getTime()+'-'+Math.random().toString(36).slice(2,7)),invoiceNo:invoiceNo,date:existing&&existing.date?existing.date:now.toISOString(),updatedAt:now.toISOString(),source:activeArchiveSource||getInvoiceSource(),status:activeArchiveStatus||'issued',buyerName:$('#buyer-name').value.trim(),buyerPhone:$('#buyer-phone').value.trim(),buyerAddress:$('#buyer-address').value.trim(),buyerNotes:$('#buyer-notes').value.trim(),antiRust:antiRust,vat:vat,steelRateEnabled:steelRateEnabled,steelRatePerKg:steelRatePerKg,selected:JSON.parse(JSON.stringify(selected)),total:totals().total,payments:[]};
+ const items=Object.keys(selected).map(function(id){
+  const product=getInvoiceProduct(id),item=selected[id],unitPrice=currentUnit(item,id);
+  return {id:id,name:product.name,dimensions:product.dimensions,unit:product.unit,quantity:item.quantity,
+   unitPrice:unitPrice,basePrice:Number(item.basePrice)||0,rustPrice:Number(item.rustPrice)||0,
+   discount:Number(item.discount)||0,lineTotal:Math.max(0,unitPrice*item.quantity-(Number(item.discount)||0))};
+ });
+ return {id:activeArchiveId||('inv-'+now.getTime()+'-'+Math.random().toString(36).slice(2,7)),invoiceNo:invoiceNo,date:existing&&existing.date?existing.date:now.toISOString(),updatedAt:now.toISOString(),source:activeArchiveSource||getInvoiceSource(),status:activeArchiveStatus||'issued',buyerName:$('#buyer-name').value.trim(),buyerPhone:$('#buyer-phone').value.trim(),buyerAddress:$('#buyer-address').value.trim(),buyerNotes:$('#buyer-notes').value.trim(),antiRust:antiRust,vat:vat,steelRateEnabled:steelRateEnabled,steelRatePerKg:steelRatePerKg,selected:JSON.parse(JSON.stringify(selected)),items:items,total:totals().total,payments:[]};
 }
 function saveArchiveData(){try{localStorage.setItem(ARCHIVE_KEY,JSON.stringify(archiveInvoices))}catch(e){showStatus('فضای ذخیره بایگانی کافی نیست؛ فایل پشتیبان بگیر.',true)}}
 function saveToArchive(){
@@ -358,6 +386,14 @@ function renderArchive(){
 function loadArchive(id){
  const r=archiveInvoices.find(function(x){return x.id===id});if(!r)return;
  activeArchiveId=r.id;activeArchiveSource=r.source||null;activeArchiveStatus=r.status||null;invoiceNo=r.invoiceNo;antiRust=!!r.antiRust;vat=!!r.vat;steelRateEnabled=r.steelRateEnabled===true;steelRatePerKg=Math.max(1000,Math.min(10000000,Math.round(numeric(r.steelRatePerKg)||185000)));selected=JSON.parse(JSON.stringify(r.selected||{}));quantityDrafts={};
+ if(Array.isArray(r.items)){
+  r.items.forEach(function(item){
+   if(!item||!item.id||selected[item.id])return;
+   const base=Math.max(0,numeric(item.basePrice??item.basePriceToman??item.unitPrice??item.priceToman)||0);
+   const rust=Math.max(0,numeric(item.rustPrice??item.priceTomanWithAntiRust??item.unitPrice??base)||base);
+   selected[item.id]={quantity:Math.max(1,Math.min(999,Math.floor(numeric(item.quantity)||1))),basePrice:base,rustPrice:rust,discount:Math.max(0,numeric(item.discount)||0)};
+  });
+ }
  $('#anti-rust').checked=antiRust;$('#vat').checked=vat;$('#steel-rate-enabled').checked=steelRateEnabled;$('#steel-rate').value=String(steelRatePerKg);$('#steel-rate').disabled=!steelRateEnabled;$('#buyer-name').value=r.buyerName||'';$('#buyer-phone').value=r.buyerPhone||'';$('#buyer-address').value=r.buyerAddress||'';$('#buyer-notes').value=r.buyerNotes||'';
  $('#buyer-fields').open=true;renderAll();$('#invoice-panel').scrollIntoView({behavior:'smooth',block:'start'});showStatus('فاکتور قبلی باز شد. پس از ویرایش، «ذخیره در بایگانی» را بزن.');
 }

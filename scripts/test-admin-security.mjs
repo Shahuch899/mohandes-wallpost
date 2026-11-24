@@ -13,6 +13,7 @@ assert.notEqual(encrypted.encryptedSecret, secret, 'TOTP secret must not be stor
 assert.equal(await decryptTotpSecret({ encrypted_secret: encrypted.encryptedSecret, iv: encrypted.iv }, testEnvironment), secret)
 
 const middleware = await readFile(new URL('../functions/_middleware.js', import.meta.url), 'utf8')
+const auth = await readFile(new URL('../functions/_shared/auth.js', import.meta.url), 'utf8')
 const app = await readFile(new URL('../src/App.jsx', import.meta.url), 'utf8')
 const adminLogin = await readFile(new URL('../functions/api/auth/login.js', import.meta.url), 'utf8')
 const adminSetup = await readFile(new URL('../functions/api/admin/setup-code.js', import.meta.url), 'utf8')
@@ -20,6 +21,7 @@ const robots = await readFile(new URL('../public/robots.txt', import.meta.url), 
 const viteConfig = await readFile(new URL('../vite.config.js', import.meta.url), 'utf8')
 const redirects = await readFile(new URL('../public/_redirects', import.meta.url), 'utf8')
 assert.match(middleware, /url\.pathname\.startsWith\('\/api\/admin\/'\)/)
+assert.match(auth, /await touchCurrentAdminSession\(request, env, row\.id\)/, 'Authenticated admin API activity must refresh the 30-minute idle window')
 assert.match(middleware, /url\.pathname === '\/admin-setup\.html'/)
 assert.match(middleware, /X-Robots-Tag/)
 assert.match(app, /window\.location\.pathname\.replace/)
