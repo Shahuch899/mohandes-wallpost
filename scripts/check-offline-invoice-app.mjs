@@ -112,6 +112,7 @@ try {
   assert.ok(printHtml.includes('آزمایش پیش‌فاکتور آفلاین'), 'Printable invoice must include buyer details')
   assert.ok(printHtml.includes('ناودانی منقطع'), 'Printable invoice must include selected products')
   assert.ok(printHtml.includes('مبلغ قابل پرداخت'), 'Printable invoice must include the final total')
+  assert.ok(!printHtml.includes('نرخ ورق دستی'), 'Internal manual steel-sheet rate must never appear on the customer invoice')
 
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready
