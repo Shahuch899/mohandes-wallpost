@@ -22,6 +22,45 @@ try {
   assert.match(adminResponse?.headers()['x-robots-tag'] || '', /noindex/i, 'Admin response must be noindex')
   assert.match(await adminPage.locator('meta[name="robots"]').getAttribute('content') || '', /noindex/i, 'Admin document must include a noindex meta tag')
   assert.ok(await adminPage.getByRole('heading', { name: 'ورود مدیر' }).isVisible(), 'Admin route must display the administrator login screen')
+
+  // Exercise the complete password -> TOTP -> authenticated admin-page reload
+  // with mocked auth responses; this does not use or modify a real account.
+  let mockedAdminSession = false
+  const mockedAdmin = { id: 'mock-admin', email: 'admin-test@example.com', role: 'admin' }
+  await adminPage.route('**/api/auth/me', async (route) => {
+    if (!mockedAdminSession) return route.continue()
+    return route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ ok: true, user: mockedAdmin }),
+    })
+  })
+  await adminPage.route('**/api/auth/login', (route) => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({ ok: true, requiresTotp: true, message: 'کد آزمایشی' }),
+  }))
+  await adminPage.route('**/api/auth/admin-totp/verify', async (route) => {
+    mockedAdminSession = true
+    return route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ ok: true, user: mockedAdmin }),
+    })
+  })
+  await adminPage.locator('input[name="email"]').fill(mockedAdmin.email)
+  await adminPage.locator('input[name="password"]').fill('mock-password-not-used')
+  await adminPage.locator('form button[type="submit"]').click()
+  await adminPage.locator('input[name="totpCode"]').waitFor({ state: 'visible' })
+  await adminPage.locator('input[name="totpCode"]').fill('123456')
+  const adminPostLoginNavigation = adminPage.waitForNavigation({ waitUntil: 'domcontentloaded', timeout: 30000 })
+  await adminPage.locator('form button[type="submit"]').click()
+  await adminPostLoginNavigation
+  await adminPage.locator('.main .topbar h1').waitFor({ state: 'visible', timeout: 30000 })
+  assert.equal(new URL(adminPage.url()).pathname.replace(/\\/+$/, ''), '/admin', 'Successful administrator login must remain on /admin')
+  assert.equal((await adminPage.locator('.main .topbar h1').innerText()).trim(), 'پنل مدیریت', 'Successful login must render the administrator panel')
+  assert.equal(await adminPage.locator('input[name="totpCode"]').count(), 0, 'Authenticated admin must not be returned to the login screen')
+  console.log('PASS: direct /admin route, noindex headers, TOTP login simulation and authenticated admin panel reload.')
   await adminPage.close()
 
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1 })
