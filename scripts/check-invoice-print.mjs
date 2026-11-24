@@ -17,7 +17,7 @@ try {
   adminUrl.searchParams.set('admin-route-check', String(Date.now()))
   const adminResponse = await adminPage.goto(adminUrl.toString(), { waitUntil: 'domcontentloaded', timeout: 45000 })
   assert.equal(adminResponse?.status(), 200, 'Admin route must return HTTP 200')
-  assert.match(new URL(adminPage.url()).pathname, /^\\/admin\\/?$/, 'Admin route must remain under /admin')
+  assert.equal(new URL(adminPage.url()).pathname.replace(/\/+$/, ''), '/admin', 'Admin route must remain under /admin')
   await adminPage.locator('input[type="email"]').waitFor({ state: 'visible', timeout: 30000 })
   assert.match(adminResponse?.headers()['x-robots-tag'] || '', /noindex/i, 'Admin response must be noindex')
   assert.match(await adminPage.locator('meta[name="robots"]').getAttribute('content') || '', /noindex/i, 'Admin document must include a noindex meta tag')
