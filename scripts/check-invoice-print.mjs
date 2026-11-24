@@ -63,6 +63,71 @@ try {
   console.log('PASS: direct /admin route, noindex headers, TOTP login simulation and authenticated admin panel reload.')
   await adminPage.close()
 
+  const mobileHomePage = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 1,
+    isMobile: true,
+    hasTouch: true,
+  })
+  await mobileHomePage.goto(new URL('/?mobile-width-check=' + Date.now(), baseUrl).toString(), {
+    waitUntil: 'domcontentloaded',
+    timeout: 45000,
+  })
+  await mobileHomePage.locator('.mw-public-site').waitFor({ state: 'visible', timeout: 30000 })
+  await mobileHomePage.waitForTimeout(900)
+  const mobileWidthDiagnostics = await mobileHomePage.evaluate(() => {
+    const visible = (element) => {
+      const style = getComputedStyle(element)
+      const rect = element.getBoundingClientRect()
+      return style.display !== 'none' && style.visibility !== 'hidden' && Number(style.opacity) > 0 &&
+        rect.width > 0 && rect.height > 0
+    }
+    const selector = (element) => {
+      const tag = element.tagName.toLowerCase()
+      const classes = [...element.classList].slice(0, 4)
+      return tag + (classes.length ? '.' + classes.join('.') : '') + (element.id ? '#' + element.id : '')
+    }
+    const offenders = [...document.querySelectorAll('body *')]
+      .filter(visible)
+      .map((element) => {
+        const rect = element.getBoundingClientRect()
+        const style = getComputedStyle(element)
+        return {
+          selector: selector(element),
+          left: Math.round(rect.left * 10) / 10,
+          right: Math.round(rect.right * 10) / 10,
+          width: Math.round(rect.width * 10) / 10,
+          minWidth: style.minWidth,
+          cssWidth: style.width,
+          overflowX: style.overflowX,
+          position: style.position,
+          parent: element.parentElement ? selector(element.parentElement) : '',
+        }
+      })
+      .filter((item) => item.left < -1 || item.right > innerWidth + 1)
+      .sort((a, b) => Math.max(Math.abs(a.left), Math.abs(a.right - innerWidth)) - Math.max(Math.abs(b.left), Math.abs(b.right - innerWidth)))
+      .slice(-20)
+    const metrics = {
+      innerWidth,
+      visualViewportWidth: window.visualViewport?.width || null,
+      documentClientWidth: document.documentElement.clientWidth,
+      documentScrollWidth: document.documentElement.scrollWidth,
+      bodyClientWidth: document.body.clientWidth,
+      bodyScrollWidth: document.body.scrollWidth,
+      rootClientWidth: document.querySelector('#root')?.clientWidth || null,
+      rootScrollWidth: document.querySelector('#root')?.scrollWidth || null,
+      publicClientWidth: document.querySelector('.mw-public-site')?.clientWidth || null,
+      publicScrollWidth: document.querySelector('.mw-public-site')?.scrollWidth || null,
+      publicOverflowX: getComputedStyle(document.querySelector('.mw-public-site')).overflowX,
+      publicOverflowY: getComputedStyle(document.querySelector('.mw-public-site')).overflowY,
+      offenders,
+    }
+    return metrics
+  })
+  console.log('Homepage mobile viewport diagnostics:', JSON.stringify(mobileWidthDiagnostics))
+  await mobileHomePage.screenshot({ path: '/tmp/homepage-mobile-width.png', fullPage: true })
+  await mobileHomePage.close()
+
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1 })
   page.setDefaultTimeout(20000)
 
