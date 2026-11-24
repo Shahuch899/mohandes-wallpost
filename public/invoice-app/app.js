@@ -119,6 +119,7 @@ function saveDraft(){
  try{localStorage.setItem(STORAGE_KEY,JSON.stringify(value));$('#save-indicator').textContent='ذخیرهٔ خودکار فعال'}catch(e){$('#save-indicator').textContent='ذخیره‌سازی محدود است'}
 }
 function showStatus(message,error){$('#status-message').textContent=message;$('#status-message').style.color=error?'#a63d35':'#25674d'}
+function showArchiveSyncStatus(message,error){const node=$('#archive-sync-status');if(!node)return;node.textContent=message;node.style.color=error?'#a63d35':'#25674d';node.style.fontWeight='700'}
 function esc(value){return String(value==null?'':value).replace(/[&<>"']/g,function(ch){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[ch]})}
 function effectivePrice(product,kind){if(steelRateEnabled&&product&&Number(product.weight)>0)return calculatedPrice(Number(product.weight),steelRatePerKg+(kind==='rust'?15000:0));return prices[product.id][kind]}
 function currentUnit(item,id){const product=byId[id];if(steelRateEnabled&&product&&Number(product.weight)>0)return effectivePrice(product,antiRust?'rust':'base');return antiRust?item.rustPrice:item.basePrice}
@@ -247,17 +248,20 @@ async function syncInvoiceRecord(record){
  }catch(e){return false}
 }
 async function syncArchiveWithServer(){
+ if(!navigator.onLine){showArchiveSyncStatus('اینترنت در دسترس نیست؛ فاکتورها روی همین گوشی محفوظ هستند.',true);return}
+ showArchiveSyncStatus('در حال اتصال امن به بایگانی مشترک…');
  try{
   const response=await fetch('/api/admin/invoices?limit=500&offset=0',{credentials:'same-origin',cache:'no-store'});
-  if(response.status===401||response.status===403){showStatus('برای همگام‌سازی خودکار، ابتدا در سایت با حساب مدیر وارد شو.',true);return}
   const result=await response.json().catch(function(){return{}});
-  if(!response.ok||!result.ok)throw new Error(result.message||'sync failed');
+  if(response.status===401){showArchiveSyncStatus('ورود مدیر معتبر نیست یا منقضی شده است. در سایت دوباره وارد حساب مدیر شو؛ اطلاعات گوشی پاک نمی‌شود.',true);return}
+  if(response.status===403){showArchiveSyncStatus(result.message||'حساب فعلی دسترسی مدیر اصلی ندارد.',true);return}
+  if(!response.ok||!result.ok)throw new Error(result.message||('خطای سرور: '+response.status));
   const remote=Array.isArray(result.invoices)?result.invoices.slice():[];
   const total=Number(result.count||remote.length);
   for(let offset=remote.length;offset<total;offset+=500){
    const pageResponse=await fetch('/api/admin/invoices?limit=500&offset='+offset,{credentials:'same-origin',cache:'no-store'});
    const page=await pageResponse.json().catch(function(){return{}});
-   if(!pageResponse.ok||!page.ok)throw new Error(page.message||'sync failed');
+   if(!pageResponse.ok||!page.ok)throw new Error(page.message||('خطا در دریافت صفحهٔ بایگانی: '+pageResponse.status));
    if(!Array.isArray(page.invoices)||!page.invoices.length)break;
    remote.push.apply(remote,page.invoices);
   }
@@ -272,10 +276,15 @@ async function syncArchiveWithServer(){
   });
   archiveInvoices=Array.from(byId.values()).sort(function(a,b){return new Date(b.updatedAt||b.date||0)-new Date(a.updatedAt||a.date||0)});
   saveArchiveData();
-  for(const record of pendingUploads)await syncInvoiceRecord(record);
+  let uploaded=0,failed=0;
+  for(const record of pendingUploads){if(await syncInvoiceRecord(record))uploaded++;else failed++}
   renderArchive();
-  showStatus('بایگانی با پایگاه دادهٔ مشترک همگام شد.');
- }catch(e){showStatus('اتصال به بایگانی مشترک برقرار نشد؛ اطلاعات روی همین دستگاه محفوظ است.',true)}
+  if(failed)showArchiveSyncStatus('دریافت '+fa(remote.length)+' فاکتور انجام شد؛ ارسال '+fa(failed)+' فاکتور از گوشی ناموفق بود. اطلاعات محلی محفوظ است.',true);
+  else showArchiveSyncStatus('همگام‌سازی انجام شد؛ '+fa(remote.length)+' فاکتور در بایگانی مشترک موجود است.'+(uploaded?' '+fa(uploaded)+' فاکتور از گوشی ارسال شد.':''),false);
+ }catch(e){
+  console.error('Invoice archive sync failed:',e);
+  showArchiveSyncStatus('همگام‌سازی ناموفق بود: '+(e&&e.message?e.message:'خطای ناشناخته')+'؛ اطلاعات روی گوشی محفوظ است.',true);
+ }
 }
 function invoiceSnapshot(){
  const now=new Date();
