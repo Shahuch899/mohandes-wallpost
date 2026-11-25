@@ -329,6 +329,22 @@ try {
   const remainingOverrides = await page.evaluate(() => JSON.parse(localStorage.getItem('mw_offline_quote_inline_price_overrides_v1') || '{}'))
   assert.equal(remainingOverrides['interrupted-10-20'], undefined, 'Resetting prices must clear the local override for the product')
 
+  await page.locator('#bulk-percent').fill('0')
+  await page.locator('#apply-bulk').click()
+  assert.ok((await page.locator('#status-message').innerText()).includes('درصد تغییر صفر است'), 'A zero-percent bulk change must be a true no-op')
+  const overridesAfterZeroBulk = await page.evaluate(() => JSON.parse(localStorage.getItem('mw_offline_quote_inline_price_overrides_v1') || '{}'))
+  assert.equal(overridesAfterZeroBulk['interrupted-10-20'], undefined, 'A zero-percent bulk change must not create manual overrides')
+
+  // Zero is an allowed product price and must survive a browser restart.
+  await page.locator('#steel-rate-enabled').uncheck()
+  const zeroPriceSelector = '[data-product="interrupted-10-30"] [data-inline-price]'
+  await page.locator(zeroPriceSelector).fill('0')
+  await page.locator(zeroPriceSelector).press('Tab')
+  assert.equal(Number(await page.locator(zeroPriceSelector).inputValue()), 0, 'A zero product price must be accepted')
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await page.locator('#catalog-list .product-row').first().waitFor()
+  assert.equal(Number(await page.locator(zeroPriceSelector).inputValue()), 0, 'A zero product price must persist after reload')
+
   const unexpectedApiRequests = apiRequests.filter((url) => !['/api/admin/invoices', '/api/products'].includes(new URL(url).pathname))
   assert.deepEqual(unexpectedApiRequests, [], 'Standalone app may only call the public product catalogue and owner-only shared invoice archive APIs')
   assert.ok(apiRequests.some((url) => new URL(url).pathname === '/api/products'), 'Standalone app must load the live website product catalogue when online')
