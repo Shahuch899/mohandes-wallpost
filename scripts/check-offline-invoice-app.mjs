@@ -33,10 +33,20 @@ try {
     ],
     total: 296000, payments: [],
   }
+  const rateLockedInvoice = {
+    id: 'archive-rate-locked-001', invoiceNo: 'WP-OLD-RATE-002',
+    date: '2026-11-19T08:00:00.000Z', updatedAt: '2026-11-19T08:00:00.000Z',
+    source: 'personal-app', status: 'issued', buyerName: 'مشتری با نرخ ورق ذخیره‌شده',
+    buyerPhone: '09123333333', buyerAddress: 'آدرس پروژه دوم', buyerNotes: '',
+    antiRust: false, vat: false, steelRateEnabled: true, steelRatePerKg: 185000,
+    selected: { 'interrupted-10-20': { quantity: 1, basePrice: 120000, rustPrice: 140000, discount: 0 } },
+    items: [{ id: 'interrupted-10-20', name: 'ناودانی منقطع 20 سانتی‌متر', dimensions: '20 × 10.5 × 7 سانتی‌متر', unit: 'عدد', quantity: 1, unitPrice: 123456, basePrice: 120000, rustPrice: 140000, discount: 0, lineTotal: 123456 }],
+    total: 123456, payments: [],
+  }
   await page.route('**/api/admin/invoices**', async (route) => {
     const request = route.request()
     if (request.method() === 'GET') {
-      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, invoices: [historicalInvoice], count: 1, limit: 500, offset: 0 }) })
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, invoices: [historicalInvoice, rateLockedInvoice], count: 2, limit: 500, offset: 0 }) })
       return
     }
     if (request.method() === 'POST') {
@@ -237,6 +247,11 @@ try {
   const oldArchiveCard = page.locator('[data-archive="archive-history-001"]')
   const oldArchiveTotal = moneyValue(await oldArchiveCard.locator('.archive-money').innerText())
   assert.equal(oldArchiveTotal, 296000, 'The original archived quote must show its original total')
+  // Editing the live catalogue while an archived quote is open must not rewrite its saved unit price.
+  await page.locator(priceSelector).fill('333000')
+  await page.locator(priceSelector).press('Tab')
+  assert.equal(moneyValue(await page.locator('[data-invoice-item="interrupted-10-20"] .item-fields label:nth-child(2) strong').innerText()), 123000, 'Editing a catalogue price must not change an open archived quote before the explicit reprice action')
+  assert.equal(moneyValue(await oldArchiveCard.locator('.archive-money').innerText()), oldArchiveTotal, 'Editing catalogue prices must not alter the stored archived invoice total')
   const oldInvoiceNumber = await page.locator('#invoice-number').innerText()
   await page.context().setOffline(false)
   page.on('dialog', (dialog) => dialog.accept())
@@ -270,6 +285,17 @@ try {
   assert.equal(moneyValue(await page.locator('[data-invoice-item="interrupted-10-20"] .item-fields label:nth-child(2) strong').innerText()), expectedManualRateRustPrice, 'Anti-rust must be retained and calculated on top of the refreshed manual steel rate')
   assert.equal(moneyValue(await page.locator('[data-invoice-item="legacy-retired-product"] .item-fields label:nth-child(2) strong').innerText()), 60000, 'Retired items must retain their original anti-rust price in revised quotes')
   assert.equal(moneyValue(await oldArchiveCard.locator('.archive-money').innerText()), oldArchiveTotal, 'Subsequent manual-rate repricing must never alter the original archived quote')
+
+  // Even a quote originally saved with manual sheet pricing must display its recorded
+  // amount until the reprice action is explicitly used.
+  const rateLockedCard = page.locator('[data-archive="archive-rate-locked-001"]')
+  await rateLockedCard.waitFor()
+  await rateLockedCard.locator('[data-load]').click()
+  await page.locator('[data-invoice-item="interrupted-10-20"]').waitFor()
+  assert.equal(moneyValue(await page.locator('[data-invoice-item="interrupted-10-20"] .item-fields label:nth-child(2) strong').innerText()), 123456, 'An archived invoice created with manual steel pricing must keep its exact saved unit price')
+  await page.locator('#steel-rate').fill('300000')
+  await page.locator('#steel-rate').press('Tab')
+  assert.equal(moneyValue(await page.locator('[data-invoice-item="interrupted-10-20"] .item-fields label:nth-child(2) strong').innerText()), 123456, 'Changing the current manual steel rate must not recalculate an archived invoice until its reprice button is used')
 
   const unexpectedApiRequests = apiRequests.filter((url) => !['/api/admin/invoices', '/api/products'].includes(new URL(url).pathname))
   assert.deepEqual(unexpectedApiRequests, [], 'Standalone app may only call the public product catalogue and owner-only shared invoice archive APIs')
