@@ -316,6 +316,20 @@ try {
   await page.locator('#steel-rate').press('Tab')
   assert.equal(moneyValue(await page.locator('[data-invoice-item="interrupted-10-20"] .item-fields label:nth-child(2) strong').innerText()), 123456, 'Changing the current manual steel rate must not recalculate an archived invoice until its reprice button is used')
 
+  // An online reprice must stop safely instead of silently using an old local catalogue
+  // when fetching current website prices fails.
+  const lockedInvoiceNumber = await page.locator('#invoice-number').innerText()
+  await page.route('**/api/products*', async (route) => {
+    await route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ ok: false, message: 'test unavailable' }) })
+  })
+  await page.locator('#refresh-invoice-prices').click()
+  await page.waitForFunction(() => !document.querySelector('#refresh-invoice-prices')?.disabled)
+  assert.equal(await page.locator('#invoice-number').innerText(), lockedInvoiceNumber, 'Failed online catalogue refresh must not create a new quote')
+  assert.equal(await page.locator('#refresh-invoice-prices').isVisible(), true, 'Failed online catalogue refresh must leave the original quote open')
+  assert.equal(moneyValue(await page.locator('[data-invoice-item="interrupted-10-20"] .item-fields label:nth-child(2) strong').innerText()), 123456, 'Failed online catalogue refresh must preserve the original quote amount')
+  assert.ok((await page.locator('#status-message').innerText()).includes('دریافت قیمت‌های تازه از سایت ناموفق بود'), 'Failed online catalogue refresh must explain why repricing stopped')
+  await page.unroute('**/api/products*')
+
   // Resetting local product overrides returns to the most recently synchronized website prices,
   // without changing the archived quote currently open.
   await page.locator('#steel-rate-enabled').uncheck()
