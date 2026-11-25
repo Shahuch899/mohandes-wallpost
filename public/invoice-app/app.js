@@ -147,7 +147,7 @@ function inputPriceStore(id,kind,value){
  }
  try{localStorage.setItem(INLINE_PRICE_KEY,JSON.stringify(inlinePriceOverrides))}catch(e){}
  savePrices();
- if(selected[id]){
+ if(selected[id]&&!activeArchiveId){
   selected[id].basePrice=prices[id].base;
   selected[id].rustPrice=prices[id].rust;
  }
@@ -166,10 +166,18 @@ function effectivePrice(product,kind){
 function currentUnit(item,id){
  const product=byId[id];
  const savedPrice=Math.max(0,Math.round(Number(antiRust?item.rustPrice:item.basePrice)||0));
+ if(activeArchiveId){
+  const record=archiveInvoices.find(function(entry){return entry.id===activeArchiveId});
+  const archivedItem=record&&Array.isArray(record.items)?record.items.find(function(entry){return String(entry.id||'')===String(id)}):null;
+  // Until the explicit reprice action is pressed, show the exact unit price saved on the invoice.
+  if(archivedItem&&antiRust===(record.antiRust===true)&&archivedItem.unitPrice!=null&&Number.isFinite(Number(archivedItem.unitPrice))){
+   return Math.max(0,Math.round(Number(archivedItem.unitPrice)));
+  }
+  // If the customer changes the anti-rust option on an archived quote, use its stored alternative price.
+  return savedPrice;
+ }
  // Retired/unknown catalogue items keep their archived price when a quote is reissued.
  if(!product)return savedPrice;
- // A saved archive keeps its original prices for hardware and when manual sheet pricing is off.
- if(activeArchiveId&&(!steelRateEnabled||Number(product.weight)<=0))return savedPrice;
  return effectivePrice(product,antiRust?'rust':'base');
 }
 function totals(){
@@ -405,13 +413,24 @@ window.mwSyncArchiveWithServer=syncArchiveWithServer;
 function invoiceSnapshot(){
  const now=new Date();
  const existing=activeArchiveId?archiveInvoices.find(function(record){return record.id===activeArchiveId}):null;
- const items=Object.keys(selected).map(function(id){
-  const product=getInvoiceProduct(id),item=selected[id],unitPrice=currentUnit(item,id);
+ const selectedSnapshot=JSON.parse(JSON.stringify(selected));
+ // For a new quote, persist both current pricing modes so later anti-rust toggles
+ // and historical reopens do not depend on a future catalogue/weight change.
+ if(!activeArchiveId){
+  Object.keys(selectedSnapshot).forEach(function(id){
+   const product=byId[id];
+   if(!product)return;
+   selectedSnapshot[id].basePrice=effectivePrice(product,'base');
+   selectedSnapshot[id].rustPrice=effectivePrice(product,'rust');
+  });
+ }
+ const items=Object.keys(selectedSnapshot).map(function(id){
+  const product=getInvoiceProduct(id),item=selectedSnapshot[id],unitPrice=currentUnit(item,id);
   return {id:id,name:product.name,dimensions:product.dimensions,unit:product.unit,quantity:item.quantity,
    unitPrice:unitPrice,basePrice:Number(item.basePrice)||0,rustPrice:Number(item.rustPrice)||0,
    discount:Number(item.discount)||0,lineTotal:Math.max(0,unitPrice*item.quantity-(Number(item.discount)||0))};
  });
- return {id:activeArchiveId||('inv-'+now.getTime()+'-'+Math.random().toString(36).slice(2,7)),invoiceNo:invoiceNo,date:existing&&existing.date?existing.date:now.toISOString(),updatedAt:now.toISOString(),source:activeArchiveSource||getInvoiceSource(),status:activeArchiveStatus||'issued',buyerName:$('#buyer-name').value.trim(),buyerPhone:$('#buyer-phone').value.trim(),buyerAddress:$('#buyer-address').value.trim(),buyerNotes:$('#buyer-notes').value.trim(),antiRust:antiRust,vat:vat,steelRateEnabled:steelRateEnabled,steelRatePerKg:steelRatePerKg,selected:JSON.parse(JSON.stringify(selected)),items:items,total:totals().total,payments:[]};
+ return {id:activeArchiveId||('inv-'+now.getTime()+'-'+Math.random().toString(36).slice(2,7)),invoiceNo:invoiceNo,date:existing&&existing.date?existing.date:now.toISOString(),updatedAt:now.toISOString(),source:activeArchiveSource||getInvoiceSource(),status:activeArchiveStatus||'issued',buyerName:$('#buyer-name').value.trim(),buyerPhone:$('#buyer-phone').value.trim(),buyerAddress:$('#buyer-address').value.trim(),buyerNotes:$('#buyer-notes').value.trim(),antiRust:antiRust,vat:vat,steelRateEnabled:steelRateEnabled,steelRatePerKg:steelRatePerKg,selected:selectedSnapshot,items:items,total:totals().total,payments:[]};
 }
 function saveArchiveData(){try{localStorage.setItem(ARCHIVE_KEY,JSON.stringify(archiveInvoices))}catch(e){showStatus('فضای ذخیره بایگانی کافی نیست؛ فایل پشتیبان بگیر.',true)}}
 function saveToArchive(){
