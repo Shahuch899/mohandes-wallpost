@@ -289,6 +289,22 @@ try {
   assert.equal(moneyValue(await page.locator('[data-invoice-item="legacy-retired-product"] .item-fields label:nth-child(2) strong').innerText()), 60000, 'Retired items must retain their original anti-rust price in revised quotes')
   assert.equal(moneyValue(await oldArchiveCard.locator('.archive-money').innerText()), oldArchiveTotal, 'Subsequent manual-rate repricing must never alter the original archived quote')
 
+  // Save the new manually priced quote and verify both price modes are snapshotted.
+  const manualRateInvoiceNumber = await page.locator('#invoice-number').innerText()
+  await page.locator('#save-archive').click()
+  const manualRateSnapshot = await page.evaluate((invoiceText) => {
+    const invoiceNo = invoiceText.replace('شماره پیش‌فاکتور: ', '').trim()
+    const records = JSON.parse(localStorage.getItem('mw_offline_quote_archive_v1') || '[]')
+    return records.find((record) => record.invoiceNo === invoiceNo) || null
+  }, manualRateInvoiceNumber)
+  assert.ok(manualRateSnapshot, 'The manually priced revised quote must be saved in the archive')
+  assert.equal(manualRateSnapshot.selected['interrupted-10-20'].basePrice, expectedManualRatePrice, 'Saved manual-rate quote must store its exact base price snapshot')
+  assert.equal(manualRateSnapshot.selected['interrupted-10-20'].rustPrice, expectedManualRateRustPrice, 'Saved manual-rate quote must store its exact anti-rust price snapshot')
+  await page.locator('#anti-rust').uncheck()
+  assert.equal(moneyValue(await page.locator('[data-invoice-item="interrupted-10-20"] .item-fields label:nth-child(2) strong').innerText()), expectedManualRatePrice, 'Reopening a saved manually priced quote and switching anti-rust off must use its stored base-price snapshot')
+  await page.locator('#anti-rust').check()
+  assert.equal(moneyValue(await page.locator('[data-invoice-item="interrupted-10-20"] .item-fields label:nth-child(2) strong').innerText()), expectedManualRateRustPrice, 'Switching anti-rust back on must use its stored anti-rust snapshot')
+
   // Even a quote originally saved with manual sheet pricing must display its recorded
   // amount until the reprice action is explicitly used.
   const rateLockedCard = page.locator('[data-archive="archive-rate-locked-001"]')
