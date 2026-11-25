@@ -335,6 +335,9 @@ try {
   await page.locator('#steel-rate-enabled').uncheck()
   const websiteBasePrice = await page.evaluate(() => JSON.parse(localStorage.getItem('mw_offline_quote_site_prices_v1') || '{}')['interrupted-10-20']?.base)
   assert.ok(Number(websiteBasePrice) > 0, 'The live website product-price baseline must be stored')
+  // The advanced price-management section is intentionally hidden in the daily UI;
+  // reveal it only in this test to verify its reset and bulk controls.
+  await page.locator('#price-manager').evaluate((element) => element.closest('section')?.removeAttribute('hidden'))
   await page.locator('#price-manager summary').click()
   page.once('dialog', (dialog) => dialog.accept())
   await page.locator('#reset-prices').click()
