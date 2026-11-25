@@ -505,7 +505,7 @@ $('#reset-prices').addEventListener('click',function(){if(!confirm('همهٔ ق�
 $('#clear-invoice').addEventListener('click',clearInvoice);
 $('#new-invoice').addEventListener('click',clearInvoice);
 $('#new-invoice-top').addEventListener('click',clearInvoice);
-$('#print-invoice').addEventListener('click',function(){
+function printInvoice(){
  if(!buildPrint())return;
  saveToArchive();
  const previousTitle=document.title;
@@ -514,7 +514,24 @@ $('#print-invoice').addEventListener('click',function(){
  const restoreTitle=function(){document.title=previousTitle};
  window.addEventListener('afterprint',restoreTitle,{once:true});
  try{window.print()}catch(error){restoreTitle();throw error}
-});
+}
+function openInvoicePreview(){
+ if(!buildPrint())return;
+ $('#preview-document').innerHTML=$('#print-document').innerHTML;
+ $('#invoice-preview').hidden=false;
+ document.body.classList.add('preview-open');
+ $('#close-preview').focus();
+}
+function closeInvoicePreview(){
+ $('#invoice-preview').hidden=true;
+ document.body.classList.remove('preview-open');
+}
+$('#preview-invoice').addEventListener('click',openInvoicePreview);
+$('#close-preview').addEventListener('click',closeInvoicePreview);
+$('#invoice-preview').addEventListener('click',function(event){if(event.target===$('#invoice-preview'))closeInvoicePreview()});
+$('#preview-print').addEventListener('click',function(){closeInvoicePreview();printInvoice()});
+$('#preview-share').addEventListener('click',function(){shareInvoice()});
+$('#print-invoice').addEventListener('click',printInvoice);
 $('#share-invoice').addEventListener('click',shareInvoice);
 $('#copy-invoice').addEventListener('click',copyInvoice);
 

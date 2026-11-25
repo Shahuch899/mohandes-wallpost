@@ -126,6 +126,36 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .help p{margin:8px 0 0;color:#65707c;font-size:10px;line-height:1.9}
 .footer{text-align:center;color:#858e99;font-size:9px;padding:10px}
 #print-document{display:none}
+.preview-overlay{position:fixed;inset:0;z-index:10000;background:rgba(18,22,29,.82);padding:12px;display:flex;align-items:center;justify-content:center}
+.preview-overlay[hidden]{display:none!important}
+.preview-panel{width:min(100%,760px);height:min(94dvh,1000px);background:#eef0f3;border-radius:16px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 70px rgba(0,0,0,.35)}
+.preview-toolbar{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;background:#232831;color:#fff;flex-shrink:0}
+.preview-paper{background:#fff;color:#222;direction:rtl;overflow:auto;flex:1;margin:10px;padding:14px;border-radius:5px;box-shadow:0 1px 8px rgba(0,0,0,.12);font-family:Tahoma,Arial,sans-serif}
+.preview-paper .customer-print-page{width:100%;max-width:210mm;margin:auto;box-sizing:border-box;font-size:8pt}
+.preview-paper .customer-print-letterhead{display:grid;justify-items:center;gap:2px;margin:0 0 7px;padding:0 0 7px;border-bottom:2px solid #d5bd00;text-align:center}
+.preview-paper .customer-print-logo{display:grid;place-items:center;width:42px;height:38px;margin:0 auto}
+.preview-paper .customer-print-logo svg{display:block;width:38px;height:36px}
+.preview-paper .customer-print-letterhead>strong{color:#17191d;font-size:15pt;font-weight:900;line-height:1.35}
+.preview-paper .customer-print-manager{color:#555;font-size:7pt}
+.preview-paper .customer-print-ribbon{display:flex;justify-content:space-between;gap:6px;padding:7px;background:#f6f3df;border:1px solid #e4d99a;font-size:8pt}
+.preview-paper .customer-print-meta{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.preview-paper .customer-print-meta section,.preview-paper .customer-print-summary,.preview-paper .customer-print-description{border:1px solid #ddd;border-radius:5px;padding:7px}
+.preview-paper .customer-print-meta h4,.preview-paper .customer-print-summary h4,.preview-paper .customer-print-description h4{margin:0 0 5px;font-size:9pt}
+.preview-paper .customer-print-meta p,.preview-paper .customer-print-description p{margin:3px 0;font-size:7pt;line-height:1.6}
+.preview-paper .customer-print-table{width:100%;border-collapse:collapse;font-size:7pt}
+.preview-paper .customer-print-table th,.preview-paper .customer-print-table td{border:1px solid #d6d6d6;padding:5px;text-align:center}
+.preview-paper .customer-print-table th{background:#272d36;color:#fff}
+.preview-paper .customer-print-table small{display:block;color:#666;font-size:6pt}
+.preview-paper .customer-print-bottom-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.preview-paper .customer-print-summary>div{display:flex;justify-content:space-between;gap:6px;padding:4px 0;border-bottom:1px solid #eee;font-size:7pt}
+.preview-paper .customer-print-summary-final{font-weight:900;border-top:2px solid #d5bd00}
+.preview-paper .customer-print-payable{display:flex;justify-content:space-between;padding:8px;margin-top:8px;background:#f8f5df;font-weight:900}
+.preview-paper .customer-print-signatures{display:flex;justify-content:space-around;margin:18px 0 10px;padding-top:8px;border-top:1px dashed #aaa;font-size:7pt}
+.preview-paper .customer-print-footer{display:flex;justify-content:space-between;border-top:1px solid #ddd;padding-top:6px;font-size:6pt}
+.preview-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px;background:#fff;flex-shrink:0}
+.preview-actions .btn{min-height:44px}
+@media(max-width:480px){.preview-overlay{padding:0}.preview-panel{width:100%;height:100dvh;border-radius:0}.preview-paper{margin:6px;padding:8px}.preview-paper .customer-print-page{font-size:6pt}.preview-paper .customer-print-table{font-size:6pt}.preview-paper .customer-print-table th,.preview-paper .customer-print-table td{padding:3px}.preview-paper .customer-print-meta{gap:4px}.preview-paper .customer-print-bottom-grid{gap:4px}}
+@media print{.preview-overlay{display:none!important}}
 @media(min-width:700px){.app-shell{padding-inline:20px}.topbar{margin-inline:-20px;padding-inline:24px}.catalog-head,.product-row{grid-template-columns:minmax(0,1fr) 150px 70px 82px;padding-inline:12px}.product-row{min-height:65px}.product-name strong{font-size:12px}.product-name small{font-size:10px}.product-price strong{font-size:12px}.add-btn{min-height:35px;font-size:10px}.qty-input{height:35px}.price-edit-list{grid-template-columns:1fr 1fr;max-height:480px}.card{padding:16px}.invoice-items{grid-template-columns:1fr 1fr}}
 @media(max-width:370px){.app-shell{padding-inline:8px}.topbar{margin-inline:-8px}.catalog-head,.product-row{grid-template-columns:minmax(0,1fr) 80px 41px 50px;gap:3px;padding-inline:5px}.product-name strong{font-size:9px}.product-price strong{font-size:9px}.tab{font-size:9px}.option{padding:7px;gap:5px}.option strong{font-size:10px}}
 @media print{
@@ -243,6 +273,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
    <div class="totals" id="totals" hidden></div>
    <p class="note">این سند پیش‌فاکتور است، نه صورتحساب رسمی مالیاتی. در صورت فعال‌کردن مالیات، نرخ ۱۰٪ به جمع پس از تخفیف اضافه می‌شود.</p>
    <div class="invoice-actions">
+    <button class="btn primary wide" id="preview-invoice" type="button">نمایش پیش‌نمایش فاکتور</button>
     <button class="btn primary wide" id="print-invoice" type="button">چاپ / ذخیره پیش‌فاکتور PDF</button>
     <button class="btn gold wide" id="save-archive" type="button">ذخیره در بایگانی</button>
     <button class="btn" id="share-invoice" type="button"><span aria-hidden="true">↗</span> اشتراک‌گذاری / واتساپ</button>
@@ -271,6 +302,16 @@ button:disabled{opacity:.45;cursor:not-allowed}
  </main>
 </div>
 <div id="print-document" aria-hidden="true"></div>
+<div id="invoice-preview" class="preview-overlay" hidden role="dialog" aria-modal="true" aria-label="پیش‌نمایش پیش‌فاکتور">
+ <div class="preview-panel">
+  <div class="preview-toolbar"><strong>پیش‌نمایش پیش‌فاکتور</strong><button class="btn small ghost" id="close-preview" type="button">بستن</button></div>
+  <div id="preview-document" class="preview-paper"></div>
+  <div class="preview-actions">
+   <button class="btn primary" id="preview-print" type="button">چاپ / ذخیره PDF</button>
+   <button class="btn gold" id="preview-share" type="button">اشتراک‌گذاری / واتساپ</button>
+  </div>
+ </div>
+</div>
 <script src="./app.js" defer></script>
 <script src="./sync-bridge.js" defer></script>
 </body>

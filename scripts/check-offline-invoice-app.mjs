@@ -129,6 +129,11 @@ try {
   assert.ok(totalsText.includes('مالیات بر ارزش افزوده (۱۰٪)'), 'VAT must be separately displayed when enabled')
   assert.ok(totalsText.includes('مبلغ قابل پرداخت'), 'Final payable amount must be displayed')
 
+  await page.locator('#preview-invoice').click()
+  assert.equal(await page.locator('#invoice-preview').isVisible(), true, 'Preview must open before printing or sharing')
+  assert.ok((await page.locator('#preview-document').innerText()).includes('آزمایش پیش‌فاکتور آفلاین'), 'Preview must show the current buyer')
+  await page.locator('#close-preview').click()
+  assert.equal(await page.locator('#invoice-preview').isVisible(), false, 'Preview close button must close the preview')
   await page.locator('#buyer-notes').fill('آزمون چاپ پیش‌فاکتور')
   await page.evaluate(() => {
     window.__sharedPayload = null
