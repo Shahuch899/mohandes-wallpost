@@ -147,15 +147,16 @@ function inputPriceStore(id,kind,value){
  showStatus('قیمت '+esc(byId[id].name)+' به '+fa(value)+' تومان برای هر واحد تغییر کرد و ذخیره شد.');
 }
 function effectivePrice(product,kind){
- if(steelRateEnabled&&product&&Number(product.weight)>0)return calculatedPrice(Number(product.weight),steelRatePerKg+(kind==='rust'?15000:0));
+ if(!product||!prices[product.id])return 0;
+ if(steelRateEnabled&&Number(product.weight)>0)return calculatedPrice(Number(product.weight),steelRatePerKg+(kind==='rust'?15000:0));
  const saved=inlinePriceOverrides[product.id];
  if(saved&&saved[kind]!==undefined&&Number.isFinite(Number(saved[kind]))&&Number(saved[kind])>=0)return Math.round(Number(saved[kind]));
  return prices[product.id][kind];
 }
 function currentUnit(item,id){
  const product=byId[id];
- // A saved archive keeps its original unit prices; a live draft always uses the latest price book.
- if(activeArchiveId&&!steelRateEnabled)return Math.max(0,Math.round(Number(antiRust?item.rustPrice:item.basePrice)||0));
+ // A saved archive keeps its original prices for hardware and when manual sheet pricing is off.
+ if(activeArchiveId&&(!steelRateEnabled||!product||Number(product.weight)<=0))return Math.max(0,Math.round(Number(antiRust?item.rustPrice:item.basePrice)||0));
  return effectivePrice(product,antiRust?'rust':'base');
 }
 function totals(){
