@@ -596,11 +596,20 @@ $('#export-prices').addEventListener('click',exportPrices);
 $('#import-prices').addEventListener('click',function(){$('#import-file').click()});
 $('#import-file').addEventListener('change',function(){importPrices(this.files&&this.files[0]);this.value=''});
 $('#reset-prices').addEventListener('click',function(){
- if(!confirm('همهٔ قیمت‌های ویرایش‌شده به قیمت اولیه برگردند؟'))return;
- catalog.forEach(function(p){prices[p.id]={base:p.base,rust:p.rust};delete inlinePriceOverrides[p.id]});
+ if(!confirm('قیمت‌های دستی پاک و همهٔ محصولات به آخرین قیمت ثبت‌شدهٔ سایت برگردند؟'))return;
+ const websitePrices=readJson(SITE_PRICE_KEY,{});
+ catalog.forEach(function(p){
+  const baseline=websitePrices[p.id]||{};
+  const base=Number(baseline.base),rust=Number(baseline.rust);
+  prices[p.id]={
+   base:Number.isFinite(base)&&base>=0?Math.round(base):p.base,
+   rust:Number.isFinite(rust)&&rust>=0?Math.round(rust):p.rust
+  };
+  delete inlinePriceOverrides[p.id];
+ });
  refreshSelectedPriceSnapshots();
  try{localStorage.setItem(INLINE_PRICE_KEY,JSON.stringify(inlinePriceOverrides))}catch(e){}
- savePrices();renderAll();renderPriceEditor();showStatus('قیمت‌ها به مقدار اولیه برگشتند.')
+ savePrices();renderAll();renderPriceEditor();showStatus('قیمت‌های دستی پاک شدند و قیمت‌های سایت اعمال شدند.')
 });
 $('#clear-invoice').addEventListener('click',clearInvoice);
 $('#new-invoice').addEventListener('click',clearInvoice);
