@@ -147,12 +147,17 @@ function inputPriceStore(id,kind,value){
  showStatus('قیمت '+esc(byId[id].name)+' به '+fa(value)+' تومان برای هر واحد تغییر کرد و ذخیره شد.');
 }
 function effectivePrice(product,kind){
+ if(steelRateEnabled&&product&&Number(product.weight)>0)return calculatedPrice(Number(product.weight),steelRatePerKg+(kind==='rust'?15000:0));
  const saved=inlinePriceOverrides[product.id];
  if(saved&&saved[kind]!==undefined&&Number.isFinite(Number(saved[kind]))&&Number(saved[kind])>=0)return Math.round(Number(saved[kind]));
- if(steelRateEnabled&&product&&Number(product.weight)>0)return calculatedPrice(Number(product.weight),steelRatePerKg+(kind==='rust'?15000:0));
  return prices[product.id][kind];
 }
-function currentUnit(item,id){const product=byId[id];if(steelRateEnabled&&product&&Number(product.weight)>0)return effectivePrice(product,antiRust?'rust':'base');return antiRust?item.rustPrice:item.basePrice}
+function currentUnit(item,id){
+ const product=byId[id];
+ // A saved archive keeps its original unit prices; a live draft always uses the latest price book.
+ if(activeArchiveId&&!steelRateEnabled)return Math.max(0,Math.round(Number(antiRust?item.rustPrice:item.basePrice)||0));
+ return effectivePrice(product,antiRust?'rust':'base');
+}
 function totals(){
  let subtotal=0,discount=0;
  Object.keys(selected).forEach(function(id){
@@ -160,7 +165,7 @@ function totals(){
   subtotal+=line;discount+=Math.min(line,Math.max(0,item.discount||0));
  });
  const taxable=Math.max(0,subtotal-discount);
- const tax=vat?Math.round(Math.max(0,taxable)*0.10):0;
+ const tax=vat?Math.round(Math.max(0,taxable)*VAT_RATE):0;
  return{subtotal:subtotal,discount:discount,taxable:taxable,tax:tax,total:taxable+tax};
 }
 function renderCatalog(){
@@ -293,7 +298,15 @@ function importPrices(file){
   try{
    const data=JSON.parse(String(reader.result||''));
    if(data.app!=='mohandes-wallpost-offline-quote'||!data.prices)throw new Error('invalid');
-   catalog.forEach(function(p){const entry=data.prices[p.id];if(entry){if(Number.isFinite(Number(entry.base))&&Number(entry.base)>=0)prices[p.id].base=Math.round(Number(entry.base));if(Number.isFinite(Number(entry.rust))&&Number(entry.rust)>=0)prices[p.id].rust=Math.round(Number(entry.rust));}});
+   catalog.forEach(function(p){
+    const entry=data.prices[p.id];
+    if(entry){
+     if(Number.isFinite(Number(entry.base))&&Number(entry.base)>=0)prices[p.id].base=Math.round(Number(entry.base));
+     if(Number.isFinite(Number(entry.rust))&&Number(entry.rust)>=0)prices[p.id].rust=Math.round(Number(entry.rust));
+     inlinePriceOverrides[p.id]={base:prices[p.id].base,rust:prices[p.id].rust};
+    }
+   });
+   try{localStorage.setItem(INLINE_PRICE_KEY,JSON.stringify(inlinePriceOverrides))}catch(e){}
    savePrices();renderAll();showStatus('قیمت‌ها از فایل پشتیبان بازیابی شدند.');
   }catch(e){showStatus('فایل پشتیبان معتبر نیست.',true)}
  };
@@ -303,7 +316,12 @@ function changeAllPrices(){
  const percent=numeric($('#bulk-percent').value);
  if(!Number.isFinite(percent)||percent<=-100||percent>500){showStatus('درصد باید بیشتر از ۱۰۰- و حداکثر ۵۰۰ باشد.',true);return}
  if(!confirm('همهٔ قیمت‌های بدون ضدزنگ و با ضدزنگ '+(percent>0?'به میزان '+fa(percent)+'٪ افزایش':percent<0?'به میزان '+fa(Math.abs(percent))+'٪ کاهش':'بدون تغییر')+' پیدا کنند؟'))return;
- catalog.forEach(function(p){prices[p.id].base=roundPrice(prices[p.id].base*(1+percent/100));prices[p.id].rust=roundPrice(prices[p.id].rust*(1+percent/100))});
+ catalog.forEach(function(p){
+  prices[p.id].base=roundPrice(prices[p.id].base*(1+percent/100));
+  prices[p.id].rust=roundPrice(prices[p.id].rust*(1+percent/100));
+  inlinePriceOverrides[p.id]={base:prices[p.id].base,rust:prices[p.id].rust};
+ });
+ try{localStorage.setItem(INLINE_PRICE_KEY,JSON.stringify(inlinePriceOverrides))}catch(e){}
  savePrices();renderAll();$('#price-search').value='';renderPriceEditor();showStatus('درصد تغییر روی همهٔ قیمت‌ها اعمال شد.');
 }
 
@@ -473,9 +491,8 @@ $('#invoice-items').addEventListener('click',function(event){const button=event.
 $('#anti-rust').addEventListener('change',function(){antiRust=this.checked;renderAll()});
 $('#vat').addEventListener('change',function(event){
  vat=event.currentTarget.checked===true;
- renderInvoice();
- saveDraft();
- showStatus(vat?'مالیات ۱۰٪ روی جمع پس از تخفیف اعمال شد.':'محاسبه مالیات غیرفعال شد.');
+ renderAll();
+ showStatus(vat?'مالیات ۱۰٪ روی جمع پس از تخفیف به مبلغ قابل پرداخت اضافه شد.':'محاسبه مالیات غیرفعال شد.');
 });
 $('#steel-rate-enabled').addEventListener('change',function(){steelRateEnabled=this.checked;$('#steel-rate').disabled=!steelRateEnabled;renderAll();showStatus(steelRateEnabled?'قیمت قطعات ورق‌کاری با نرخ دستی ورق محاسبه می‌شود.':'قیمت‌های ذخیره‌شده محصولات استفاده می‌شوند.')});
 $('#steel-rate').addEventListener('change',function(){const value=Math.round(numeric(this.value));if(value<1000||value>10000000){this.value=String(steelRatePerKg);showStatus('قیمت ورق باید بین ۱٬۰۰۰ و ۱۰٬۰۰۰٬۰۰۰ تومان باشد.',true);return}steelRatePerKg=value;this.value=String(value);renderAll();showStatus('نرخ ورق به '+fa(value)+' تومان برای هر کیلو تغییر کرد.')});
@@ -486,22 +503,23 @@ $('#price-manager').addEventListener('toggle',function(){if(this.open)renderPric
 $('#price-search').addEventListener('input',renderPriceEditor);
 $('#price-edit-list').addEventListener('change',function(event){
  const id=event.target.dataset.price,kind=event.target.dataset.kind;
- if(!id||!prices[id]||!kind)return;
- const value=Math.max(0,Math.round(numeric(event.target.value)));
- if(kind==='base'){
-  const existingDifference=Math.max(0,prices[id].rust-prices[id].base);
-  prices[id].base=value;
-  prices[id].rust=roundPrice(value+existingDifference);
- }else{
-  prices[id].rust=value;
- }
- event.target.value=String(prices[id][kind]);savePrices();renderCatalog();renderPriceEditor();
+ if(!id||!prices[id]||(kind!=='base'&&kind!=='rust'))return;
+ if(String(event.target.value).trim()===''){event.target.value=String(prices[id][kind]);showStatus('قیمت خالی پذیرفته نشد.',true);return}
+ const value=Math.round(numeric(event.target.value));
+ if(!Number.isFinite(value)||value<0||value>1000000000){event.target.value=String(prices[id][kind]);showStatus('قیمت واردشده معتبر نیست.',true);return}
+ inputPriceStore(id,kind,value);
+ renderPriceEditor();
 });
 $('#apply-bulk').addEventListener('click',changeAllPrices);
 $('#export-prices').addEventListener('click',exportPrices);
 $('#import-prices').addEventListener('click',function(){$('#import-file').click()});
 $('#import-file').addEventListener('change',function(){importPrices(this.files&&this.files[0]);this.value=''});
-$('#reset-prices').addEventListener('click',function(){if(!confirm('همهٔ قیمت‌های ویرایش‌شده به قیمت اولیه برگردند؟'))return;catalog.forEach(function(p){prices[p.id]={base:p.base,rust:p.rust}});savePrices();renderAll();renderPriceEditor();showStatus('قیمت‌ها به مقدار اولیه برگشتند.')});
+$('#reset-prices').addEventListener('click',function(){
+ if(!confirm('همهٔ قیمت‌های ویرایش‌شده به قیمت اولیه برگردند؟'))return;
+ catalog.forEach(function(p){prices[p.id]={base:p.base,rust:p.rust};delete inlinePriceOverrides[p.id]});
+ try{localStorage.setItem(INLINE_PRICE_KEY,JSON.stringify(inlinePriceOverrides))}catch(e){}
+ savePrices();renderAll();renderPriceEditor();showStatus('قیمت‌ها به مقدار اولیه برگشتند.')
+});
 $('#clear-invoice').addEventListener('click',clearInvoice);
 $('#new-invoice').addEventListener('click',clearInvoice);
 $('#new-invoice-top').addEventListener('click',clearInvoice);
