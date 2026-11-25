@@ -206,6 +206,10 @@ function getInvoiceProduct(id){
 }
 function renderInvoice(){
  const ids=Object.keys(selected);
+ const refreshButton=$('#refresh-invoice-prices');
+ const refreshHint=$('#refresh-invoice-hint');
+ if(refreshButton)refreshButton.hidden=!(activeArchiveId&&ids.length);
+ if(refreshHint)refreshHint.hidden=!(activeArchiveId&&ids.length);
  const t=totals();
  $('#invoice-number').textContent='شماره پیش‌فاکتور: '+invoiceNo;
  $('#quick-summary').innerHTML='<span>'+ (ids.length?fa(ids.length)+' قلم انتخاب شده':'هنوز کالایی انتخاب نشده است')+'</span><strong>'+toman(t.total)+'</strong>';
@@ -410,7 +414,7 @@ function saveToArchive(){
  const record=invoiceSnapshot();const index=archiveInvoices.findIndex(x=>x.id===record.id);
  if(index>=0){record.payments=Array.isArray(archiveInvoices[index].payments)?archiveInvoices[index].payments:[];archiveInvoices[index]=record}
  else archiveInvoices.unshift(record);
- activeArchiveId=record.id;activeArchiveSource=record.source;activeArchiveStatus=record.status;saveArchiveData();renderArchive();
+ activeArchiveId=record.id;activeArchiveSource=record.source;activeArchiveStatus=record.status;saveArchiveData();renderInvoice();renderArchive();
  showStatus('پیش‌فاکتور '+record.invoiceNo+' روی دستگاه ذخیره شد؛ در حال همگام‌سازی…');
  syncInvoiceRecord(record).then(function(ok){if(ok)showStatus('پیش‌فاکتور '+record.invoiceNo+' در بایگانی مشترک ذخیره شد.');else showStatus('فاکتور روی دستگاه محفوظ است؛ برای همگام‌سازی وارد حساب مدیر شو.',true)});
 }
@@ -443,6 +447,41 @@ function renderArchive(){
  const groups={};archiveInvoices.forEach(function(r){const key=customerKey(r);if(!groups[key])groups[key]={name:r.buyerName||'مشتری بدون نام',phone:r.buyerPhone||'',sales:0,paid:0,count:0};groups[key].sales+=Number(r.total)||0;groups[key].paid+=(r.payments||[]).reduce(function(s,p){return s+(Number(p.amount)||0)},0);groups[key].count++});
  const customers=Object.values(groups).sort(function(a,b){return (b.sales-b.paid)-(a.sales-a.paid)});
  $('#customer-ledger').innerHTML=customers.length?customers.map(function(c){const balance=Math.max(0,c.sales-c.paid);return '<article class="ledger-entry"><div class="ledger-entry-top"><div><strong>'+esc(c.name)+'</strong><small>'+esc(c.phone||'شماره ثبت نشده')+' · '+fa(c.count)+' فاکتور</small></div><span class="archive-money '+(balance?'due':'settled')+'">'+fa(balance)+' تومان بدهی</span></div><div class="ledger-values"><span>خرید: <strong>'+fa(c.sales)+' تومان</strong></span><span>پرداخت: <strong>'+fa(c.paid)+' تومان</strong></span><span>مانده: <strong>'+fa(balance)+' تومان</strong></span></div></article>'}).join(''):'<div class="empty">هنوز مشتری ثبت نشده است.</div>';
+}
+async function refreshArchivedInvoicePrices(){
+ if(!activeArchiveId||!Object.keys(selected).length){showStatus('ابتدا یک فاکتور ذخیره‌شده را از بایگانی باز کن.',true);return}
+ if(!confirm('قیمت اقلام با قیمت‌های فعلی برنامه به‌روزرسانی شود؟ یک پیش‌فاکتور جدید ساخته می‌شود و فاکتور قبلی بدون تغییر در بایگانی می‌ماند.'))return;
+ const button=$('#refresh-invoice-prices');
+ if(button)button.disabled=true;
+ const oldInvoiceNo=invoiceNo;
+ let catalogueUpdated=false;
+ try{
+  if(navigator.onLine)catalogueUpdated=await syncCatalogFromWebsite();
+  let refreshed=0,skipped=0;
+  Object.keys(selected).forEach(function(id){
+   const product=byId[id];
+   if(!product||!prices[id]){skipped++;return}
+   selected[id].basePrice=effectivePrice(product,'base');
+   selected[id].rustPrice=effectivePrice(product,'rust');
+   refreshed++;
+  });
+  if(!refreshed){
+   showStatus('برای اقلام این فاکتور قیمت جاری در فهرست محصولات پیدا نشد؛ فاکتور قبلی تغییر نکرد.',true);
+   return;
+  }
+  // Fork a new quote. The archived record and its payments remain intact.
+  activeArchiveId=null;
+  activeArchiveSource=getInvoiceSource();
+  activeArchiveStatus='issued';
+  invoiceNo=newInvoiceNumber();
+  renderAll();
+  const sourceLabel=catalogueUpdated?'قیمت‌های تازه از سایت دریافت شد':navigator.onLine?'از قیمت‌های فعلی ذخیره‌شده در برنامه استفاده شد؛ دریافت تازه از سایت انجام نشد':'اینترنت در دسترس نبود؛ از آخرین قیمت‌های ذخیره‌شده در برنامه استفاده شد';
+  showStatus('قیمت '+fa(refreshed)+' قلم از فاکتور «'+oldInvoiceNo+'» به‌روز شد. نسخهٔ جدید '+invoiceNo+' آماده است؛ فاکتور قبلی محفوظ است. '+sourceLabel+(skipped?' · '+fa(skipped)+' قلم قدیمی بدون تغییر باقی ماند.':''));
+ }catch(error){
+  showStatus('به‌روزرسانی قیمت‌ها انجام نشد؛ فاکتور قبلی محفوظ است. '+(error&&error.message?error.message:''),true);
+ }finally{
+  if(button)button.disabled=false;
+ }
 }
 function loadArchive(id){
  const r=archiveInvoices.find(function(x){return x.id===id});if(!r)return;
@@ -563,6 +602,7 @@ $('#invoice-preview').addEventListener('click',function(event){if(event.target==
 $('#preview-print').addEventListener('click',function(){closeInvoicePreview();printInvoice()});
 $('#preview-share').addEventListener('click',function(){shareInvoice()});
 $('#print-invoice').addEventListener('click',printInvoice);
+$('#refresh-invoice-prices').addEventListener('click',refreshArchivedInvoicePrices);
 $('#share-invoice').addEventListener('click',shareInvoice);
 $('#copy-invoice').addEventListener('click',copyInvoice);
 
