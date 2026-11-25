@@ -102,6 +102,13 @@ try {
   const invoiceRow = page.locator('[data-invoice-item="interrupted-10-20"]')
   await invoiceRow.waitFor()
   assert.equal(await invoiceRow.locator('[data-item-qty]').inputValue(), '3', 'Invoice must use the entered quantity')
+  assert.equal(moneyValue(await invoiceRow.locator('.item-fields label:nth-child(2) strong').innerText()), 250000, 'A live draft must use the current product price, not an older price snapshot')
+  await page.locator(priceSelector).fill('255000')
+  await page.locator(priceSelector).press('Tab')
+  assert.equal(moneyValue(await invoiceRow.locator('.item-fields label:nth-child(2) strong').innerText()), 255000, 'Editing a product price after adding it must update the selected invoice item immediately')
+  await page.locator(priceSelector).fill('250000')
+  await page.locator(priceSelector).press('Tab')
+  assert.equal(moneyValue(await invoiceRow.locator('.item-fields label:nth-child(2) strong').innerText()), 250000, 'Restoring the manual product price must update the selected invoice item')
 
   await page.locator('#buyer-fields summary').click()
   await page.locator('#buyer-name').fill('آزمایش پیش‌فاکتور آفلاین')
@@ -128,6 +135,22 @@ try {
   const totalsText = await page.locator('#totals').innerText()
   assert.ok(totalsText.includes('مالیات بر ارزش افزوده (۱۰٪)'), 'VAT must be separately displayed when enabled')
   assert.ok(totalsText.includes('مبلغ قابل پرداخت'), 'Final payable amount must be displayed')
+
+  // A manually entered sheet rate must recalculate weighted sheet products,
+  // even when a product has an older manual unit-price override.
+  await page.locator('#steel-rate-enabled').check()
+  await page.locator('#steel-rate').fill('200000')
+  await page.locator('#steel-rate').press('Tab')
+  await page.locator('#anti-rust').uncheck()
+  const expectedSheetBase = Math.round((0.785 * 200000 * 1.015 * 1.30) / 1000) * 1000
+  assert.equal(moneyValue(await invoiceRow.locator('.item-fields label:nth-child(2) strong').innerText()), expectedSheetBase, 'Manual sheet rate must override stale product-price overrides for sheet products')
+  await page.locator('#anti-rust').check()
+  const expectedSheetRust = Math.round((0.785 * 215000 * 1.015 * 1.30) / 1000) * 1000
+  assert.equal(moneyValue(await invoiceRow.locator('.item-fields label:nth-child(2) strong').innerText()), expectedSheetRust, 'Anti-rust surcharge must apply on top of the manual sheet rate')
+  const sheetRateTotals = await page.locator('#totals strong').allTextContents()
+  assert.equal(moneyValue(sheetRateTotals[3]), Math.round(moneyValue(sheetRateTotals[2]) * 0.10), 'VAT must recalculate on the final anti-rust sheet-rate subtotal')
+  await page.locator('#steel-rate-enabled').uncheck()
+  assert.equal(moneyValue(await invoiceRow.locator('.item-fields label:nth-child(2) strong').innerText()), 265000, 'Disabling manual sheet rate must restore the saved per-product anti-rust price')
 
   await page.locator('#preview-invoice').click()
   assert.equal(await page.locator('#invoice-preview').isVisible(), true, 'Preview must open before printing or sharing')
