@@ -602,7 +602,8 @@ $('#invoice-preview').addEventListener('click',function(event){if(event.target==
 $('#preview-print').addEventListener('click',function(){closeInvoicePreview();printInvoice()});
 $('#preview-share').addEventListener('click',function(){shareInvoice()});
 $('#print-invoice').addEventListener('click',printInvoice);
-$('#refresh-invoice-prices').addEventListener('click',refreshArchivedInvoicePrices);
+const refreshPriceButton=$('#refresh-invoice-prices');
+if(refreshPriceButton)refreshPriceButton.addEventListener('click',refreshArchivedInvoicePrices);
 $('#share-invoice').addEventListener('click',shareInvoice);
 $('#copy-invoice').addEventListener('click',copyInvoice);
 
