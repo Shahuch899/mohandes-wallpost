@@ -210,10 +210,12 @@ function renderPriceEditor(){
 }
 function getInvoiceProduct(id){
  const current=byId[id];
- if(current)return current;
  const record=activeArchiveId?archiveInvoices.find(function(item){return item.id===activeArchiveId}):null;
- const snapshotItems=record&&Array.isArray(record.items)?record.items:revisionItemSnapshots;
- const snapshot=Array.isArray(snapshotItems)?snapshotItems.find(function(item){return String(item.id||'')===String(id)}):null;
+ const archivedSnapshot=record&&Array.isArray(record.items)?record.items.find(function(item){return String(item.id||'')===String(id)}):null;
+ // An opened archived invoice must keep the exact product description that was originally quoted.
+ if(archivedSnapshot)return {id:id,name:String(archivedSnapshot.name||'کالای ثبت‌شده در فاکتور'),dimensions:String(archivedSnapshot.dimensions||''),unit:String(archivedSnapshot.unit||'عدد'),weight:current?Number(current.weight)||0:0,group:current?current.group:'بایگانی'};
+ if(current)return current;
+ const snapshot=Array.isArray(revisionItemSnapshots)?revisionItemSnapshots.find(function(item){return String(item.id||'')===String(id)}):null;
  if(snapshot)return {id:id,name:String(snapshot.name||'کالای ثبت‌شده در فاکتور'),dimensions:String(snapshot.dimensions||''),unit:String(snapshot.unit||'عدد'),weight:0,group:'بایگانی'};
  return {id:id,name:'کالای ثبت‌شده در فاکتور قدیمی',dimensions:'شناسه کالا: '+String(id),unit:'عدد',weight:0,group:'بایگانی'};
 }
