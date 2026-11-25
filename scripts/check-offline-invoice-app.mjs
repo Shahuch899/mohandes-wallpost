@@ -339,7 +339,6 @@ try {
   // reveal it only in this test to verify its reset and bulk controls.
   await page.locator('#price-manager').evaluate((element) => element.closest('section')?.removeAttribute('hidden'))
   await page.locator('#price-manager summary').click()
-  page.once('dialog', (dialog) => dialog.accept())
   await page.locator('#reset-prices').click()
   assert.equal(Number(await page.locator(priceSelector).inputValue()), Number(websiteBasePrice), 'Reset price action must restore the latest website catalogue price')
   assert.equal(moneyValue(await page.locator('[data-invoice-item="interrupted-10-20"] .item-fields label:nth-child(2) strong').innerText()), 123456, 'Resetting catalogue prices must not modify the archived invoice currently open')
