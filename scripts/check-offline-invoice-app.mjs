@@ -23,9 +23,15 @@ try {
     source: 'personal-app', status: 'issued', buyerName: 'مشتری قدیمی آزمایشی',
     buyerPhone: '09121111111', buyerAddress: 'آدرس آزمایش', buyerNotes: '',
     antiRust: false, vat: false, steelRateEnabled: false, steelRatePerKg: 185000,
-    selected: { 'interrupted-10-20': { quantity: 2, basePrice: 123000, rustPrice: 138000, discount: 0 } },
-    items: [{ id: 'interrupted-10-20', name: 'ناودانی منقطع 20 سانتی‌متر', dimensions: '20 × 10.5 × 7 سانتی‌متر', unit: 'عدد', quantity: 2, unitPrice: 123000, basePrice: 123000, rustPrice: 138000, discount: 0, lineTotal: 246000 }],
-    total: 246000, payments: [],
+    selected: {
+      'interrupted-10-20': { quantity: 2, basePrice: 123000, rustPrice: 138000, discount: 0 },
+      'legacy-retired-product': { quantity: 1, basePrice: 50000, rustPrice: 60000, discount: 0 },
+    },
+    items: [
+      { id: 'interrupted-10-20', name: 'ناودانی منقطع 20 سانتی‌متر', dimensions: '20 × 10.5 × 7 سانتی‌متر', unit: 'عدد', quantity: 2, unitPrice: 123000, basePrice: 123000, rustPrice: 138000, discount: 0, lineTotal: 246000 },
+      { id: 'legacy-retired-product', name: 'کالای قدیمی خارج از فهرست', dimensions: 'مشخصات ثبت‌شده قدیمی', unit: 'عدد', quantity: 1, unitPrice: 50000, basePrice: 50000, rustPrice: 60000, discount: 0, lineTotal: 50000 },
+    ],
+    total: 296000, payments: [],
   }
   await page.route('**/api/admin/invoices**', async (route) => {
     const request = route.request()
@@ -230,7 +236,7 @@ try {
   assert.equal(await page.locator('#refresh-invoice-prices').isVisible(), true, 'An opened archived quote must show the reprice action')
   const oldArchiveCard = page.locator('[data-archive="archive-history-001"]')
   const oldArchiveTotal = moneyValue(await oldArchiveCard.locator('.archive-money').innerText())
-  assert.equal(oldArchiveTotal, 246000, 'The original archived quote must show its original total')
+  assert.equal(oldArchiveTotal, 296000, 'The original archived quote must show its original total')
   const oldInvoiceNumber = await page.locator('#invoice-number').innerText()
   await page.context().setOffline(false)
   page.on('dialog', (dialog) => dialog.accept())
@@ -238,6 +244,8 @@ try {
   await page.waitForFunction(() => !document.querySelector('#refresh-invoice-prices')?.disabled)
   const liveCatalogPrice = Number(await page.locator(priceSelector).inputValue())
   assert.equal(moneyValue(await page.locator('[data-invoice-item="interrupted-10-20"] .item-fields label:nth-child(2) strong').innerText()), liveCatalogPrice, 'Repricing must use the current catalogue price')
+  assert.equal(await page.locator('[data-invoice-item="legacy-retired-product"] .item-top strong').innerText(), 'کالای قدیمی خارج از فهرست', 'Items no longer present in the catalogue must keep their archived description')
+  assert.equal(moneyValue(await page.locator('[data-invoice-item="legacy-retired-product"] .item-fields label:nth-child(2) strong').innerText()), 50000, 'Items no longer present in the catalogue must keep their archived price')
   assert.notEqual(await page.locator('#invoice-number').innerText(), oldInvoiceNumber, 'Repricing an archived quote must create a new invoice number')
   assert.equal(await page.locator('#refresh-invoice-prices').isVisible(), false, 'The re-priced revision must be treated as a new, unsaved invoice')
   assert.equal(moneyValue(await oldArchiveCard.locator('.archive-money').innerText()), oldArchiveTotal, 'The original archived quote total must remain unchanged after repricing')
@@ -260,6 +268,7 @@ try {
   await page.locator('#anti-rust').check()
   const expectedManualRateRustPrice = Math.round((0.785 * 215000 * 1.015 * 1.30) / 1000) * 1000
   assert.equal(moneyValue(await page.locator('[data-invoice-item="interrupted-10-20"] .item-fields label:nth-child(2) strong').innerText()), expectedManualRateRustPrice, 'Anti-rust must be retained and calculated on top of the refreshed manual steel rate')
+  assert.equal(moneyValue(await page.locator('[data-invoice-item="legacy-retired-product"] .item-fields label:nth-child(2) strong').innerText()), 60000, 'Retired items must retain their original anti-rust price in revised quotes')
   assert.equal(moneyValue(await oldArchiveCard.locator('.archive-money').innerText()), oldArchiveTotal, 'Subsequent manual-rate repricing must never alter the original archived quote')
 
   const unexpectedApiRequests = apiRequests.filter((url) => !['/api/admin/invoices', '/api/products'].includes(new URL(url).pathname))
