@@ -316,6 +316,19 @@ try {
   await page.locator('#steel-rate').press('Tab')
   assert.equal(moneyValue(await page.locator('[data-invoice-item="interrupted-10-20"] .item-fields label:nth-child(2) strong').innerText()), 123456, 'Changing the current manual steel rate must not recalculate an archived invoice until its reprice button is used')
 
+  // Resetting local product overrides returns to the most recently synchronized website prices,
+  // without changing the archived quote currently open.
+  await page.locator('#steel-rate-enabled').uncheck()
+  const websiteBasePrice = await page.evaluate(() => JSON.parse(localStorage.getItem('mw_offline_quote_site_prices_v1') || '{}')['interrupted-10-20']?.base)
+  assert.ok(Number(websiteBasePrice) > 0, 'The live website product-price baseline must be stored')
+  await page.locator('#price-manager summary').click()
+  page.once('dialog', (dialog) => dialog.accept())
+  await page.locator('#reset-prices').click()
+  assert.equal(Number(await page.locator(priceSelector).inputValue()), Number(websiteBasePrice), 'Reset price action must restore the latest website catalogue price')
+  assert.equal(moneyValue(await page.locator('[data-invoice-item="interrupted-10-20"] .item-fields label:nth-child(2) strong').innerText()), 123456, 'Resetting catalogue prices must not modify the archived invoice currently open')
+  const remainingOverrides = await page.evaluate(() => JSON.parse(localStorage.getItem('mw_offline_quote_inline_price_overrides_v1') || '{}'))
+  assert.equal(remainingOverrides['interrupted-10-20'], undefined, 'Resetting prices must clear the local override for the product')
+
   const unexpectedApiRequests = apiRequests.filter((url) => !['/api/admin/invoices', '/api/products'].includes(new URL(url).pathname))
   assert.deepEqual(unexpectedApiRequests, [], 'Standalone app may only call the public product catalogue and owner-only shared invoice archive APIs')
   assert.ok(apiRequests.some((url) => new URL(url).pathname === '/api/products'), 'Standalone app must load the live website product catalogue when online')
