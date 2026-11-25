@@ -236,12 +236,43 @@ function buildPrint(){
  $('#print-document').innerHTML='<section class="customer-print-page"><header class="customer-print-letterhead"><div class="customer-print-logo"><svg viewBox="0 0 72 66" aria-hidden="true"><path d="M13 8 30 1l16 8-17 8-16-9Z" fill="#292d33"/><path d="M13 8v39l16 9V17L13 8Z" fill="#171a1f"/><path d="m29 17 17-8v38l-17 9V17Z" fill="#343a43"/><path d="m50 13 11-5-4 39-11 7 4-41Z" fill="#e6bd00"/><path d="M19 19v6m0 5v6m0 5v4m17-24v6m0 5v6m0 5v4M52 19l5-2m-6 9 5-2m-6 9 5-2m-6 9 5-2" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/></svg></div><strong>مهندس وال‌پست</strong><span class="customer-print-manager">به مدیریت مهندس شاهو چکاله</span><span class="customer-print-manager customer-print-office">نشانی دفتر: خیابان قدس، ساختمان ریزدنس</span></header><div class="customer-print-ribbon"><span>شماره فاکتور: '+esc(invoiceNo)+'</span><strong>پیش‌فاکتور فروش کالا و خدمات</strong><span>واحد پول: تومان</span></div><div class="customer-print-meta"><section><h4>مشخصات فاکتور</h4><p><b>شماره:</b> '+esc(invoiceNo)+'</p><p><b>تاریخ:</b> '+esc(date)+'</p><p><b>وضعیت:</b> پیش‌فاکتور</p><p><b>پوشش اقلام:</b> '+(antiRust?'با ضدزنگ':'بدون ضدزنگ')+'</p>'+'</section><section><h4>مشخصات خریدار</h4><p><b>طرف حساب:</b> '+esc(customer||'—')+'</p><p><b>شماره تماس:</b> '+esc(phone||'—')+'</p><p><b>نشانی پروژه:</b> '+esc(address||'—')+'</p><p><b>مالیات:</b> '+(vat?'۱۰٪ اعمال شده':'اعمال نشده')+'</p></section></div><table class="customer-print-table"><thead><tr><th>ردیف</th><th>شرح کالا / مشخصات</th><th>مقدار</th><th>واحد</th><th>قیمت واحد'+(antiRust?' با ضدزنگ':'')+'</th><th>تخفیف</th><th>جمع</th></tr></thead><tbody>'+rows+'</tbody></table><div class="customer-print-bottom-grid"><section class="customer-print-summary"><h4>خلاصه مبالغ</h4><div><span>جمع کل اقلام'+(antiRust?' (با ضدزنگ)':'')+'</span><strong>'+toman(t.subtotal)+'</strong></div><div><span>جمع تخفیف‌ها</span><strong>'+toman(t.discount)+'</strong></div><div><span>جمع کل پس از تخفیف</span><strong>'+toman(t.taxable)+'</strong></div>'+(vat?'<div><span>مالیات بر ارزش افزوده (۱۰٪)</span><strong>'+toman(t.tax)+'</strong></div>':'')+'<div class="customer-print-summary-final"><span>مبلغ قابل پرداخت</span><strong>'+toman(t.total)+'</strong></div></section><section class="customer-print-description"><h4>توضیحات</h4><p>'+esc(notes||'—')+'</p><small>این سند پیش‌فاکتور است، نه صورتحساب رسمی مالیاتی. قیمت‌ها بر اساس انتخاب و تنظیم فروشنده درج شده‌اند.</small></section></div><div class="customer-print-payable"><span>مبلغ قابل پرداخت'+(vat?' با مالیات':'')+'</span><strong>'+toman(t.total)+'</strong></div><div class="customer-print-signatures"><span>امضای خریدار</span><span>امضای فروشنده</span><span>تأیید سفارش / تحویل</span></div><footer class="customer-print-footer"><span><strong>مهندس وال‌پست</strong></span><span>قیمت نهایی پس از تأیید کارشناس معتبر است.</span><i aria-hidden="true"></i></footer></section>';
  return true;
 }
-function copyInvoice(){
- if(!Object.keys(selected).length){showStatus('ابتدا کالا انتخاب کن.',true);return}
- const t=totals(),lines=['پیش‌فاکتور مهندس وال‌پست','شماره: '+invoiceNo,'خریدار: '+($('#buyer-name').value.trim()||'—'),'شماره تماس: '+($('#buyer-phone').value.trim()||'—')];
+function invoiceSharePayload(){
+ if(!Object.keys(selected).length){showStatus('ابتدا کالا انتخاب کن.',true);return null}
+ const t=totals(),buyer=$('#buyer-name').value.trim(),phone=$('#buyer-phone').value.trim();
+ const lines=['پیش‌فاکتور مهندس وال‌پست','شماره: '+invoiceNo,'خریدار: '+(buyer||'—'),'شماره تماس: '+(phone||'—')];
+ const address=$('#buyer-address').value.trim(),notes=$('#buyer-notes').value.trim();
+ if(address)lines.push('نشانی پروژه: '+address);
  Object.keys(selected).forEach(function(id){const p=getInvoiceProduct(id),item=selected[id],price=currentUnit(item,id),line=price*item.quantity;lines.push(p.name+' | '+fa(item.quantity)+' '+p.unit+' × '+toman(price)+' | جمع: '+toman(line-Math.min(line,item.discount||0)))});
- lines.push('جمع اقلام: '+toman(t.subtotal),'تخفیف: '+toman(t.discount),'مالیات: '+toman(t.tax),'مبلغ قابل پرداخت: '+toman(t.total));
- const text=lines.join('\n');
+ lines.push('جمع اقلام: '+toman(t.subtotal),'تخفیف: '+toman(t.discount),'مالیات بر ارزش افزوده: '+toman(t.tax),'مبلغ قابل پرداخت: '+toman(t.total));
+ if(notes)lines.push('توضیحات: '+notes);
+ return {title:'پیش‌فاکتور '+(buyer||invoiceNo),text:lines.join('\n')};
+}
+function openWhatsAppShare(text){
+ const link=document.createElement('a');
+ link.href='https://wa.me/?text='+encodeURIComponent(text);
+ link.target='_blank';link.rel='noopener noreferrer';link.style.display='none';
+ document.body.appendChild(link);link.click();link.remove();
+ showStatus('اشتراک‌گذاری باز شد؛ واتساپ را انتخاب کن یا از فهرست برنامه‌ها مقصد دیگری را بزن.');
+}
+async function shareInvoice(){
+ const payload=invoiceSharePayload();
+ if(!payload)return;
+ if(typeof navigator.share==='function'){
+  try{
+   await navigator.share(payload);
+   showStatus('فاکتور برای اشتراک‌گذاری به گوشی سپرده شد؛ واتساپ را از فهرست انتخاب کن.');
+  }catch(error){
+   if(error&&error.name==='AbortError')return;
+   openWhatsAppShare(payload.text);
+  }
+  return;
+ }
+ openWhatsAppShare(payload.text);
+}
+function copyInvoice(){
+ const payload=invoiceSharePayload();
+ if(!payload)return;
+ const text=payload.text;
  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(function(){showStatus('متن پیش‌فاکتور کپی شد.')}).catch(function(){fallbackCopy(text)})}else fallbackCopy(text);
 }
 function fallbackCopy(text){
@@ -474,7 +505,17 @@ $('#reset-prices').addEventListener('click',function(){if(!confirm('همهٔ ق�
 $('#clear-invoice').addEventListener('click',clearInvoice);
 $('#new-invoice').addEventListener('click',clearInvoice);
 $('#new-invoice-top').addEventListener('click',clearInvoice);
-$('#print-invoice').addEventListener('click',function(){if(buildPrint()){saveToArchive();window.print()}});
+$('#print-invoice').addEventListener('click',function(){
+ if(!buildPrint())return;
+ saveToArchive();
+ const previousTitle=document.title;
+ const buyerName=$('#buyer-name').value.trim().replaceAll(String.fromCharCode(92),' ').replace(/[/:*?"<>|]/g,' ').replace(/\s+/g,' ').replace(/[. ]+$/,'').trim();
+ document.title=(buyerName||invoiceNo||'پیش‌فاکتور')+' - پیش‌فاکتور مهندس وال‌پست';
+ const restoreTitle=function(){document.title=previousTitle};
+ window.addEventListener('afterprint',restoreTitle,{once:true});
+ try{window.print()}catch(error){restoreTitle();throw error}
+});
+$('#share-invoice').addEventListener('click',shareInvoice);
 $('#copy-invoice').addEventListener('click',copyInvoice);
 
 $('#save-archive').addEventListener('click',saveToArchive);

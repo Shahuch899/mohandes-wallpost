@@ -130,9 +130,26 @@ try {
   assert.ok(totalsText.includes('مبلغ قابل پرداخت'), 'Final payable amount must be displayed')
 
   await page.locator('#buyer-notes').fill('آزمون چاپ پیش‌فاکتور')
-  await page.evaluate(() => { window.__printCalled = false; window.print = () => { window.__printCalled = true } })
+  await page.evaluate(() => {
+    window.__sharedPayload = null
+    Object.defineProperty(navigator, 'share', { configurable: true, value: async (payload) => { window.__sharedPayload = payload } })
+  })
+  await page.locator('#share-invoice').click()
+  await page.waitForFunction(() => Boolean(window.__sharedPayload))
+  const sharedPayload = await page.evaluate(() => window.__sharedPayload)
+  assert.ok(sharedPayload.title.includes('آزمایش پیش‌فاکتور آفلاین'), 'Share title must use the buyer name')
+  assert.ok(sharedPayload.text.includes('آزمایش پیش‌فاکتور آفلاین') && sharedPayload.text.includes('مبلغ قابل پرداخت'), 'Share must include buyer and invoice totals')
+  await page.evaluate(() => {
+    window.__printCalled = false
+    window.__printTitle = ''
+    window.print = () => { window.__printCalled = true; window.__printTitle = document.title }
+  })
+  const originalDocumentTitle = await page.title()
   await page.locator('#print-invoice').click()
   assert.equal(await page.evaluate(() => window.__printCalled), true, 'Print/PDF action must call the browser print dialog')
+  assert.ok((await page.evaluate(() => window.__printTitle)).includes('آزمایش پیش‌فاکتور آفلاین'), 'Saved PDF filename/title must be based on the buyer name')
+  await page.evaluate(() => window.dispatchEvent(new Event('afterprint')))
+  assert.equal(await page.title(), originalDocumentTitle, 'Original app title must be restored after printing')
   const printHtml = await page.locator('#print-document').innerHTML()
   assert.ok(printHtml.includes('آزمایش پیش‌فاکتور آفلاین'), 'Printable invoice must include buyer details')
   assert.ok(printHtml.includes('ناودانی منقطع'), 'Printable invoice must include selected products')

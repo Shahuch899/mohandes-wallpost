@@ -117,6 +117,8 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .totals .final,.totals .final-value{padding-top:8px;border-top:1px solid #d9c56a;color:#242a32;font-size:14px;font-weight:900}
 .invoice-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:11px}
 .invoice-actions .wide{grid-column:1/-1}
+#share-invoice{border-color:#b8d8c6;background:#f2faf5;color:#176b4c;font-weight:800}
+#share-invoice span{display:inline-block;margin-inline-end:4px;font-size:16px;line-height:1;vertical-align:-1px}
 .note{margin:8px 0;color:#7c8590;font-size:9px;line-height:1.8}
 .status{min-height:18px;margin:8px 0 0;color:#25674d;font-size:10px}
 .help{margin-top:12px;padding:10px 12px;border:1px dashed #cfd5dd;border-radius:9px;background:#f8fafc}
@@ -243,6 +245,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
    <div class="invoice-actions">
     <button class="btn primary wide" id="print-invoice" type="button">چاپ / ذخیره پیش‌فاکتور PDF</button>
     <button class="btn gold wide" id="save-archive" type="button">ذخیره در بایگانی</button>
+    <button class="btn" id="share-invoice" type="button"><span aria-hidden="true">↗</span> اشتراک‌گذاری / واتساپ</button>
     <button class="btn" id="copy-invoice" type="button">کپی متن فاکتور</button>
     <button class="btn gold" id="new-invoice" type="button">صدور فاکتور جدید</button>
    </div>
