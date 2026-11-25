@@ -246,6 +246,22 @@ try {
   await page.waitForFunction((count) => document.querySelectorAll('#archive-list .archive-entry').length === count + 1, archiveCountBeforeRevisionSave)
   assert.equal(moneyValue(await oldArchiveCard.locator('.archive-money').innerText()), oldArchiveTotal, 'Saving the revised quote must still preserve the original archived quote')
   assert.equal(await page.locator('#refresh-invoice-prices').isVisible(), true, 'The newly saved quote can also be repriced later')
+
+  // A later revision can use a newly entered manual sheet rate rather than the old quote's rate.
+  const manualRatePreviousInvoice = await page.locator('#invoice-number').innerText()
+  await page.locator('#steel-rate-enabled').check()
+  await page.locator('#steel-rate').fill('200000')
+  await page.locator('#steel-rate').press('Tab')
+  await page.locator('#refresh-invoice-prices').click()
+  await page.waitForFunction(() => !document.querySelector('#refresh-invoice-prices')?.disabled)
+  const expectedManualRatePrice = Math.round((0.785 * 200000 * 1.015 * 1.30) / 1000) * 1000
+  assert.equal(moneyValue(await page.locator('[data-invoice-item="interrupted-10-20"] .item-fields label:nth-child(2) strong').innerText()), expectedManualRatePrice, 'Repriced quote must use the newly entered manual steel rate')
+  assert.notEqual(await page.locator('#invoice-number').innerText(), manualRatePreviousInvoice, 'Manual-rate repricing must also create a distinct new quote')
+  await page.locator('#anti-rust').check()
+  const expectedManualRateRustPrice = Math.round((0.785 * 215000 * 1.015 * 1.30) / 1000) * 1000
+  assert.equal(moneyValue(await page.locator('[data-invoice-item="interrupted-10-20"] .item-fields label:nth-child(2) strong').innerText()), expectedManualRateRustPrice, 'Anti-rust must be retained and calculated on top of the refreshed manual steel rate')
+  assert.equal(moneyValue(await oldArchiveCard.locator('.archive-money').innerText()), oldArchiveTotal, 'Subsequent manual-rate repricing must never alter the original archived quote')
+
   const unexpectedApiRequests = apiRequests.filter((url) => !['/api/admin/invoices', '/api/products'].includes(new URL(url).pathname))
   assert.deepEqual(unexpectedApiRequests, [], 'Standalone app may only call the public product catalogue and owner-only shared invoice archive APIs')
   assert.ok(apiRequests.some((url) => new URL(url).pathname === '/api/products'), 'Standalone app must load the live website product catalogue when online')
