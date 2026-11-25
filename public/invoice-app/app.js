@@ -63,6 +63,14 @@ let prices=loadPriceBook();
 let inlinePriceOverrides=readJson(INLINE_PRICE_KEY,{});
 if(!inlinePriceOverrides||typeof inlinePriceOverrides!=='object'||Array.isArray(inlinePriceOverrides))inlinePriceOverrides={};
 function savePrices(){try{localStorage.setItem(PRICE_KEY,JSON.stringify(prices));$('#save-indicator').textContent='قیمت‌ها ذخیره شد'}catch(e){showStatus('ذخیره قیمت‌ها در این مرورگر امکان‌پذیر نیست. از پشتیبان استفاده کن.',true)}}
+function refreshSelectedPriceSnapshots(){
+ if(activeArchiveId)return;
+ Object.keys(selected).forEach(function(id){
+  if(!prices[id]||!selected[id])return;
+  selected[id].basePrice=prices[id].base;
+  selected[id].rustPrice=prices[id].rust;
+ });
+}
 async function syncCatalogFromWebsite(){
  if(!navigator.onLine)return false;
  try{
@@ -89,6 +97,7 @@ async function syncCatalogFromWebsite(){
   catalog=nextCatalog.map(function(p){return {...p,wall:p.wallCm==null?null:Number(p.wallCm),weight:Number(p.theoreticalWeightKg)||0,base:nextPrices[p.id].base,rust:nextPrices[p.id].rust}});
   byId=Object.fromEntries(catalog.map(function(p){return[p.id,p]}));
   prices=nextPrices;
+  refreshSelectedPriceSnapshots();
   try{localStorage.setItem(PRICE_KEY,JSON.stringify(prices));localStorage.setItem(SITE_PRICE_KEY,JSON.stringify(nextSitePrices))}catch(e){}
   $('#save-indicator').textContent='کالاها و قیمت‌های سایت به‌روز شد';
   return true;
@@ -307,6 +316,7 @@ function importPrices(file){
      inlinePriceOverrides[p.id]={base:prices[p.id].base,rust:prices[p.id].rust};
     }
    });
+   refreshSelectedPriceSnapshots();
    try{localStorage.setItem(INLINE_PRICE_KEY,JSON.stringify(inlinePriceOverrides))}catch(e){}
    savePrices();renderAll();showStatus('قیمت‌ها از فایل پشتیبان بازیابی شدند.');
   }catch(e){showStatus('فایل پشتیبان معتبر نیست.',true)}
@@ -322,6 +332,7 @@ function changeAllPrices(){
   prices[p.id].rust=roundPrice(prices[p.id].rust*(1+percent/100));
   inlinePriceOverrides[p.id]={base:prices[p.id].base,rust:prices[p.id].rust};
  });
+ refreshSelectedPriceSnapshots();
  try{localStorage.setItem(INLINE_PRICE_KEY,JSON.stringify(inlinePriceOverrides))}catch(e){}
  savePrices();renderAll();$('#price-search').value='';renderPriceEditor();showStatus('درصد تغییر روی همهٔ قیمت‌ها اعمال شد.');
 }
@@ -518,6 +529,7 @@ $('#import-file').addEventListener('change',function(){importPrices(this.files&&
 $('#reset-prices').addEventListener('click',function(){
  if(!confirm('همهٔ قیمت‌های ویرایش‌شده به قیمت اولیه برگردند؟'))return;
  catalog.forEach(function(p){prices[p.id]={base:p.base,rust:p.rust};delete inlinePriceOverrides[p.id]});
+ refreshSelectedPriceSnapshots();
  try{localStorage.setItem(INLINE_PRICE_KEY,JSON.stringify(inlinePriceOverrides))}catch(e){}
  savePrices();renderAll();renderPriceEditor();showStatus('قیمت‌ها به مقدار اولیه برگشتند.')
 });
