@@ -76,7 +76,7 @@ jobs:
             app_js="$(curl -fsS "${base_url}/invoice-app/app.js?deploy-check=${GITHUB_SHA}" || true)"
             index_html="$(curl -fsS "${base_url}/invoice-app/?deploy-check=${GITHUB_SHA}" || true)"
             sw_js="$(curl -fsS "${base_url}/invoice-app/sw.js?deploy-check=${GITHUB_SHA}" || true)"
-            if printf '%s' "$app_js" | grep -Fq 'refreshArchivedInvoicePrices' && printf '%s' "$app_js" | grep -Fq 'refreshSelectedPriceSnapshots' && printf '%s' "$app_js" | grep -Fq 'tax=vat?Math.round(Math.max(0,taxable)*VAT_RATE):0' && printf '%s' "$index_html" | grep -Fq 'id="refresh-invoice-prices"' && printf '%s' "$sw_js" | grep -Fq 'invoice-app-v26'; then
+            if printf '%s' "$app_js" | grep -Fq 'refreshArchivedInvoicePrices' && printf '%s' "$app_js" | grep -Fq 'revisionItemSnapshots' && printf '%s' "$app_js" | grep -Fq 'tax=vat?Math.round(Math.max(0,taxable)*VAT_RATE):0' && printf '%s' "$index_html" | grep -Fq 'id="refresh-invoice-prices"' && printf '%s' "$sw_js" | grep -Fq 'invoice-app-v27'; then
               echo "Latest standalone invoice app assets are live at ${base_url}."
               exit 0
             fi
