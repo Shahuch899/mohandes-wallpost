@@ -486,7 +486,10 @@ async function refreshArchivedInvoicePrices(){
  const oldInvoiceNo=invoiceNo;
  let catalogueUpdated=false;
  try{
-  if(navigator.onLine)catalogueUpdated=await syncCatalogFromWebsite();
+  if(navigator.onLine){
+   catalogueUpdated=await syncCatalogFromWebsite();
+   if(!catalogueUpdated)throw new Error('دریافت قیمت‌های تازه از سایت ناموفق بود. اتصال را بررسی کن و دوباره بزن؛ فاکتور قبلی تغییر نکرد.');
+  }
   let refreshed=0,skipped=0;
   Object.keys(selected).forEach(function(id){
    const product=byId[id];
