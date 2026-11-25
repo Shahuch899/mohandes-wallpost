@@ -55,7 +55,10 @@ function loadPriceBook(){
  const result={};
  catalog.forEach(function(p){
   const s=saved&&saved[p.id]?saved[p.id]:{};
-  result[p.id]={base:Number.isFinite(Number(s.base))&&Number(s.base)>0?Math.round(Number(s.base)):p.base,rust:Number.isFinite(Number(s.rust))&&Number(s.rust)>0?Math.round(Number(s.rust)):p.rust};
+  result[p.id]={
+   base:s.base!==undefined&&Number.isFinite(Number(s.base))&&Number(s.base)>=0?Math.round(Number(s.base)):p.base,
+   rust:s.rust!==undefined&&Number.isFinite(Number(s.rust))&&Number(s.rust)>=0?Math.round(Number(s.rust)):p.rust
+  };
  });
  return result;
 }
@@ -345,7 +348,8 @@ function importPrices(file){
 function changeAllPrices(){
  const percent=numeric($('#bulk-percent').value);
  if(!Number.isFinite(percent)||percent<=-100||percent>500){showStatus('درصد باید بیشتر از ۱۰۰- و حداکثر ۵۰۰ باشد.',true);return}
- if(!confirm('همهٔ قیمت‌های بدون ضدزنگ و با ضدزنگ '+(percent>0?'به میزان '+fa(percent)+'٪ افزایش':percent<0?'به میزان '+fa(Math.abs(percent))+'٪ کاهش':'بدون تغییر')+' پیدا کنند؟'))return;
+ if(percent===0){showStatus('درصد تغییر صفر است؛ هیچ قیمتی تغییر نکرد و قیمت دستی جدیدی ثبت نشد.');return}
+ if(!confirm('همهٔ قیمت‌های بدون ضدزنگ و با ضدزنگ '+(percent>0?'به میزان '+fa(percent)+'٪ افزایش':'به میزان '+fa(Math.abs(percent))+'٪ کاهش')+' پیدا کنند؟'))return;
  catalog.forEach(function(p){
   prices[p.id].base=roundPrice(prices[p.id].base*(1+percent/100));
   prices[p.id].rust=roundPrice(prices[p.id].rust*(1+percent/100));
