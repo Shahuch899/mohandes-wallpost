@@ -347,7 +347,9 @@ button:disabled{opacity:.45;cursor:not-allowed}
    <div id="invoice-items" class="invoice-items"><div class="empty"><strong>هنوز کالایی انتخاب نشده است</strong>از فهرست بالا کالا انتخاب کن تا پیش‌فاکتور آماده شود.</div></div>
    <div class="totals" id="totals" hidden></div>
    <p class="note">این سند پیش‌فاکتور است، نه صورتحساب رسمی مالیاتی. در صورت فعال‌کردن مالیات، نرخ ۱۰٪ به جمع پس از تخفیف اضافه می‌شود.</p>
+   <p class="note" id="refresh-invoice-hint" hidden>با به‌روزرسانی، یک پیش‌فاکتور جدید با قیمت‌های فعلی ساخته می‌شود و نسخهٔ قبلی در بایگانی بدون تغییر باقی می‌ماند. برای نرخ دستی ورق، ابتدا قیمت هر کیلو را در تنظیمات تغییر بده.</p>
    <div class="invoice-actions">
+    <button class="btn gold wide" id="refresh-invoice-prices" type="button" hidden>به‌روزرسانی قیمت‌ها و ساخت نسخهٔ جدید</button>
     <button class="btn primary wide" id="preview-invoice" type="button">نمایش پیش‌نمایش فاکتور</button>
     <button class="btn primary wide" id="print-invoice" type="button">چاپ / ذخیره پیش‌فاکتور PDF</button>
     <button class="btn gold wide" id="save-archive" type="button">ذخیره در بایگانی</button>
