@@ -28,7 +28,7 @@ try {
       'legacy-retired-product': { quantity: 1, basePrice: 50000, rustPrice: 60000, discount: 0 },
     },
     items: [
-      { id: 'interrupted-10-20', name: 'ناودانی منقطع 20 سانتی‌متر', dimensions: '20 × 10.5 × 7 سانتی‌متر', unit: 'عدد', quantity: 2, unitPrice: 123000, basePrice: 123000, rustPrice: 138000, discount: 0, lineTotal: 246000 },
+      { id: 'interrupted-10-20', name: 'ناودانی با شرح قدیمی', dimensions: 'ابعاد ثبت‌شده در پیش‌فاکتور قبلی', unit: 'عدد', quantity: 2, unitPrice: 123000, basePrice: 123000, rustPrice: 138000, discount: 0, lineTotal: 246000 },
       { id: 'legacy-retired-product', name: 'کالای قدیمی خارج از فهرست', dimensions: 'مشخصات ثبت‌شده قدیمی', unit: 'عدد', quantity: 1, unitPrice: 50000, basePrice: 50000, rustPrice: 60000, discount: 0, lineTotal: 50000 },
     ],
     total: 296000, payments: [],
@@ -243,6 +243,8 @@ try {
   assert.equal(await page.locator('#buyer-name').inputValue(), 'مشتری قدیمی آزمایشی', 'Opening an old archived invoice must restore its buyer data')
   assert.equal(await page.locator('[data-invoice-item="interrupted-10-20"] [data-item-qty]').inputValue(), '2', 'Opening an old archived invoice must restore its original item quantity')
   assert.equal(moneyValue(await page.locator('[data-invoice-item="interrupted-10-20"] .item-fields label:nth-child(2) strong').innerText()), 123000, 'Opening a stored quote must keep its historical price before repricing')
+  assert.equal(await page.locator('[data-invoice-item="interrupted-10-20"] .item-top strong').innerText(), 'ناودانی با شرح قدیمی', 'An archived invoice must preserve its original product name')
+  assert.equal(await page.locator('[data-invoice-item="interrupted-10-20"] .item-top small').innerText(), 'ابعاد ثبت‌شده در پیش‌فاکتور قبلی · عدد', 'An archived invoice must preserve its original dimensions')
   assert.equal(await page.locator('#refresh-invoice-prices').isVisible(), true, 'An opened archived quote must show the reprice action')
   const oldArchiveCard = page.locator('[data-archive="archive-history-001"]')
   const oldArchiveTotal = moneyValue(await oldArchiveCard.locator('.archive-money').innerText())
@@ -259,6 +261,7 @@ try {
   await page.waitForFunction(() => !document.querySelector('#refresh-invoice-prices')?.disabled)
   const liveCatalogPrice = Number(await page.locator(priceSelector).inputValue())
   assert.equal(moneyValue(await page.locator('[data-invoice-item="interrupted-10-20"] .item-fields label:nth-child(2) strong').innerText()), liveCatalogPrice, 'Repricing must use the current catalogue price')
+  assert.equal(await page.locator('[data-invoice-item="interrupted-10-20"] .item-top strong').innerText(), 'ناودانی منقطع 20 سانتی‌متر', 'A newly repriced quote must use the current catalogue product name')
   assert.equal(await page.locator('[data-invoice-item="legacy-retired-product"] .item-top strong').innerText(), 'کالای قدیمی خارج از فهرست', 'Items no longer present in the catalogue must keep their archived description')
   assert.equal(moneyValue(await page.locator('[data-invoice-item="legacy-retired-product"] .item-fields label:nth-child(2) strong').innerText()), 50000, 'Items no longer present in the catalogue must keep their archived price')
   assert.notEqual(await page.locator('#invoice-number').innerText(), oldInvoiceNumber, 'Repricing an archived quote must create a new invoice number')
