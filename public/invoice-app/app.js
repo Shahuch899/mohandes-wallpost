@@ -125,6 +125,7 @@ if(!Array.isArray(archiveInvoices))archiveInvoices=[];
 let activeArchiveId=null;
 let activeArchiveSource=null;
 let activeArchiveStatus=null;
+let revisionItemSnapshots=null;
 let activeGroup='10';
 function saveDraft(){
  const value={version:2,invoiceNo:invoiceNo,antiRust:antiRust,vat:vat,steelRateEnabled:steelRateEnabled,steelRatePerKg:steelRatePerKg,selected:selected,buyerName:$('#buyer-name').value,buyerPhone:$('#buyer-phone').value,buyerAddress:$('#buyer-address').value,buyerNotes:$('#buyer-notes').value};
@@ -164,8 +165,11 @@ function effectivePrice(product,kind){
 }
 function currentUnit(item,id){
  const product=byId[id];
+ const savedPrice=Math.max(0,Math.round(Number(antiRust?item.rustPrice:item.basePrice)||0));
+ // Retired/unknown catalogue items keep their archived price when a quote is reissued.
+ if(!product)return savedPrice;
  // A saved archive keeps its original prices for hardware and when manual sheet pricing is off.
- if(activeArchiveId&&(!steelRateEnabled||!product||Number(product.weight)<=0))return Math.max(0,Math.round(Number(antiRust?item.rustPrice:item.basePrice)||0));
+ if(activeArchiveId&&(!steelRateEnabled||Number(product.weight)<=0))return savedPrice;
  return effectivePrice(product,antiRust?'rust':'base');
 }
 function totals(){
@@ -200,7 +204,8 @@ function getInvoiceProduct(id){
  const current=byId[id];
  if(current)return current;
  const record=activeArchiveId?archiveInvoices.find(function(item){return item.id===activeArchiveId}):null;
- const snapshot=record&&Array.isArray(record.items)?record.items.find(function(item){return String(item.id||'')===String(id)}):null;
+ const snapshotItems=record&&Array.isArray(record.items)?record.items:revisionItemSnapshots;
+ const snapshot=Array.isArray(snapshotItems)?snapshotItems.find(function(item){return String(item.id||'')===String(id)}):null;
  if(snapshot)return {id:id,name:String(snapshot.name||'کالای ثبت‌شده در فاکتور'),dimensions:String(snapshot.dimensions||''),unit:String(snapshot.unit||'عدد'),weight:0,group:'بایگانی'};
  return {id:id,name:'کالای ثبت‌شده در فاکتور قدیمی',dimensions:'شناسه کالا: '+String(id),unit:'عدد',weight:0,group:'بایگانی'};
 }
@@ -237,7 +242,7 @@ function addProduct(id){
 function clearInvoice(){
  if(!Object.keys(selected).length&&!$('#buyer-name').value&&!$('#buyer-phone').value&&!$('#buyer-address').value&&!$('#buyer-notes').value)return;
  if(!confirm('اقلام و اطلاعات این پیش‌فاکتور پاک شود؟ قیمت‌های ویرایش‌شده باقی می‌مانند.'))return;
- selected={};quantityDrafts={};activeArchiveId=null;activeArchiveSource=null;activeArchiveStatus=null;invoiceNo=newInvoiceNumber();antiRust=false;vat=false;steelRateEnabled=false;steelRatePerKg=185000;
+ selected={};quantityDrafts={};activeArchiveId=null;activeArchiveSource=null;activeArchiveStatus=null;revisionItemSnapshots=null;invoiceNo=newInvoiceNumber();antiRust=false;vat=false;steelRateEnabled=false;steelRatePerKg=185000;
  $('#anti-rust').checked=false;$('#vat').checked=false;$('#steel-rate-enabled').checked=false;$('#steel-rate').value='185000';$('#steel-rate').disabled=true;
  $('#buyer-name').value='';$('#buyer-phone').value='';$('#buyer-address').value='';$('#buyer-notes').value='';
  $('#buyer-fields').open=false;renderAll();showStatus('پیش‌فاکتور جدید آماده است؛ قیمت‌های ذخیره‌شده باقی ماندند.');
@@ -469,6 +474,9 @@ async function refreshArchivedInvoicePrices(){
    showStatus('برای اقلام این فاکتور قیمت جاری در فهرست محصولات پیدا نشد؛ فاکتور قبلی تغییر نکرد.',true);
    return;
   }
+  // Carry product descriptions for catalogue items that may have been retired.
+  const sourceRecord=archiveInvoices.find(function(record){return record.id===activeArchiveId});
+  revisionItemSnapshots=sourceRecord&&Array.isArray(sourceRecord.items)?JSON.parse(JSON.stringify(sourceRecord.items)):[];
   // Fork a new quote. The archived record and its payments remain intact.
   activeArchiveId=null;
   activeArchiveSource=getInvoiceSource();
@@ -485,6 +493,7 @@ async function refreshArchivedInvoicePrices(){
 }
 function loadArchive(id){
  const r=archiveInvoices.find(function(x){return x.id===id});if(!r)return;
+ revisionItemSnapshots=Array.isArray(r.items)?JSON.parse(JSON.stringify(r.items)):null;
  activeArchiveId=r.id;activeArchiveSource=r.source||null;activeArchiveStatus=r.status||null;invoiceNo=r.invoiceNo;antiRust=!!r.antiRust;vat=!!r.vat;steelRateEnabled=r.steelRateEnabled===true;steelRatePerKg=Math.max(1000,Math.min(10000000,Math.round(numeric(r.steelRatePerKg)||185000)));selected=JSON.parse(JSON.stringify(r.selected||{}));quantityDrafts={};
  if(Array.isArray(r.items)){
   r.items.forEach(function(item){
