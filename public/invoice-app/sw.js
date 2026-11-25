@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mohandes-wallpost-invoice-app-v22';
+const CACHE_NAME = 'mohandes-wallpost-invoice-app-v23';
 const APP_FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './app.js', './sync-bridge.js'];
 
 self.addEventListener('install', (event) => {
