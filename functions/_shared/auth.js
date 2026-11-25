@@ -1,6 +1,7 @@
 const COOKIE_NAME = '__Host-mw_session'
 const SESSION_TTL_SECONDS = 7 * 24 * 60 * 60
-const ADMIN_IDLE_SECONDS = 30 * 60
+const ADMIN_SESSION_TTL_SECONDS = 30 * 24 * 60 * 60
+const ADMIN_IDLE_SECONDS = ADMIN_SESSION_TTL_SECONDS
 const encoder = new TextEncoder()
 
 export function jsonResponse(data, status = 200, extraHeaders = {}) {
@@ -299,12 +300,12 @@ async function ensureSessionActivityColumn(db) {
   }
 }
 
-export async function createSession(db, userId) {
+export async function createSession(db, userId, ttlSeconds = SESSION_TTL_SECONDS) {
   await ensureSessionActivityColumn(db)
   const randomBytes = crypto.getRandomValues(new Uint8Array(32))
   const token = bytesToBase64Url(randomBytes)
   const tokenHash = await sha256Hex(token)
-  const expiresAt = new Date(Date.now() + SESSION_TTL_SECONDS * 1000).toISOString()
+  const expiresAt = new Date(Date.now() + ttlSeconds * 1000).toISOString()
   const id = crypto.randomUUID()
   await db.prepare(
     'INSERT INTO sessions (id, user_id, token_hash, expires_at, last_seen_at) VALUES (?1, ?2, ?3, ?4, CURRENT_TIMESTAMP)',

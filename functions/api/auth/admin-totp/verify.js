@@ -49,12 +49,12 @@ export async function onRequestPost({ request, env }) {
       await deleteAllUserSessions(challenge.user_id, env)
     }
     await consumeAdminChallenge(env.DB, challenge)
-    const session = await createSession(env.DB, challenge.user_id)
+    const session = await createSession(env.DB, challenge.user_id, 30 * 24 * 60 * 60)
     return jsonResponse({
       ok: true,
       user: { id: challenge.user_id, email: challenge.email, role: 'admin' },
       message: 'تأیید دومرحله‌ای انجام شد.',
-    }, 200, { 'Set-Cookie': [sessionCookie(session.token), clearPendingCookie()] })
+    }, 200, { 'Set-Cookie': [sessionCookie(session.token, 30 * 24 * 60 * 60), clearPendingCookie()] })
   } catch (error) {
     console.error('Admin TOTP verification failed:', error)
     return jsonResponse({ ok: false, message: 'تأیید کد انجام نشد. دوباره تلاش کنید.' }, 500)
