@@ -194,7 +194,14 @@ try {
     Object.defineProperty(navigator, 'share', { configurable: true, value: async (payload) => { window.__sharedPayload = payload } })
   })
   await page.locator('#share-invoice').click()
-  await page.waitForFunction(() => Boolean(window.__sharedPayload))
+  try {
+    await page.waitForFunction(() => Boolean(window.__sharedPayload) || window.__mwInvoicePdfDebug?.stage === 'failed', null, { timeout: 35000 })
+  } catch (error) {
+    const diagnosis = await page.evaluate(() => ({ stage: window.__mwInvoicePdfDebug, status: document.querySelector('#status-message')?.innerText, frames: document.querySelectorAll('iframe').length }))
+    throw new Error('PDF share timed out: ' + JSON.stringify(diagnosis))
+  }
+  const pdfShareFailure = await page.evaluate(() => window.__mwInvoicePdfDebug?.stage === 'failed' ? window.__mwInvoicePdfDebug : null)
+  assert.equal(pdfShareFailure, null, 'PDF generation must complete: ' + JSON.stringify(pdfShareFailure))
   const sharedPayload = await page.evaluate(() => window.__sharedPayload)
   assert.ok(sharedPayload.title.includes('آزمایش پیش‌فاکتور آفلاین'), 'Share title must use the buyer name')
   assert.ok(sharedPayload.text.includes('آزمایش پیش‌فاکتور آفلاین') && sharedPayload.text.includes('مبلغ قابل پرداخت'), 'Share must include buyer and invoice totals')

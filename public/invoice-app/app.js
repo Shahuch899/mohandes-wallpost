@@ -348,6 +348,7 @@ function pdfBlobFromCanvas(canvas){
  return new Blob(chunks,{type:'application/pdf'});
 }
 async function createInvoicePdfFile(){
+ window.__mwInvoicePdfDebug={stage:'build-print'};
  if(!buildPrint())return null;
  const width=794,scale=2,source=$('#print-document');
  const styleText=Array.from(document.querySelectorAll('style')).map(function(node){return node.textContent||''}).join('\n').replace(/@media\s+print/g,'@media screen');
@@ -356,30 +357,39 @@ async function createInvoicePdfFile(){
  iframe.setAttribute('aria-hidden','true');
  iframe.style.cssText='position:fixed;left:-12000px;top:0;width:'+width+'px;height:1400px;border:0;visibility:hidden;pointer-events:none;z-index:-1';
  const loaded=new Promise(function(resolve,reject){iframe.addEventListener('load',resolve,{once:true});iframe.addEventListener('error',reject,{once:true})});
- iframe.srcdoc='<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width='+width+'"><style>'+styleText+'</style><style>'+sizingCss+'</style></head><body><div id="print-document">'+source.innerHTML+'</div></body></html>';
+ const frameHtml='<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width='+width+'"><style>'+styleText+'</style><style>'+sizingCss+'</style></head><body><div id="print-document">'+source.innerHTML+'</div></body></html>';
  document.body.appendChild(iframe);
+ iframe.srcdoc=frameHtml;
+ window.__mwInvoicePdfDebug={stage:'waiting-for-frame'};
  try{
-  await loaded;
+  await Promise.race([loaded,new Promise(function(resolve,reject){setTimeout(function(){reject(new Error('بارگذاری صفحهٔ آماده‌سازی PDF بیش از ۱۲ ثانیه طول کشید.'))},12000)})]);
+  window.__mwInvoicePdfDebug={stage:'frame-loaded'};
   const frameDocument=iframe.contentDocument;
   if(!frameDocument)throw new Error('محیط آماده‌سازی PDF در دسترس نیست.');
-  if(frameDocument.fonts&&frameDocument.fonts.ready)await frameDocument.fonts.ready;
+  if(frameDocument.fonts&&frameDocument.fonts.ready)await Promise.race([frameDocument.fonts.ready,new Promise(function(resolve,reject){setTimeout(function(){reject(new Error('آماده‌سازی قلم‌های PDF بیش از ۱۲ ثانیه طول کشید.'))},12000)})]);
+  window.__mwInvoicePdfDebug={stage:'fonts-ready'};
   const root=frameDocument.getElementById('print-document');
   if(!root)throw new Error('محتوای پیش‌فاکتور برای PDF پیدا نشد.');
   const height=Math.ceil(Math.max(root.scrollHeight,root.getBoundingClientRect().height));
+  window.__mwInvoicePdfDebug={stage:'measured',height:height};
   if(height<100)throw new Error('اندازهٔ صفحهٔ پیش‌فاکتور معتبر نیست.');
   const svg='<svg xmlns="http://www.w3.org/2000/svg" xmlns:xhtml="http://www.w3.org/1999/xhtml" width="'+(width*scale)+'" height="'+(height*scale)+'" viewBox="0 0 '+width+' '+height+'"><foreignObject x="0" y="0" width="'+width+'" height="'+height+'"><div xmlns="http://www.w3.org/1999/xhtml" style="width:'+width+'px;height:'+height+'px;overflow:hidden;background:#fff"><style><![CDATA['+styleText+'\n'+sizingCss+']]></style><div id="print-document" style="display:block!important;width:'+width+'px;max-width:'+width+'px;margin:0!important;padding:0!important;background:#fff">'+source.innerHTML+'</div></div></foreignObject></svg>';
   const svgUrl=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml;charset=utf-8'}));
   try{
    const image=new Image();
-   await new Promise(function(resolve,reject){image.onload=resolve;image.onerror=function(){reject(new Error('رندر صفحهٔ فاکتور برای PDF ناموفق بود.'))};image.src=svgUrl});
+   window.__mwInvoicePdfDebug={stage:'waiting-for-svg-render'};
+   await Promise.race([new Promise(function(resolve,reject){image.onload=resolve;image.onerror=function(){reject(new Error('رندر صفحهٔ فاکتور برای PDF ناموفق بود.'))};image.src=svgUrl}),new Promise(function(resolve,reject){setTimeout(function(){reject(new Error('رندر تصویری PDF بیش از ۱۵ ثانیه طول کشید.'))},15000)})]);
+   window.__mwInvoicePdfDebug={stage:'svg-rendered'};
    const canvas=document.createElement('canvas');
    canvas.width=width*scale;canvas.height=height*scale;
    const context=canvas.getContext('2d');
    if(!context)throw new Error('ساخت PDF در این مرورگر پشتیبانی نشد.');
    context.fillStyle='#fff';context.fillRect(0,0,canvas.width,canvas.height);
    context.drawImage(image,0,0,canvas.width,canvas.height);
+   window.__mwInvoicePdfDebug={stage:'encoding-pdf'};
    const pdf=pdfBlobFromCanvas(canvas);
    const file=new File([pdf],invoicePdfFilename(),{type:'application/pdf',lastModified:Date.now()});
+   window.__mwInvoicePdfDebug={stage:'pdf-ready',size:file.size,name:file.name};
    canvas.width=1;canvas.height=1;
    return file;
   }finally{URL.revokeObjectURL(svgUrl)}
@@ -417,6 +427,7 @@ async function shareInvoice(){
   downloadInvoicePdf(file);
   showStatus('فایل PDF با نام «'+file.name+'» در پوشهٔ دانلود ذخیره شد؛ برای ارسال، آن را از پیوست واتساپ یا برنامهٔ دلخواه انتخاب کن.');
  }catch(error){
+  window.__mwInvoicePdfDebug={stage:'failed',error:error&&error.message?error.message:String(error)};
   showStatus('ساخت فایل PDF ناموفق بود: '+(error&&error.message?error.message:'خطای ناشناخته')+'؛ گزینهٔ چاپ / ذخیره PDF همچنان در دسترس است.',true);
  }
 }
