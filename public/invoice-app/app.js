@@ -400,9 +400,9 @@ function pdfDrawInvoicePage(pageItems,pageIndex,pageCount,invoiceItems){
   pdfDrawLine(ctx,36,payableY,559,payableY,gold,2);
   pdfDrawText(ctx,'مبلغ قابل پرداخت'+(vat?' با مالیات':''),548,payableY+24,240,{size:9,weight:'bold'});
   pdfDrawText(ctx,toman(t.total),47,payableY+24,220,{size:10,weight:'bold',align:'left',direction:'ltr'});
-  pdfDrawText(ctx,'امضای خریدار',190,payableY+73,120,{size:6.7,align:'center'});
-  pdfDrawText(ctx,'امضای فروشنده',500,payableY+73,120,{size:6.7,align:'center'});
-  pdfDrawLine(ctx,82,payableY+78,230,payableY+78,'#777',.6);pdfDrawLine(ctx,425,payableY+78,559,payableY+78,'#777',.6);
+  pdfDrawText(ctx,'امضای خریدار',190,payableY+58,120,{size:6.7,align:'center'});
+  pdfDrawText(ctx,'امضای فروشنده',500,payableY+58,120,{size:6.7,align:'center'});
+  pdfDrawLine(ctx,82,payableY+63,230,payableY+63,'#777',.6);pdfDrawLine(ctx,425,payableY+63,559,payableY+63,'#777',.6);
  }else{
   pdfDrawText(ctx,'ادامهٔ اقلام پیش‌فاکتور در صفحهٔ بعد',559,785,280,{size:7,weight:'bold',color:'#707b88'});
  }
