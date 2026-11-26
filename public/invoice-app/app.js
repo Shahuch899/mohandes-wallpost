@@ -361,9 +361,9 @@ function pdfDrawInvoicePage(pageItems,pageIndex,pageCount,invoiceItems){
  const x=36,w=523,tableY=270,headH=27,rowH=22;
  const bounds=[36,61,196,236,270,354,420,559];
  ctx.fillStyle='#fff';ctx.fillRect(x,tableY,w,headH);
- ctx.fillStyle='#272d36';ctx.fillRect(x,tableY,w,headH);
+ ctx.fillStyle='#fff';ctx.fillRect(x,tableY,w,headH);
  const headers=[['ردیف',48.5,20],['شرح کالا / مشخصات',128.5,125],['مقدار',216,38],['واحد',253,30],['قیمت واحد',312,78],['تخفیف',387,60],['جمع',489.5,125]];
- headers.forEach(function(h){pdfDrawText(ctx,h[0],h[1],tableY+18,h[2],{size:6.6,weight:'bold',align:'center',color:'#fff'})});
+ headers.forEach(function(h){pdfDrawText(ctx,h[0],h[1],tableY+18,h[2],{size:6.6,weight:'bold',align:'center',color:'#222'})});
  let y=tableY+headH;
  pageItems.forEach(function(item,index){
   ctx.fillStyle=index%2===0?'#fff':'#f7f7f7';ctx.fillRect(x,y,w,rowH);
@@ -381,7 +381,7 @@ function pdfDrawInvoicePage(pageItems,pageIndex,pageCount,invoiceItems){
  bounds.forEach(function(b){pdfDrawLine(ctx,b,tableY,b,y,'#d6d6d6',.45)});
  // Last page: print-style totals and notes cards.
  if(pageIndex===pageCount-1){
-  const t=totals(),summaryY=Math.max(625,y+10);
+  const t=totals(),summaryY=y+10;
   const leftX=36,leftW=252,rightX=297,rightW=262,boxH=103;
   ctx.strokeStyle='#777';ctx.lineWidth=.7;ctx.strokeRect(leftX,summaryY,leftW,boxH);ctx.strokeRect(rightX,summaryY,rightW,boxH);
   pdfDrawText(ctx,'خلاصه مبالغ',leftX+leftW-10,summaryY+14,leftW-20,{size:7.5,weight:'bold'});
