@@ -358,8 +358,8 @@ async function createInvoicePdfFile(){
  iframe.style.cssText='position:fixed;left:-12000px;top:0;width:'+width+'px;height:1400px;border:0;visibility:hidden;pointer-events:none;z-index:-1';
  const loaded=new Promise(function(resolve,reject){iframe.addEventListener('load',resolve,{once:true});iframe.addEventListener('error',reject,{once:true})});
  const frameHtml='<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width='+width+'"><style>'+styleText+'</style><style>'+sizingCss+'</style></head><body><div id="print-document">'+source.innerHTML+'</div></body></html>';
- document.body.appendChild(iframe);
  iframe.srcdoc=frameHtml;
+ document.body.appendChild(iframe);
  window.__mwInvoicePdfDebug={stage:'waiting-for-frame'};
  try{
   await Promise.race([loaded,new Promise(function(resolve,reject){setTimeout(function(){reject(new Error('بارگذاری صفحهٔ آماده‌سازی PDF بیش از ۱۲ ثانیه طول کشید.'))},12000)})]);
