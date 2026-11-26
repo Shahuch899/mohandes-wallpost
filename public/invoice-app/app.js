@@ -326,83 +326,89 @@ function pdfDrawInvoicePage(pageItems,pageIndex,pageCount,invoiceItems){
  if(!ctx)throw new Error('ساخت تصویر PDF در این مرورگر پشتیبانی نشد.');
  ctx.scale(2,2);
  ctx.fillStyle='#fff';ctx.fillRect(0,0,595,842);
-
- // Engineering brand header and invoice identity.
- ctx.fillStyle='#222b35';ctx.fillRect(36,34,42,42);
- pdfDrawText(ctx,'W',57,63,34,{size:25,weight:'bold',align:'center',direction:'ltr',color:'#fff'});
- pdfDrawText(ctx,'مهندس وال‌پست',88,52,210,{size:14,weight:'bold',color:'#202a34'});
- pdfDrawText(ctx,'فروش و اجرای تخصصی وال‌پست',88,68,210,{size:7.2,color:'#687483'});
- pdfDrawText(ctx,'پیش‌فاکتور فروش',559,48,220,{size:15,weight:'bold'});
- pdfDrawText(ctx,'شماره: '+invoiceNo,559,65,250,{size:8.2,color:'#505b68'});
- pdfDrawText(ctx,'تاریخ: '+fa(new Date().toLocaleDateString('fa-IR'))+'   ·   صفحه '+fa(pageIndex+1)+' از '+fa(pageCount),559,80,320,{size:7.5,color:'#697585'});
- pdfDrawLine(ctx,36,91,559,91,'#c48b35',1.6);
-
- // Customer and project card.
- ctx.fillStyle='#f4f6f8';ctx.fillRect(36,103,523,78);
- ctx.strokeStyle='#e0e5ea';ctx.lineWidth=.7;ctx.strokeRect(36,103,523,78);
- const buyer=$('#buyer-name').value.trim()||'—';
- const phone=$('#buyer-phone').value.trim()||'—';
- const address=$('#buyer-address').value.trim()||'—';
- const notes=$('#buyer-notes').value.trim();
- pdfDrawText(ctx,'خریدار: '+buyer,548,123,260,{size:8.4,weight:'bold'});
- pdfDrawText(ctx,'تلفن: '+phone,285,123,225,{size:8.1});
- pdfDrawText(ctx,'نشانی پروژه: '+address,548,145,495,{size:7.6});
- pdfDrawText(ctx,'توضیحات: '+(notes||'—'),548,165,495,{size:7.3,color:'#687483'});
-
- // Item table.
- const tableX=36,tableY=203,tableW=523,headH=27,rowH=26;
- const columns=[36,151,255,310,395,559];
- ctx.fillStyle='#26313c';ctx.fillRect(tableX,tableY,tableW,headH);
- pdfDrawText(ctx,'مبلغ کل (تومان)',143,tableY+18,105,{size:7.1,weight:'bold',align:'center',color:'#fff'});
- pdfDrawText(ctx,'قیمت واحد',250,tableY+18,95,{size:7.1,weight:'bold',align:'center',color:'#fff'});
- pdfDrawText(ctx,'تعداد',307,tableY+18,48,{size:7.1,weight:'bold',align:'center',color:'#fff'});
- pdfDrawText(ctx,'ابعاد',390,tableY+18,76,{size:7.1,weight:'bold',align:'center',color:'#fff'});
- pdfDrawText(ctx,'شرح کالا',553,tableY+18,150,{size:7.1,weight:'bold',align:'right',color:'#fff'});
+ const gold='#d5bd00',ink='#252a32',line='#777',muted='#555';
+ // Match the browser print layout: centered letterhead and gold invoice ribbon.
+ ctx.fillStyle='#242a32';ctx.fillRect(276,24,43,38);
+ pdfDrawText(ctx,'W',297.5,52,35,{size:23,weight:'bold',align:'center',direction:'ltr',color:'#fff'});
+ pdfDrawText(ctx,'مهندس وال‌پست',297.5,79,300,{size:15,weight:'bold',align:'center',color:'#17191d'});
+ pdfDrawText(ctx,'به مدیریت مهندس شاهو چکاله',297.5,93,300,{size:7,color:muted,align:'center'});
+ pdfDrawText(ctx,'نشانی دفتر: خیابان قدس، ساختمان ریزدنس',297.5,105,420,{size:6.5,color:muted,align:'center'});
+ pdfDrawLine(ctx,36,116,559,116,gold,1.8);
+ // Invoice ribbon.
+ ctx.fillStyle='#fff';ctx.fillRect(36,123,523,35);
+ pdfDrawLine(ctx,36,123,559,123,gold,1.5);pdfDrawLine(ctx,36,158,559,158,gold,1.5);
+ pdfDrawText(ctx,'شماره فاکتور: '+invoiceNo,548,145,160,{size:7.2,weight:'bold'});
+ pdfDrawText(ctx,'پیش‌فاکتور فروش کالا و خدمات',297.5,146,240,{size:11,weight:'bold',align:'center'});
+ pdfDrawText(ctx,'واحد پول: تومان',47,145,120,{size:7.2,weight:'bold',align:'left'});
+ // Two bordered information panels, as in print.
+ const buyer=$('#buyer-name').value.trim()||'—',phone=$('#buyer-phone').value.trim()||'—';
+ const address=$('#buyer-address').value.trim()||'—',notes=$('#buyer-notes').value.trim()||'—';
+ const date=new Intl.DateTimeFormat('fa-IR-u-ca-persian',{year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+ ctx.strokeStyle='#bdbdbd';ctx.lineWidth=.7;ctx.strokeRect(36,168,256,91);ctx.strokeRect(300,168,259,91);
+ pdfDrawText(ctx,'مشخصات فاکتور',280,183,225,{size:8,weight:'bold'});
+ pdfDrawLine(ctx,48,188,280,188,gold,.8);
+ pdfDrawText(ctx,'شماره: '+invoiceNo,280,202,225,{size:7.1});
+ pdfDrawText(ctx,'تاریخ: '+date,280,217,225,{size:7.1});
+ pdfDrawText(ctx,'وضعیت: پیش‌فاکتور',280,232,225,{size:7.1});
+ pdfDrawText(ctx,'پوشش اقلام: '+(antiRust?'با ضدزنگ':'بدون ضدزنگ'),280,247,225,{size:7.1});
+ pdfDrawText(ctx,'مشخصات خریدار',547,183,230,{size:8,weight:'bold'});
+ pdfDrawLine(ctx,312,188,547,188,gold,.8);
+ pdfDrawText(ctx,'طرف حساب: '+buyer,547,202,225,{size:7.1});
+ pdfDrawText(ctx,'شماره تماس: '+phone,547,217,225,{size:7.1});
+ pdfDrawText(ctx,'نشانی پروژه: '+address,547,232,225,{size:6.8});
+ pdfDrawText(ctx,'مالیات: '+(vat?fa(vatRate)+'٪ اعمال شده':'اعمال نشده'),547,247,225,{size:7.1});
+ // Seven-column product table, matching the printed invoice including discount.
+ const x=36,w=523,tableY=270,headH=27,rowH=22;
+ const bounds=[36,61,196,236,270,354,420,559];
+ ctx.fillStyle='#fff';ctx.fillRect(x,tableY,w,headH);
+ ctx.fillStyle='#272d36';ctx.fillRect(x,tableY,w,headH);
+ const headers=[['ردیف',48.5,20],['شرح کالا / مشخصات',128.5,125],['مقدار',216,38],['واحد',253,30],['قیمت واحد',312,78],['تخفیف',387,60],['جمع',489.5,125]];
+ headers.forEach(function(h){pdfDrawText(ctx,h[0],h[1],tableY+18,h[2],{size:6.6,weight:'bold',align:'center',color:'#fff'})});
  let y=tableY+headH;
  pageItems.forEach(function(item,index){
-  ctx.fillStyle=index%2===0?'#ffffff':'#f7f8fa';
-  ctx.fillRect(tableX,y,tableW,rowH);
-  pdfDrawLine(ctx,tableX,y+rowH,tableX+tableW,y+rowH,'#e3e7ec',.55);
-  pdfDrawText(ctx,item.amountLabel,143,y+17,104,{size:7.1,weight:'bold',align:'center'});
-  pdfDrawText(ctx,item.unitPriceLabel,250,y+17,96,{size:7.1,align:'center',color:'#475260'});
-  pdfDrawText(ctx,fa(item.quantity),307,y+17,48,{size:7.4,align:'center'});
-  pdfDrawText(ctx,item.dimensions||'—',390,y+17,76,{size:6.9,align:'center',color:'#66717f'});
-  pdfDrawText(ctx,item.name,553,y+17,153,{size:7.3,weight:'bold'});
+  ctx.fillStyle=index%2===0?'#fff':'#f7f7f7';ctx.fillRect(x,y,w,rowH);
+  pdfDrawText(ctx,fa(pageIndex*14+index+1),48.5,y+14,20,{size:6.5,align:'center'});
+  pdfDrawText(ctx,item.name,190,y+10,122,{size:6.7,weight:'bold'});
+  pdfDrawText(ctx,item.dimensions||'—',190,y+18,122,{size:5.6,color:muted});
+  pdfDrawText(ctx,fa(item.quantity),216,y+14,38,{size:6.5,align:'center'});
+  pdfDrawText(ctx,item.unit||'عدد',253,y+14,30,{size:6.2,align:'center'});
+  pdfDrawText(ctx,item.unitPriceLabel,350,y+14,75,{size:6.1,align:'center'});
+  pdfDrawText(ctx,item.discountLabel||'—',417,y+14,62,{size:6.1,align:'center'});
+  pdfDrawText(ctx,item.amountLabel,553,y+14,124,{size:6.3,weight:'bold',align:'right'});
+  pdfDrawLine(ctx,x,y+rowH,x+w,y+rowH,'#d6d6d6',.5);
   y+=rowH;
  });
- columns.forEach(function(x){pdfDrawLine(ctx,x,tableY,x,y,'#e1e6eb',.45)});
- pdfDrawLine(ctx,tableX,tableY+headH,tableX+tableW,tableY+headH,'#d6dce3',.6);
-
+ bounds.forEach(function(b){pdfDrawLine(ctx,b,tableY,b,y,'#d6d6d6',.45)});
+ // Last page: print-style totals and notes cards.
  if(pageIndex===pageCount-1){
-  const t=totals();
-  const summaryY=Math.max(420,y+15);
-  ctx.fillStyle='#f5f7f9';ctx.fillRect(36,summaryY,523,105);
-  ctx.strokeStyle='#e0e5ea';ctx.lineWidth=.7;ctx.strokeRect(36,summaryY,523,105);
-  let rowY=summaryY+18;
-  pdfDrawText(ctx,'جمع اقلام',548,rowY,180,{size:8});
-  pdfDrawText(ctx,toman(t.subtotal),47,rowY,170,{size:8,weight:'bold',align:'left',direction:'ltr'});
-  rowY+=18;
-  pdfDrawText(ctx,'تخفیف',548,rowY,180,{size:8});
-  pdfDrawText(ctx,toman(t.discount),47,rowY,170,{size:8,align:'left',direction:'ltr'});
-  if(vat){
-   rowY+=18;
-   pdfDrawText(ctx,'مالیات بر ارزش افزوده ('+fa(vatRate)+'٪)',548,rowY,210,{size:8});
-   pdfDrawText(ctx,toman(t.tax),47,rowY,170,{size:8,weight:'bold',align:'left',direction:'ltr'});
-  }
-  const totalY=summaryY+76;
-  ctx.fillStyle='#26313c';ctx.fillRect(36,totalY,523,25);
-  pdfDrawText(ctx,'مبلغ قابل پرداخت',548,totalY+17,180,{size:9,weight:'bold',color:'#fff'});
-  pdfDrawText(ctx,toman(t.total),47,totalY+17,210,{size:10,weight:'bold',align:'left',direction:'ltr',color:'#fff'});
-  pdfDrawText(ctx,'امضای خریدار',188,summaryY+98,160,{size:7,color:'#697585',align:'center'});
-  pdfDrawText(ctx,'امضای فروشنده',500,summaryY+98,160,{size:7,color:'#697585',align:'center'});
-  pdfDrawLine(ctx,94,summaryY+102,228,summaryY+102,'#cfd6de',.6);
-  pdfDrawLine(ctx,420,summaryY+102,555,summaryY+102,'#cfd6de',.6);
+  const t=totals(),summaryY=Math.max(625,y+10);
+  const leftX=36,leftW=252,rightX=297,rightW=262,boxH=103;
+  ctx.strokeStyle='#777';ctx.lineWidth=.7;ctx.strokeRect(leftX,summaryY,leftW,boxH);ctx.strokeRect(rightX,summaryY,rightW,boxH);
+  pdfDrawText(ctx,'خلاصه مبالغ',leftX+leftW-10,summaryY+14,leftW-20,{size:7.5,weight:'bold'});
+  pdfDrawLine(ctx,leftX+8,summaryY+18,leftX+leftW-8,summaryY+18,gold,.8);
+  let ry=summaryY+31;
+  const sumRows=[['جمع کل اقلام',t.subtotal],['جمع تخفیف‌ها',t.discount],['جمع کل پس از تخفیف',t.taxable]];
+  if(vat)sumRows.push(['مالیات بر ارزش افزوده ('+fa(vatRate)+'٪)',t.tax]);
+  sumRows.forEach(function(r){pdfDrawText(ctx,r[0],leftX+leftW-10,ry,leftW-20,{size:6.5});pdfDrawText(ctx,toman(r[1]),leftX+8,ry,105,{size:6.5,weight:'bold',align:'left',direction:'ltr'});ry+=15});
+  pdfDrawText(ctx,'توضیحات',rightX+rightW-10,summaryY+14,rightW-20,{size:7.5,weight:'bold'});
+  pdfDrawLine(ctx,rightX+8,summaryY+18,rightX+rightW-8,summaryY+18,gold,.8);
+  pdfDrawText(ctx,notes, rightX+rightW-10,summaryY+34,rightW-20,{size:6.7});
+  pdfDrawText(ctx,'این سند پیش‌فاکتور است، نه صورتحساب رسمی مالیاتی.',rightX+rightW-10,summaryY+83,rightW-20,{size:5.8,color:muted});
+  const payableY=summaryY+boxH+8;
+  ctx.strokeStyle='#8f7c00';ctx.lineWidth=1.3;ctx.strokeRect(36,payableY,523,38);
+  ctx.fillStyle='#fff';ctx.fillRect(36,payableY,523,38);
+  pdfDrawLine(ctx,36,payableY,559,payableY,gold,2);
+  pdfDrawText(ctx,'مبلغ قابل پرداخت'+(vat?' با مالیات':''),548,payableY+24,240,{size:9,weight:'bold'});
+  pdfDrawText(ctx,toman(t.total),47,payableY+24,220,{size:10,weight:'bold',align:'left',direction:'ltr'});
+  pdfDrawText(ctx,'امضای خریدار',190,payableY+73,120,{size:6.7,align:'center'});
+  pdfDrawText(ctx,'امضای فروشنده',500,payableY+73,120,{size:6.7,align:'center'});
+  pdfDrawLine(ctx,82,payableY+78,230,payableY+78,'#777',.6);pdfDrawLine(ctx,425,payableY+78,559,payableY+78,'#777',.6);
  }else{
-  pdfDrawText(ctx,'ادامهٔ اقلام پیش‌فاکتور در صفحهٔ بعد',559,785,280,{size:8,weight:'bold',color:'#707b88'});
+  pdfDrawText(ctx,'ادامهٔ اقلام پیش‌فاکتور در صفحهٔ بعد',559,785,280,{size:7,weight:'bold',color:'#707b88'});
  }
- pdfDrawLine(ctx,36,805,559,805,'#d7dde4',.65);
- pdfDrawText(ctx,'این سند پیش‌فاکتور است، نه صورتحساب رسمی مالیاتی.',559,820,510,{size:7,color:'#687483'});
- pdfDrawText(ctx,'مهندس وال‌پست',36,820,150,{size:7,weight:'bold',color:'#687483',align:'left'});
+ pdfDrawLine(ctx,36,805,559,805,'#aaa',.6);
+ pdfDrawText(ctx,'مهندس وال‌پست · قیمت نهایی پس از تأیید کارشناس معتبر است.',559,820,510,{size:6.2,color:muted});
+ ctx.fillStyle='#e7d200';ctx.fillRect(36,827,523,7);
  return canvas;
 }
 function pdfBlobFromPages(pages){
@@ -443,8 +449,8 @@ function createInvoicePdfFile(){
   const line=unitPrice*item.quantity,discount=Math.min(line,Math.max(0,Number(item.discount)||0));
   return {
    id:id,name:product.name,dimensions:product.dimensions||'',
-   quantity:item.quantity,unitPriceLabel:toman(unitPrice),
-   amountLabel:toman(Math.max(0,line-discount))
+   quantity:item.quantity,unit:item.unit||product.unit||'عدد',unitPriceLabel:toman(unitPrice),
+   discountLabel:discount?toman(discount):'—',amountLabel:toman(Math.max(0,line-discount))
   };
  });
  const perPage=14,pageCount=Math.max(1,Math.ceil(allItems.length/perPage)),pages=[];
