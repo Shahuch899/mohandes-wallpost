@@ -366,7 +366,6 @@ async function createInvoicePdfFile(){
   window.__mwInvoicePdfDebug={stage:'frame-loaded'};
   const frameDocument=iframe.contentDocument;
   if(!frameDocument)throw new Error('محیط آماده‌سازی PDF در دسترس نیست.');
-  await new Promise(function(resolve){frameDocument.defaultView.requestAnimationFrame(function(){frameDocument.defaultView.requestAnimationFrame(resolve)})});
   window.__mwInvoicePdfDebug={stage:'layout-ready'};
   const root=frameDocument.getElementById('print-document');
   if(!root)throw new Error('محتوای پیش‌فاکتور برای PDF پیدا نشد.');
