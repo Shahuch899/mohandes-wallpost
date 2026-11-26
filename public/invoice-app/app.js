@@ -366,8 +366,8 @@ async function createInvoicePdfFile(){
   window.__mwInvoicePdfDebug={stage:'frame-loaded'};
   const frameDocument=iframe.contentDocument;
   if(!frameDocument)throw new Error('محیط آماده‌سازی PDF در دسترس نیست.');
-  if(frameDocument.fonts&&frameDocument.fonts.ready)await Promise.race([frameDocument.fonts.ready,new Promise(function(resolve,reject){setTimeout(function(){reject(new Error('آماده‌سازی قلم‌های PDF بیش از ۱۲ ثانیه طول کشید.'))},12000)})]);
-  window.__mwInvoicePdfDebug={stage:'fonts-ready'};
+  await new Promise(function(resolve){frameDocument.defaultView.requestAnimationFrame(function(){frameDocument.defaultView.requestAnimationFrame(resolve)})});
+  window.__mwInvoicePdfDebug={stage:'layout-ready'};
   const root=frameDocument.getElementById('print-document');
   if(!root)throw new Error('محتوای پیش‌فاکتور برای PDF پیدا نشد.');
   const height=Math.ceil(Math.max(root.scrollHeight,root.getBoundingClientRect().height));
