@@ -6,7 +6,7 @@ const SITE_PRICE_KEY='mw_offline_quote_site_prices_v1';
 const INLINE_PRICE_KEY='mw_offline_quote_inline_price_overrides_v1';
 const ARCHIVE_KEY='mw_offline_quote_archive_v1';
 // archive-v2 keeps invoice and payment history on this device.
-const VAT_RATE=0.10;
+const DEFAULT_VAT_RATE=10;
 const DENSITY=7850;
 const moneyFormatter=new Intl.NumberFormat('fa-IR');
 const numberFormatter=new Intl.NumberFormat('fa-IR',{maximumFractionDigits:0});
@@ -111,6 +111,7 @@ const initial=readJson(STORAGE_KEY,{});
 let invoiceNo=typeof initial.invoiceNo==='string'?initial.invoiceNo:newInvoiceNumber();
 let antiRust=initial.antiRust===true;
 let vat=initial.vat===true;
+let vatRate=Math.max(0,Math.min(100,Math.round(Number.isFinite(Number(initial.vatRate))?Number(initial.vatRate):DEFAULT_VAT_RATE)));
 let steelRateEnabled=initial.steelRateEnabled===true;
 let steelRatePerKg=Math.max(1000,Math.min(10000000,Math.round(numeric(initial.steelRatePerKg)||185000)));
 let selected={};
@@ -131,7 +132,7 @@ let activeArchiveStatus=null;
 let revisionItemSnapshots=null;
 let activeGroup='10';
 function saveDraft(){
- const value={version:2,invoiceNo:invoiceNo,antiRust:antiRust,vat:vat,steelRateEnabled:steelRateEnabled,steelRatePerKg:steelRatePerKg,selected:selected,buyerName:$('#buyer-name').value,buyerPhone:$('#buyer-phone').value,buyerAddress:$('#buyer-address').value,buyerNotes:$('#buyer-notes').value};
+ const value={version:2,invoiceNo:invoiceNo,antiRust:antiRust,vat:vat,vatRate:vatRate,steelRateEnabled:steelRateEnabled,steelRatePerKg:steelRatePerKg,selected:selected,buyerName:$('#buyer-name').value,buyerPhone:$('#buyer-phone').value,buyerAddress:$('#buyer-address').value,buyerNotes:$('#buyer-notes').value};
  try{localStorage.setItem(STORAGE_KEY,JSON.stringify(value));$('#save-indicator').textContent='ذخیرهٔ خودکار فعال'}catch(e){$('#save-indicator').textContent='ذخیره‌سازی محدود است'}
 }
 function showStatus(message,error){$('#status-message').textContent=message;$('#status-message').style.color=error?'#a63d35':'#25674d'}
@@ -190,7 +191,7 @@ function totals(){
   subtotal+=line;discount+=Math.min(line,Math.max(0,item.discount||0));
  });
  const taxable=Math.max(0,subtotal-discount);
- const tax=vat?Math.round(Math.max(0,taxable)*VAT_RATE):0;
+ const tax=vat?Math.round(Math.max(0,taxable)*vatRate/100):0;
  return{subtotal:subtotal,discount:discount,taxable:taxable,tax:tax,total:taxable+tax};
 }
 function renderCatalog(){
@@ -241,7 +242,7 @@ function renderInvoice(){
   return '<article class="invoice-item" data-invoice-item="'+id+'"><div class="item-top"><div><strong>'+esc(p.name)+'</strong><small>'+esc(p.dimensions)+' · '+esc(p.unit)+'</small></div><button class="remove" type="button" data-remove="'+id+'" aria-label="حذف '+esc(p.name)+'">×</button></div><div class="item-fields"><label>تعداد<input type="number" min="1" max="999" step="1" inputmode="numeric" data-item-qty="'+id+'" value="'+item.quantity+'"></label><label>قیمت واحد<strong>'+toman(unitPrice)+'</strong></label><label>تخفیف (تومان)<input type="number" min="0" step="1000" inputmode="numeric" data-discount="'+id+'" value="'+(item.discount||'')+'"></label><label>جمع این قلم<strong class="item-total">'+toman(line-discount)+'</strong></label></div></article>';
  }).join('');
  $('#totals').hidden=false;
- $('#totals').innerHTML='<span>جمع کل اقلام'+(antiRust?' (با ضدزنگ)':'')+'</span><strong>'+toman(t.subtotal)+'</strong><span>تخفیف اقلام</span><strong>− '+toman(t.discount)+'</strong><span>جمع پس از تخفیف</span><strong>'+toman(t.taxable)+'</strong>'+(vat?'<span>مالیات بر ارزش افزوده (۱۰٪)</span><strong>'+toman(t.tax)+'</strong>':'<span>مالیات بر ارزش افزوده (اعمال نشده)</span><strong>۰ تومان</strong>')+'<span class="final">مبلغ قابل پرداخت</span><strong class="final-value">'+toman(t.total)+'</strong>';
+ $('#totals').innerHTML='<span>جمع کل اقلام'+(antiRust?' (با ضدزنگ)':'')+'</span><strong>'+toman(t.subtotal)+'</strong><span>تخفیف اقلام</span><strong>− '+toman(t.discount)+'</strong><span>جمع پس از تخفیف</span><strong>'+toman(t.taxable)+'</strong>'+(vat?'<span>مالیات بر ارزش افزوده ('+fa(vatRate)+'٪)</span><strong>'+toman(t.tax)+'</strong>':'<span>مالیات بر ارزش افزوده (اعمال نشده)</span><strong>۰ تومان</strong>')+'<span class="final">مبلغ قابل پرداخت</span><strong class="final-value">'+toman(t.total)+'</strong>';
 }
 function renderAll(){renderCatalog();renderInvoice();saveDraft()}
 function addProduct(id){
@@ -255,8 +256,8 @@ function addProduct(id){
 function clearInvoice(){
  if(!Object.keys(selected).length&&!$('#buyer-name').value&&!$('#buyer-phone').value&&!$('#buyer-address').value&&!$('#buyer-notes').value)return;
  if(!confirm('اقلام و اطلاعات این پیش‌فاکتور پاک شود؟ قیمت‌های ویرایش‌شده باقی می‌مانند.'))return;
- selected={};quantityDrafts={};activeArchiveId=null;activeArchiveSource=null;activeArchiveStatus=null;revisionItemSnapshots=null;invoiceNo=newInvoiceNumber();antiRust=false;vat=false;steelRateEnabled=false;steelRatePerKg=185000;
- $('#anti-rust').checked=false;$('#vat').checked=false;$('#steel-rate-enabled').checked=false;$('#steel-rate').value='185000';$('#steel-rate').disabled=true;
+ selected={};quantityDrafts={};activeArchiveId=null;activeArchiveSource=null;activeArchiveStatus=null;revisionItemSnapshots=null;invoiceNo=newInvoiceNumber();antiRust=false;vat=false;vatRate=DEFAULT_VAT_RATE;steelRateEnabled=false;steelRatePerKg=185000;
+ $('#anti-rust').checked=false;$('#vat').checked=false;$('#vat-rate').value=String(vatRate);$('#vat-rate').disabled=true;$('#steel-rate-enabled').checked=false;$('#steel-rate').value='185000';$('#steel-rate').disabled=true;
  $('#buyer-name').value='';$('#buyer-phone').value='';$('#buyer-address').value='';$('#buyer-notes').value='';
  $('#buyer-fields').open=false;renderAll();showStatus('پیش‌فاکتور جدید آماده است؛ قیمت‌های ذخیره‌شده باقی ماندند.');
 }
@@ -270,7 +271,7 @@ function buildPrint(){
   const p=getInvoiceProduct(id),item=selected[id],price=currentUnit(item,id),line=price*item.quantity,discount=Math.min(line,item.discount||0);
   return '<tr><td>'+fa(index+1)+'</td><td><strong>'+esc(p.name)+'</strong><small>'+esc(p.dimensions)+'</small></td><td>'+fa(item.quantity)+'</td><td>'+esc(p.unit)+'</td><td>'+fa(price)+'</td><td>'+fa(discount)+'</td><td><strong>'+fa(line-discount)+'</strong></td></tr>';
  }).join('');
- $('#print-document').innerHTML='<section class="customer-print-page"><header class="customer-print-letterhead"><div class="customer-print-logo"><svg viewBox="0 0 72 66" aria-hidden="true"><path d="M13 8 30 1l16 8-17 8-16-9Z" fill="#292d33"/><path d="M13 8v39l16 9V17L13 8Z" fill="#171a1f"/><path d="m29 17 17-8v38l-17 9V17Z" fill="#343a43"/><path d="m50 13 11-5-4 39-11 7 4-41Z" fill="#e6bd00"/><path d="M19 19v6m0 5v6m0 5v4m17-24v6m0 5v6m0 5v4M52 19l5-2m-6 9 5-2m-6 9 5-2m-6 9 5-2" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/></svg></div><strong>مهندس وال‌پست</strong><span class="customer-print-manager">به مدیریت مهندس شاهو چکاله</span><span class="customer-print-manager customer-print-office">نشانی دفتر: خیابان قدس، ساختمان ریزدنس</span></header><div class="customer-print-ribbon"><span>شماره فاکتور: '+esc(invoiceNo)+'</span><strong>پیش‌فاکتور فروش کالا و خدمات</strong><span>واحد پول: تومان</span></div><div class="customer-print-meta"><section><h4>مشخصات فاکتور</h4><p><b>شماره:</b> '+esc(invoiceNo)+'</p><p><b>تاریخ:</b> '+esc(date)+'</p><p><b>وضعیت:</b> پیش‌فاکتور</p><p><b>پوشش اقلام:</b> '+(antiRust?'با ضدزنگ':'بدون ضدزنگ')+'</p>'+'</section><section><h4>مشخصات خریدار</h4><p><b>طرف حساب:</b> '+esc(customer||'—')+'</p><p><b>شماره تماس:</b> '+esc(phone||'—')+'</p><p><b>نشانی پروژه:</b> '+esc(address||'—')+'</p><p><b>مالیات:</b> '+(vat?'۱۰٪ اعمال شده':'اعمال نشده')+'</p></section></div><table class="customer-print-table"><thead><tr><th>ردیف</th><th>شرح کالا / مشخصات</th><th>مقدار</th><th>واحد</th><th>قیمت واحد'+(antiRust?' با ضدزنگ':'')+'</th><th>تخفیف</th><th>جمع</th></tr></thead><tbody>'+rows+'</tbody></table><div class="customer-print-bottom-grid"><section class="customer-print-summary"><h4>خلاصه مبالغ</h4><div><span>جمع کل اقلام'+(antiRust?' (با ضدزنگ)':'')+'</span><strong>'+toman(t.subtotal)+'</strong></div><div><span>جمع تخفیف‌ها</span><strong>'+toman(t.discount)+'</strong></div><div><span>جمع کل پس از تخفیف</span><strong>'+toman(t.taxable)+'</strong></div>'+(vat?'<div><span>مالیات بر ارزش افزوده (۱۰٪)</span><strong>'+toman(t.tax)+'</strong></div>':'')+'<div class="customer-print-summary-final"><span>مبلغ قابل پرداخت</span><strong>'+toman(t.total)+'</strong></div></section><section class="customer-print-description"><h4>توضیحات</h4><p>'+esc(notes||'—')+'</p><small>این سند پیش‌فاکتور است، نه صورتحساب رسمی مالیاتی. قیمت‌ها بر اساس انتخاب و تنظیم فروشنده درج شده‌اند.</small></section></div><div class="customer-print-payable"><span>مبلغ قابل پرداخت'+(vat?' با مالیات':'')+'</span><strong>'+toman(t.total)+'</strong></div><div class="customer-print-signatures"><span>امضای خریدار</span><span>امضای فروشنده</span><span>تأیید سفارش / تحویل</span></div><footer class="customer-print-footer"><span><strong>مهندس وال‌پست</strong></span><span>قیمت نهایی پس از تأیید کارشناس معتبر است.</span><i aria-hidden="true"></i></footer></section>';
+ $('#print-document').innerHTML='<section class="customer-print-page"><header class="customer-print-letterhead"><div class="customer-print-logo"><svg viewBox="0 0 72 66" aria-hidden="true"><path d="M13 8 30 1l16 8-17 8-16-9Z" fill="#292d33"/><path d="M13 8v39l16 9V17L13 8Z" fill="#171a1f"/><path d="m29 17 17-8v38l-17 9V17Z" fill="#343a43"/><path d="m50 13 11-5-4 39-11 7 4-41Z" fill="#e6bd00"/><path d="M19 19v6m0 5v6m0 5v4m17-24v6m0 5v6m0 5v4M52 19l5-2m-6 9 5-2m-6 9 5-2m-6 9 5-2" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/></svg></div><strong>مهندس وال‌پست</strong><span class="customer-print-manager">به مدیریت مهندس شاهو چکاله</span><span class="customer-print-manager customer-print-office">نشانی دفتر: خیابان قدس، ساختمان ریزدنس</span></header><div class="customer-print-ribbon"><span>شماره فاکتور: '+esc(invoiceNo)+'</span><strong>پیش‌فاکتور فروش کالا و خدمات</strong><span>واحد پول: تومان</span></div><div class="customer-print-meta"><section><h4>مشخصات فاکتور</h4><p><b>شماره:</b> '+esc(invoiceNo)+'</p><p><b>تاریخ:</b> '+esc(date)+'</p><p><b>وضعیت:</b> پیش‌فاکتور</p><p><b>پوشش اقلام:</b> '+(antiRust?'با ضدزنگ':'بدون ضدزنگ')+'</p>'+'</section><section><h4>مشخصات خریدار</h4><p><b>طرف حساب:</b> '+esc(customer||'—')+'</p><p><b>شماره تماس:</b> '+esc(phone||'—')+'</p><p><b>نشانی پروژه:</b> '+esc(address||'—')+'</p><p><b>مالیات:</b> '+(vat?fa(vatRate)+'٪ اعمال شده':'اعمال نشده')+'</p></section></div><table class="customer-print-table"><thead><tr><th>ردیف</th><th>شرح کالا / مشخصات</th><th>مقدار</th><th>واحد</th><th>قیمت واحد'+(antiRust?' با ضدزنگ':'')+'</th><th>تخفیف</th><th>جمع</th></tr></thead><tbody>'+rows+'</tbody></table><div class="customer-print-bottom-grid"><section class="customer-print-summary"><h4>خلاصه مبالغ</h4><div><span>جمع کل اقلام'+(antiRust?' (با ضدزنگ)':'')+'</span><strong>'+toman(t.subtotal)+'</strong></div><div><span>جمع تخفیف‌ها</span><strong>'+toman(t.discount)+'</strong></div><div><span>جمع کل پس از تخفیف</span><strong>'+toman(t.taxable)+'</strong></div>'+(vat?'<div><span>مالیات بر ارزش افزوده ('+fa(vatRate)+'٪)</span><strong>'+toman(t.tax)+'</strong></div>':'')+'<div class="customer-print-summary-final"><span>مبلغ قابل پرداخت</span><strong>'+toman(t.total)+'</strong></div></section><section class="customer-print-description"><h4>توضیحات</h4><p>'+esc(notes||'—')+'</p><small>این سند پیش‌فاکتور است، نه صورتحساب رسمی مالیاتی. قیمت‌ها بر اساس انتخاب و تنظیم فروشنده درج شده‌اند.</small></section></div><div class="customer-print-payable"><span>مبلغ قابل پرداخت'+(vat?' با مالیات':'')+'</span><strong>'+toman(t.total)+'</strong></div><div class="customer-print-signatures"><span>امضای خریدار</span><span>امضای فروشنده</span><span>تأیید سفارش / تحویل</span></div><footer class="customer-print-footer"><span><strong>مهندس وال‌پست</strong></span><span>قیمت نهایی پس از تأیید کارشناس معتبر است.</span><i aria-hidden="true"></i></footer></section>';
  return true;
 }
 function invoiceSharePayload(){
@@ -280,7 +281,10 @@ function invoiceSharePayload(){
  const address=$('#buyer-address').value.trim(),notes=$('#buyer-notes').value.trim();
  if(address)lines.push('نشانی پروژه: '+address);
  Object.keys(selected).forEach(function(id){const p=getInvoiceProduct(id),item=selected[id],price=currentUnit(item,id),line=price*item.quantity;lines.push(p.name+' | '+fa(item.quantity)+' '+p.unit+' × '+toman(price)+' | جمع: '+toman(line-Math.min(line,item.discount||0)))});
- lines.push('جمع اقلام: '+toman(t.subtotal),'تخفیف: '+toman(t.discount),'مالیات بر ارزش افزوده: '+toman(t.tax),'مبلغ قابل پرداخت: '+toman(t.total));
+ lines.push('جمع اقلام: '+toman(t.subtotal),'تخفیف: '+toman(t.discount));
+ if(vat)lines.push('مالیات بر ارزش افزوده ('+fa(vatRate)+'٪): '+toman(t.tax));
+ else lines.push('مالیات بر ارزش افزوده: اعمال نشده');
+ lines.push('مبلغ قابل پرداخت: '+toman(t.total));
  if(notes)lines.push('توضیحات: '+notes);
  return {title:'پیش‌فاکتور '+(buyer||invoiceNo),text:lines.join('\n')};
 }
@@ -291,20 +295,130 @@ function openWhatsAppShare(text){
  document.body.appendChild(link);link.click();link.remove();
  showStatus('اشتراک‌گذاری باز شد؛ واتساپ را انتخاب کن یا از فهرست برنامه‌ها مقصد دیگری را بزن.');
 }
+function invoicePdfFilename(){
+ const buyer=$('#buyer-name').value.trim().replace(/[\\/:*?"<>|]/g,' ').replace(/\s+/g,' ').trim();
+ return (buyer||invoiceNo||'پیش‌فاکتور')+'.pdf';
+}
+function pdfBlobFromCanvas(canvas){
+ const encoder=new TextEncoder(),chunks=[],offsets=[];
+ let byteOffset=0;
+ function writeText(value){const bytes=encoder.encode(value);chunks.push(bytes);byteOffset+=bytes.length}
+ function writeBytes(bytes){chunks.push(bytes);byteOffset+=bytes.length}
+ const pagePixelHeight=Math.max(1,Math.floor(canvas.width*842/595));
+ const pageCount=Math.ceil(canvas.height/pagePixelHeight);
+ if(pageCount>8)throw new Error('تعداد صفحات فاکتور برای اشتراک مستقیم بیش از حد مجاز است؛ از گزینه چاپ PDF استفاده کن.');
+ const pages=[];
+ for(let pageIndex=0;pageIndex<pageCount;pageIndex++){
+  const startY=pageIndex*pagePixelHeight,sliceHeight=Math.min(pagePixelHeight,canvas.height-startY);
+  const pageCanvas=document.createElement('canvas');
+  pageCanvas.width=canvas.width;pageCanvas.height=sliceHeight;
+  const pageContext=pageCanvas.getContext('2d');
+  if(!pageContext)throw new Error('ساخت تصویر PDF در این مرورگر پشتیبانی نشد.');
+  pageContext.fillStyle='#fff';pageContext.fillRect(0,0,pageCanvas.width,pageCanvas.height);
+  pageContext.drawImage(canvas,0,startY,canvas.width,sliceHeight,0,0,canvas.width,sliceHeight);
+  const encoded=pageCanvas.toDataURL('image/jpeg',0.9).split(',')[1];
+  const binary=atob(encoded),imageBytes=new Uint8Array(binary.length);
+  for(let i=0;i<binary.length;i++)imageBytes[i]=binary.charCodeAt(i);
+  pages.push({width:pageCanvas.width,height:sliceHeight,bytes:imageBytes});
+  pageCanvas.width=1;pageCanvas.height=1;
+ }
+ writeText('%PDF-1.4\n%MohandesWallpost\n');
+ const lastObject=2+pages.length*3;
+ const kids=pages.map(function(page,index){return(3+index*3)+' 0 R'}).join(' ');
+ function writeObject(id,parts){
+  offsets[id]=byteOffset;
+  writeText(id+' 0 obj\n');
+  parts.forEach(function(part){if(typeof part==='string')writeText(part);else writeBytes(part)});
+  writeText('\nendobj\n');
+ }
+ writeObject(1,['<< /Type /Catalog /Pages 2 0 R >>']);
+ writeObject(2,['<< /Type /Pages /Kids ['+kids+'] /Count '+pages.length+' >>']);
+ pages.forEach(function(page,index){
+  const pageId=3+index*3,contentId=pageId+1,imageId=pageId+2;
+  const imageHeight=Math.min(842,page.height/page.width*595),imageY=842-imageHeight;
+  const stream='q\n595 0 0 '+imageHeight.toFixed(3)+' 0 '+imageY.toFixed(3)+' cm\n/Im0 Do\nQ';
+  writeObject(pageId,['<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /Im0 '+imageId+' 0 R >> >> /Contents '+contentId+' 0 R >>']);
+  writeObject(contentId,['<< /Length '+encoder.encode(stream).length+' >>\nstream\n',stream,'\nendstream']);
+  writeObject(imageId,['<< /Type /XObject /Subtype /Image /Width '+page.width+' /Height '+page.height+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+page.bytes.length+' >>\nstream\n',page.bytes,'\nendstream']);
+ });
+ const xrefOffset=byteOffset;
+ writeText('xref\n0 '+(lastObject+1)+'\n0000000000 65535 f \n');
+ for(let id=1;id<=lastObject;id++)writeText(String(offsets[id]).padStart(10,'0')+' 00000 n \n');
+ writeText('trailer\n<< /Size '+(lastObject+1)+' /Root 1 0 R >>\nstartxref\n'+xrefOffset+'\n%%EOF');
+ return new Blob(chunks,{type:'application/pdf'});
+}
+async function createInvoicePdfFile(){
+ if(!buildPrint())return null;
+ const width=794,scale=2,source=$('#print-document');
+ const styleText=Array.from(document.querySelectorAll('style')).map(function(node){return node.textContent||''}).join('\n').replace(/@media\s+print/g,'@media screen');
+ const sizingCss='html,body{width:'+width+'px!important;min-height:0!important;margin:0!important;padding:0!important;overflow:visible!important;background:#fff!important}#print-document{display:block!important;width:'+width+'px!important;max-width:'+width+'px!important;margin:0!important;padding:0!important;background:#fff!important;color:#222!important;direction:rtl!important;font-family:Tahoma,Arial,sans-serif!important}';
+ const iframe=document.createElement('iframe');
+ iframe.setAttribute('aria-hidden','true');
+ iframe.style.cssText='position:fixed;left:-12000px;top:0;width:'+width+'px;height:1400px;border:0;visibility:hidden;pointer-events:none;z-index:-1';
+ const loaded=new Promise(function(resolve,reject){iframe.addEventListener('load',resolve,{once:true});iframe.addEventListener('error',reject,{once:true})});
+ iframe.srcdoc='<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width='+width+'"><style>'+styleText+'</style><style>'+sizingCss+'</style></head><body><div id="print-document">'+source.innerHTML+'</div></body></html>';
+ document.body.appendChild(iframe);
+ try{
+  await loaded;
+  const frameDocument=iframe.contentDocument;
+  if(!frameDocument)throw new Error('محیط آماده‌سازی PDF در دسترس نیست.');
+  if(frameDocument.fonts&&frameDocument.fonts.ready)await frameDocument.fonts.ready;
+  const root=frameDocument.getElementById('print-document');
+  if(!root)throw new Error('محتوای پیش‌فاکتور برای PDF پیدا نشد.');
+  const height=Math.ceil(Math.max(root.scrollHeight,root.getBoundingClientRect().height));
+  if(height<100)throw new Error('اندازهٔ صفحهٔ پیش‌فاکتور معتبر نیست.');
+  const svg='<svg xmlns="http://www.w3.org/2000/svg" xmlns:xhtml="http://www.w3.org/1999/xhtml" width="'+(width*scale)+'" height="'+(height*scale)+'" viewBox="0 0 '+width+' '+height+'"><foreignObject x="0" y="0" width="'+width+'" height="'+height+'"><div xmlns="http://www.w3.org/1999/xhtml" style="width:'+width+'px;height:'+height+'px;overflow:hidden;background:#fff"><style><![CDATA['+styleText+'\n'+sizingCss+']]></style><div id="print-document" style="display:block!important;width:'+width+'px;max-width:'+width+'px;margin:0!important;padding:0!important;background:#fff">'+source.innerHTML+'</div></div></foreignObject></svg>';
+  const svgUrl=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml;charset=utf-8'}));
+  try{
+   const image=new Image();
+   await new Promise(function(resolve,reject){image.onload=resolve;image.onerror=function(){reject(new Error('رندر صفحهٔ فاکتور برای PDF ناموفق بود.'))};image.src=svgUrl});
+   const canvas=document.createElement('canvas');
+   canvas.width=width*scale;canvas.height=height*scale;
+   const context=canvas.getContext('2d');
+   if(!context)throw new Error('ساخت PDF در این مرورگر پشتیبانی نشد.');
+   context.fillStyle='#fff';context.fillRect(0,0,canvas.width,canvas.height);
+   context.drawImage(image,0,0,canvas.width,canvas.height);
+   const pdf=pdfBlobFromCanvas(canvas);
+   const file=new File([pdf],invoicePdfFilename(),{type:'application/pdf',lastModified:Date.now()});
+   canvas.width=1;canvas.height=1;
+   return file;
+  }finally{URL.revokeObjectURL(svgUrl)}
+ }finally{iframe.remove()}
+}
+function downloadInvoicePdf(file){
+ const url=URL.createObjectURL(file),link=document.createElement('a');
+ link.href=url;link.download=file.name;link.style.display='none';
+ document.body.appendChild(link);link.click();link.remove();
+ window.setTimeout(function(){URL.revokeObjectURL(url)},60000);
+}
+
 async function shareInvoice(){
  const payload=invoiceSharePayload();
  if(!payload)return;
- if(typeof navigator.share==='function'){
-  try{
-   await navigator.share(payload);
-   showStatus('فاکتور برای اشتراک‌گذاری به گوشی سپرده شد؛ واتساپ را از فهرست انتخاب کن.');
-  }catch(error){
-   if(error&&error.name==='AbortError')return;
-   openWhatsAppShare(payload.text);
+ try{
+  showStatus('در حال آماده‌سازی فایل PDF پیش‌فاکتور…');
+  const file=await createInvoicePdfFile();
+  if(!file)return;
+  let fileShareSupported=typeof navigator.share==='function';
+  if(fileShareSupported&&typeof navigator.canShare==='function'){
+   try{fileShareSupported=navigator.canShare({files:[file]})===true}catch(error){fileShareSupported=false}
   }
-  return;
+  if(fileShareSupported){
+   try{
+    await navigator.share({files:[file],title:payload.title,text:payload.text});
+    showStatus('فایل PDF پیش‌فاکتور برای اشتراک‌گذاری ارسال شد؛ واتساپ یا مقصد دلخواه را انتخاب کن.');
+   }catch(error){
+    if(error&&error.name==='AbortError')return;
+    downloadInvoicePdf(file);
+    showStatus('ارسال مستقیم فایل در این مرورگر انجام نشد؛ PDF با نام «'+file.name+'» در پوشهٔ دانلود ذخیره شد تا آن را به پیام پیوست کنی.',true);
+   }
+   return;
+  }
+  downloadInvoicePdf(file);
+  showStatus('فایل PDF با نام «'+file.name+'» در پوشهٔ دانلود ذخیره شد؛ برای ارسال، آن را از پیوست واتساپ یا برنامهٔ دلخواه انتخاب کن.');
+ }catch(error){
+  showStatus('ساخت فایل PDF ناموفق بود: '+(error&&error.message?error.message:'خطای ناشناخته')+'؛ گزینهٔ چاپ / ذخیره PDF همچنان در دسترس است.',true);
  }
- openWhatsAppShare(payload.text);
 }
 function copyInvoice(){
  const payload=invoiceSharePayload();
@@ -436,7 +550,7 @@ function invoiceSnapshot(){
    unitPrice:unitPrice,basePrice:Number(item.basePrice)||0,rustPrice:Number(item.rustPrice)||0,
    discount:Number(item.discount)||0,lineTotal:Math.max(0,unitPrice*item.quantity-(Number(item.discount)||0))};
  });
- return {id:activeArchiveId||('inv-'+now.getTime()+'-'+Math.random().toString(36).slice(2,7)),invoiceNo:invoiceNo,date:existing&&existing.date?existing.date:now.toISOString(),updatedAt:now.toISOString(),source:activeArchiveSource||getInvoiceSource(),status:activeArchiveStatus||'issued',buyerName:$('#buyer-name').value.trim(),buyerPhone:$('#buyer-phone').value.trim(),buyerAddress:$('#buyer-address').value.trim(),buyerNotes:$('#buyer-notes').value.trim(),antiRust:antiRust,vat:vat,steelRateEnabled:steelRateEnabled,steelRatePerKg:steelRatePerKg,selected:selectedSnapshot,items:items,total:totals().total,payments:[]};
+ return {id:activeArchiveId||('inv-'+now.getTime()+'-'+Math.random().toString(36).slice(2,7)),invoiceNo:invoiceNo,date:existing&&existing.date?existing.date:now.toISOString(),updatedAt:now.toISOString(),source:activeArchiveSource||getInvoiceSource(),status:activeArchiveStatus||'issued',buyerName:$('#buyer-name').value.trim(),buyerPhone:$('#buyer-phone').value.trim(),buyerAddress:$('#buyer-address').value.trim(),buyerNotes:$('#buyer-notes').value.trim(),antiRust:antiRust,vat:vat,vatRate:vatRate,steelRateEnabled:steelRateEnabled,steelRatePerKg:steelRatePerKg,selected:selectedSnapshot,items:items,total:totals().total,payments:[]};
 }
 function saveArchiveData(){try{localStorage.setItem(ARCHIVE_KEY,JSON.stringify(archiveInvoices))}catch(e){showStatus('فضای ذخیره بایگانی کافی نیست؛ فایل پشتیبان بگیر.',true)}}
 function saveToArchive(){
@@ -522,7 +636,7 @@ async function refreshArchivedInvoicePrices(){
 function loadArchive(id){
  const r=archiveInvoices.find(function(x){return x.id===id});if(!r)return;
  revisionItemSnapshots=Array.isArray(r.items)?JSON.parse(JSON.stringify(r.items)):null;
- activeArchiveId=r.id;activeArchiveSource=r.source||null;activeArchiveStatus=r.status||null;invoiceNo=r.invoiceNo;antiRust=!!r.antiRust;vat=!!r.vat;steelRateEnabled=r.steelRateEnabled===true;steelRatePerKg=Math.max(1000,Math.min(10000000,Math.round(numeric(r.steelRatePerKg)||185000)));selected=JSON.parse(JSON.stringify(r.selected||{}));quantityDrafts={};
+ activeArchiveId=r.id;activeArchiveSource=r.source||null;activeArchiveStatus=r.status||null;invoiceNo=r.invoiceNo;antiRust=!!r.antiRust;vat=!!r.vat;vatRate=Math.max(0,Math.min(100,Math.round(Number.isFinite(Number(r.vatRate))?Number(r.vatRate):DEFAULT_VAT_RATE)));steelRateEnabled=r.steelRateEnabled===true;steelRatePerKg=Math.max(1000,Math.min(10000000,Math.round(numeric(r.steelRatePerKg)||185000)));selected=JSON.parse(JSON.stringify(r.selected||{}));quantityDrafts={};
  if(Array.isArray(r.items)){
   r.items.forEach(function(item){
    if(!item||!item.id||selected[item.id])return;
@@ -531,7 +645,7 @@ function loadArchive(id){
    selected[item.id]={quantity:Math.max(1,Math.min(999,Math.floor(numeric(item.quantity)||1))),basePrice:base,rustPrice:rust,discount:Math.max(0,numeric(item.discount)||0)};
   });
  }
- $('#anti-rust').checked=antiRust;$('#vat').checked=vat;$('#steel-rate-enabled').checked=steelRateEnabled;$('#steel-rate').value=String(steelRatePerKg);$('#steel-rate').disabled=!steelRateEnabled;$('#buyer-name').value=r.buyerName||'';$('#buyer-phone').value=r.buyerPhone||'';$('#buyer-address').value=r.buyerAddress||'';$('#buyer-notes').value=r.buyerNotes||'';
+ $('#anti-rust').checked=antiRust;$('#vat').checked=vat;$('#vat-rate').value=String(vatRate);$('#vat-rate').disabled=!vat;$('#steel-rate-enabled').checked=steelRateEnabled;$('#steel-rate').value=String(steelRatePerKg);$('#steel-rate').disabled=!steelRateEnabled;$('#buyer-name').value=r.buyerName||'';$('#buyer-phone').value=r.buyerPhone||'';$('#buyer-address').value=r.buyerAddress||'';$('#buyer-notes').value=r.buyerNotes||'';
  $('#buyer-fields').open=true;renderAll();$('#invoice-panel').scrollIntoView({behavior:'smooth',block:'start'});showStatus('فاکتور قبلی باز شد. پس از ویرایش، «ذخیره در بایگانی» را بزن.');
 }
 function recordPayment(id){
@@ -550,11 +664,48 @@ function exportArchive(){
  const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');
  a.href=url;a.download='mohandes-wallpost-archive-backup.json';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);showStatus('فایل پشتیبان بایگانی و حساب مشتریان آماده شد.');
 }
+function mergeArchiveBackupRecords(incomingRecords){
+ const merged=new Map(archiveInvoices.map(function(record){return[String(record.id),record]}));
+ let added=0;
+ incomingRecords.forEach(function(incoming){
+  const key=String(incoming.id),current=merged.get(key);
+  if(!current){merged.set(key,incoming);added++;return}
+  const currentTime=new Date(current.updatedAt||current.date||0).getTime()||0;
+  const incomingTime=new Date(incoming.updatedAt||incoming.date||0).getTime()||0;
+  const preferred=incomingTime>currentTime?JSON.parse(JSON.stringify(incoming)):current;
+  const payments=new Map();
+  [current,incoming].forEach(function(record){
+   (Array.isArray(record.payments)?record.payments:[]).forEach(function(payment){
+    if(!payment||typeof payment!=='object')return;
+    const paymentKey=String(payment.id||[payment.date,payment.amount,payment.note].join('|'));
+    payments.set(paymentKey,payment);
+   });
+  });
+  preferred.payments=Array.from(payments.values()).sort(function(a,b){return new Date(a.date||0)-new Date(b.date||0)});
+  merged.set(key,preferred);
+ });
+ archiveInvoices=Array.from(merged.values()).sort(function(a,b){return new Date(b.updatedAt||b.date||0)-new Date(a.updatedAt||a.date||0)});
+ return added;
+}
 function importArchive(file){
- if(!file)return;const reader=new FileReader();reader.onload=function(){try{const data=JSON.parse(String(reader.result||''));if(data.app!=='mohandes-wallpost-offline-archive'||!Array.isArray(data.invoices))throw new Error('invalid');archiveInvoices=data.invoices.filter(function(r){return r&&r.id&&r.invoiceNo&&r.selected&&typeof r.selected==='object'});saveArchiveData();renderArchive();showStatus('بایگانی و حساب مشتریان بازیابی شد؛ در حال همگام‌سازی…');if(navigator.onLine)syncArchiveWithServer()}catch(e){showStatus('فایل پشتیبان بایگانی معتبر نیست.',true)}};reader.readAsText(file);
+ if(!file)return;
+ const reader=new FileReader();
+ reader.onload=function(){
+  try{
+   const data=JSON.parse(String(reader.result||''));
+   if(data.app!=='mohandes-wallpost-offline-archive'||!Array.isArray(data.invoices))throw new Error('invalid');
+   const incoming=data.invoices.filter(function(record){return record&&record.id&&record.invoiceNo&&record.selected&&typeof record.selected==='object'});
+   if(!incoming.length)throw new Error('empty');
+   const added=mergeArchiveBackupRecords(incoming);
+   saveArchiveData();renderArchive();
+   showStatus('پشتیبان با بایگانی فعلی ادغام شد؛ '+fa(added)+' فاکتور جدید اضافه شد و هیچ فاکتور قبلی حذف نشد. در حال همگام‌سازی…');
+   if(navigator.onLine)syncArchiveWithServer();
+  }catch(e){showStatus('فایل پشتیبان بایگانی معتبر نیست یا فاکتور معتبری ندارد؛ بایگانی فعلی تغییر نکرد.',true)}
+ };
+ reader.readAsText(file);
 }
 
-$('#anti-rust').checked=antiRust;$('#vat').checked=vat;$('#steel-rate-enabled').checked=steelRateEnabled;$('#steel-rate').value=String(steelRatePerKg);$('#steel-rate').disabled=!steelRateEnabled;
+$('#anti-rust').checked=antiRust;$('#vat').checked=vat;$('#vat-rate').value=String(vatRate);$('#vat-rate').disabled=!vat;$('#steel-rate-enabled').checked=steelRateEnabled;$('#steel-rate').value=String(steelRatePerKg);$('#steel-rate').disabled=!steelRateEnabled;
 $('#buyer-name').value=initial.buyerName||'';$('#buyer-phone').value=initial.buyerPhone||'';$('#buyer-address').value=initial.buyerAddress||'';$('#buyer-notes').value=initial.buyerNotes||'';
 $$('.tab').forEach(function(button){button.addEventListener('click',function(){activeGroup=button.dataset.group;renderCatalog()})});
 $('#catalog-list').addEventListener('input',function(event){const id=event.target.dataset.qty;if(id)quantityDrafts[id]=event.target.value});
@@ -579,8 +730,17 @@ $('#invoice-items').addEventListener('click',function(event){const button=event.
 $('#anti-rust').addEventListener('change',function(){antiRust=this.checked;renderAll()});
 $('#vat').addEventListener('change',function(event){
  vat=event.currentTarget.checked===true;
+ $('#vat-rate').disabled=!vat;
  renderAll();
- showStatus(vat?'مالیات ۱۰٪ روی جمع پس از تخفیف به مبلغ قابل پرداخت اضافه شد.':'محاسبه مالیات غیرفعال شد.');
+ showStatus(vat?'مالیات '+fa(vatRate)+'٪ روی جمع پس از تخفیف به مبلغ قابل پرداخت اضافه شد.':'محاسبه مالیات غیرفعال شد.');
+});
+$('#vat-rate').addEventListener('change',function(){
+ const value=Number(this.value);
+ if(!Number.isFinite(value)||value<0||value>100){this.value=String(vatRate);showStatus('درصد مالیات باید بین صفر تا ۱۰۰ باشد.',true);return}
+ vatRate=Math.round(value);
+ this.value=String(vatRate);
+ renderAll();
+ showStatus('نرخ مالیات '+fa(vatRate)+'٪ ذخیره و در جمع نهایی محاسبه شد.');
 });
 $('#steel-rate-enabled').addEventListener('change',function(){steelRateEnabled=this.checked;$('#steel-rate').disabled=!steelRateEnabled;renderAll();showStatus(steelRateEnabled?'قیمت قطعات ورق‌کاری با نرخ دستی ورق محاسبه می‌شود.':'قیمت‌های ذخیره‌شده محصولات استفاده می‌شوند.')});
 $('#steel-rate').addEventListener('change',function(){const value=Math.round(numeric(this.value));if(value<1000||value>10000000){this.value=String(steelRatePerKg);showStatus('قیمت ورق باید بین ۱٬۰۰۰ و ۱۰٬۰۰۰٬۰۰۰ تومان باشد.',true);return}steelRatePerKg=value;this.value=String(value);renderAll();showStatus('نرخ ورق به '+fa(value)+' تومان برای هر کیلو تغییر کرد.')});
@@ -623,7 +783,8 @@ $('#new-invoice').addEventListener('click',clearInvoice);
 $('#new-invoice-top').addEventListener('click',clearInvoice);
 function printInvoice(){
  if(!buildPrint())return;
- saveToArchive();
+ if(activeArchiveId)showStatus('نسخهٔ چاپی آماده شد؛ فاکتور اصلی بایگانی تغییر نکرد. برای ذخیرهٔ ویرایش‌ها از «ذخیره در بایگانی» استفاده کن.');
+ else saveToArchive();
  const previousTitle=document.title;
  const buyerName=$('#buyer-name').value.trim().replaceAll(String.fromCharCode(92),' ').replace(/[/:*?"<>|]/g,' ').replace(/\s+/g,' ').replace(/[. ]+$/,'').trim();
  document.title=(buyerName||invoiceNo||'پیش‌فاکتور')+' - پیش‌فاکتور مهندس وال‌پست';

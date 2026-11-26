@@ -126,6 +126,12 @@ try {
   await page.locator(priceSelector).press('Tab')
   assert.equal(moneyValue(await invoiceRow.locator('.item-fields label:nth-child(2) strong').innerText()), 250000, 'Restoring the manual product price must update the selected invoice item')
 
+  await invoiceRow.locator('[data-discount]').fill('10000')
+  await invoiceRow.locator('[data-discount]').press('Tab')
+  assert.equal(moneyValue(await invoiceRow.locator('.item-total').innerText()), 740000, 'Per-item total must subtract the entered line discount')
+  await invoiceRow.locator('[data-discount]').fill('0')
+  await invoiceRow.locator('[data-discount]').press('Tab')
+
   await page.locator('#buyer-fields summary').click()
   await page.locator('#buyer-name').fill('آزمایش پیش‌فاکتور آفلاین')
   await page.locator('#buyer-phone').fill('09120000000')
@@ -141,6 +147,14 @@ try {
   const expectedVat = Math.round(beforeTaxable * 0.10)
   assert.equal(moneyValue(afterVatValues[3]), expectedVat, 'Offline VAT amount must equal 10% of the discounted base')
   assert.equal(moneyValue(afterVatValues[4]), beforePayable + expectedVat, 'Offline payable total must increase by the VAT amount')
+  await page.locator('#vat-rate').fill('15')
+  await page.locator('#vat-rate').press('Tab')
+  const customVatValues = await page.locator('#totals strong').allTextContents()
+  assert.equal(moneyValue(customVatValues[3]), Math.round(beforeTaxable * 0.15), 'A changed VAT percentage must immediately recalculate tax')
+  assert.equal(moneyValue(customVatValues[4]), beforePayable + Math.round(beforeTaxable * 0.15), 'A changed VAT percentage must update payable total')
+  assert.ok((await page.locator('#totals').innerText()).includes('مالیات بر ارزش افزوده (۱۵٪)'), 'The selected VAT percentage must be displayed')
+  await page.locator('#vat-rate').fill('10')
+  await page.locator('#vat-rate').press('Tab')
   await page.locator('#anti-rust').check()
   const afterRustValues = await page.locator('#totals strong').allTextContents()
   assert.equal(moneyValue(afterRustValues[3]), Math.round(moneyValue(afterRustValues[2]) * 0.10), 'Offline VAT must recalculate after anti-rust changes item prices')
@@ -176,6 +190,7 @@ try {
   await page.locator('#buyer-notes').fill('آزمون چاپ پیش‌فاکتور')
   await page.evaluate(() => {
     window.__sharedPayload = null
+    Object.defineProperty(navigator, 'canShare', { configurable: true, value: (payload) => Boolean(payload?.files?.some((file) => file.type === 'application/pdf')) })
     Object.defineProperty(navigator, 'share', { configurable: true, value: async (payload) => { window.__sharedPayload = payload } })
   })
   await page.locator('#share-invoice').click()
@@ -183,6 +198,18 @@ try {
   const sharedPayload = await page.evaluate(() => window.__sharedPayload)
   assert.ok(sharedPayload.title.includes('آزمایش پیش‌فاکتور آفلاین'), 'Share title must use the buyer name')
   assert.ok(sharedPayload.text.includes('آزمایش پیش‌فاکتور آفلاین') && sharedPayload.text.includes('مبلغ قابل پرداخت'), 'Share must include buyer and invoice totals')
+  const pdfShareCheck = await page.evaluate(async () => {
+    const file = window.__sharedPayload?.files?.[0]
+    if (!file) return null
+    const bytes = new Uint8Array(await file.arrayBuffer())
+    return { name: file.name, type: file.type, size: file.size, header: new TextDecoder().decode(bytes.slice(0, 8)), includesVat: window.__sharedPayload.text.includes('مالیات بر ارزش افزوده (۱۰٪)') }
+  })
+  assert.ok(pdfShareCheck, 'Share action must attach a real PDF file, not text alone')
+  assert.equal(pdfShareCheck.type, 'application/pdf', 'Shared attachment must be a PDF')
+  assert.ok(pdfShareCheck.name.endsWith('.pdf') && pdfShareCheck.name.includes('آزمایش پیش‌فاکتور آفلاین'), 'PDF filename must be based on buyer name')
+  assert.ok(pdfShareCheck.size > 1000, 'Generated PDF must contain invoice content')
+  assert.equal(pdfShareCheck.header, '%PDF-1.4', 'Generated file must have a valid PDF header')
+  assert.equal(pdfShareCheck.includesVat, true, 'Shared summary must include its VAT line')
   await page.evaluate(() => {
     window.__printCalled = false
     window.__printTitle = ''
@@ -315,6 +342,11 @@ try {
   await page.locator('#steel-rate').fill('300000')
   await page.locator('#steel-rate').press('Tab')
   assert.equal(moneyValue(await page.locator('[data-invoice-item="interrupted-10-20"] .item-fields label:nth-child(2) strong').innerText()), 123456, 'Changing the current manual steel rate must not recalculate an archived invoice until its reprice button is used')
+  const lockedArchiveTotalBeforePrint = moneyValue(await rateLockedCard.locator('.archive-money').innerText())
+  await page.locator('#print-invoice').click()
+  const lockedRecordAfterPrint = await page.evaluate(() => JSON.parse(localStorage.getItem('mw_offline_quote_archive_v1') || '[]').find((record) => record.id === 'archive-rate-locked-001'))
+  assert.equal(lockedRecordAfterPrint.total, 123456, 'Printing an archived invoice must not rewrite its historic amount')
+  assert.equal(moneyValue(await rateLockedCard.locator('.archive-money').innerText()), lockedArchiveTotalBeforePrint, 'Printing an archived invoice must leave the archive card unchanged')
 
   // An online reprice must stop safely instead of silently using an old local catalogue
   // when fetching current website prices fails.
@@ -360,6 +392,11 @@ try {
   await page.reload({ waitUntil: 'domcontentloaded' })
   await page.locator('#catalog-list .product-row').first().waitFor()
   assert.equal(Number(await page.locator(zeroPriceSelector).inputValue()), 0, 'A zero product price must persist after reload')
+  const archiveBeforeSafeImport = await page.locator('#archive-list .archive-entry').count()
+  await page.locator('#archive-file').setInputFiles({ name: 'older-backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ app: 'mohandes-wallpost-offline-archive', version: 1, invoices: [historicalInvoice] })) })
+  await page.waitForFunction(() => (document.querySelector('#status-message')?.innerText || '').includes('هیچ فاکتور قبلی حذف نشد'))
+  assert.ok(await page.locator('#archive-list .archive-entry').count() >= archiveBeforeSafeImport, 'Importing an older backup must not delete existing invoices')
+  assert.equal(await page.locator('[data-archive="archive-rate-locked-001"]').count(), 1, 'Archive import must preserve invoices absent from the backup file')
 
   const unexpectedApiRequests = apiRequests.filter((url) => !['/api/admin/invoices', '/api/products'].includes(new URL(url).pathname))
   assert.deepEqual(unexpectedApiRequests, [], 'Standalone app may only call the public product catalogue and owner-only shared invoice archive APIs')

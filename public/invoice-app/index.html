@@ -285,7 +285,10 @@ button:disabled{opacity:.45;cursor:not-allowed}
    <div class="section-head"><h2>تنظیمات محاسبه</h2><small>قابل تغییر برای هر فاکتور</small></div>
    <div class="options-grid">
     <label class="option"><input id="anti-rust" type="checkbox"><span><strong>افزودن ضدزنگ</strong><small>اعمال قیمت پوشش‌دار هر قلم</small></span></label>
-    <label class="option"><input id="vat" type="checkbox"><span><strong>مالیات بر ارزش افزوده ۱۰٪</strong><small>محاسبه مستقیم روی جمع پس از تخفیف و درج در چاپ</small></span></label>
+    <label class="option"><input id="vat" type="checkbox"><span><strong>مالیات بر ارزش افزوده</strong><small>درصد انتخاب‌شده به مبلغ نهایی افزوده می‌شود</small></span></label>
+    <label class="field full" id="vat-rate-field">درصد مالیات بر ارزش افزوده
+     <input id="vat-rate" type="number" min="0" max="100" step="1" inputmode="numeric" value="10" disabled>
+    </label>
     <label class="option"><input id="steel-rate-enabled" type="checkbox"><span><strong>تعیین دستی قیمت روز ورق</strong><small>با فعال‌کردن این گزینه، قیمت قطعات ورق‌کاری بر اساس نرخ واردشده محاسبه می‌شود.</small></span></label>
     <label class="field" id="steel-rate-field">قیمت روز هر کیلو ورق (تومان)
      <input id="steel-rate" type="number" min="1000" max="10000000" step="1000" inputmode="numeric" value="185000" disabled>
@@ -346,7 +349,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
    </details>
    <div id="invoice-items" class="invoice-items"><div class="empty"><strong>هنوز کالایی انتخاب نشده است</strong>از فهرست بالا کالا انتخاب کن تا پیش‌فاکتور آماده شود.</div></div>
    <div class="totals" id="totals" hidden></div>
-   <p class="note">این سند پیش‌فاکتور است، نه صورتحساب رسمی مالیاتی. در صورت فعال‌کردن مالیات، نرخ ۱۰٪ به جمع پس از تخفیف اضافه می‌شود.</p>
+   <p class="note">این سند پیش‌فاکتور است، نه صورتحساب رسمی مالیاتی. در صورت فعال‌کردن مالیات، درصد انتخاب‌شده به جمع پس از تخفیف اضافه می‌شود.</p>
    <p class="note" id="refresh-invoice-hint" hidden>با به‌روزرسانی، یک پیش‌فاکتور جدید با قیمت‌های فعلی ساخته می‌شود و نسخهٔ قبلی در بایگانی بدون تغییر باقی می‌ماند. برای نرخ دستی ورق، ابتدا قیمت هر کیلو را در تنظیمات تغییر بده.</p>
    <div class="invoice-actions">
     <button class="btn gold wide" id="refresh-invoice-prices" type="button" hidden>به‌روزرسانی قیمت‌ها و ساخت نسخهٔ جدید</button>
