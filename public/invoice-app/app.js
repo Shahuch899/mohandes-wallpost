@@ -299,29 +299,117 @@ function invoicePdfFilename(){
  const buyer=$('#buyer-name').value.trim().replace(/[\\/:*?"<>|]/g,' ').replace(/\s+/g,' ').trim();
  return (buyer||invoiceNo||'پیش‌فاکتور')+'.pdf';
 }
-function pdfBlobFromCanvas(canvas){
+function pdfDrawText(ctx,value,x,y,maxWidth,options){
+ const opts=options||{},fontSize=opts.size||8;
+ ctx.save();
+ ctx.direction=opts.direction||'rtl';
+ ctx.textAlign=opts.align||'right';
+ ctx.textBaseline='alphabetic';
+ ctx.font=(opts.weight||'normal')+' '+fontSize+'px Tahoma,Arial,sans-serif';
+ ctx.fillStyle=opts.color||'#252b33';
+ let text=String(value==null?'':value);
+ if(Number.isFinite(maxWidth)&&maxWidth>0&&ctx.measureText(text).width>maxWidth){
+  while(text.length>1&&ctx.measureText(text+'…').width>maxWidth)text=text.slice(0,-1);
+  text=text+'…';
+ }
+ ctx.fillText(text,x,y);
+ ctx.restore();
+}
+function pdfDrawLine(ctx,x1,y1,x2,y2,color,width){
+ ctx.save();ctx.strokeStyle=color||'#e0e5eb';ctx.lineWidth=width||0.6;
+ ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();ctx.restore();
+}
+function pdfDrawInvoicePage(pageItems,pageIndex,pageCount,invoiceItems){
+ const canvas=document.createElement('canvas');
+ canvas.width=1190;canvas.height=1684;
+ const ctx=canvas.getContext('2d');
+ if(!ctx)throw new Error('ساخت تصویر PDF در این مرورگر پشتیبانی نشد.');
+ ctx.scale(2,2);
+ ctx.fillStyle='#fff';ctx.fillRect(0,0,595,842);
+
+ // Engineering brand header and invoice identity.
+ ctx.fillStyle='#222b35';ctx.fillRect(36,34,42,42);
+ pdfDrawText(ctx,'W',57,63,34,{size:25,weight:'bold',align:'center',direction:'ltr',color:'#fff'});
+ pdfDrawText(ctx,'مهندس وال‌پست',88,52,210,{size:14,weight:'bold',color:'#202a34'});
+ pdfDrawText(ctx,'فروش و اجرای تخصصی وال‌پست',88,68,210,{size:7.2,color:'#687483'});
+ pdfDrawText(ctx,'پیش‌فاکتور فروش',559,48,220,{size:15,weight:'bold'});
+ pdfDrawText(ctx,'شماره: '+invoiceNo,559,65,250,{size:8.2,color:'#505b68'});
+ pdfDrawText(ctx,'تاریخ: '+fa(new Date().toLocaleDateString('fa-IR'))+'   ·   صفحه '+fa(pageIndex+1)+' از '+fa(pageCount),559,80,320,{size:7.5,color:'#697585'});
+ pdfDrawLine(ctx,36,91,559,91,'#c48b35',1.6);
+
+ // Customer and project card.
+ ctx.fillStyle='#f4f6f8';ctx.fillRect(36,103,523,78);
+ ctx.strokeStyle='#e0e5ea';ctx.lineWidth=.7;ctx.strokeRect(36,103,523,78);
+ const buyer=$('#buyer-name').value.trim()||'—';
+ const phone=$('#buyer-phone').value.trim()||'—';
+ const address=$('#buyer-address').value.trim()||'—';
+ const notes=$('#buyer-notes').value.trim();
+ pdfDrawText(ctx,'خریدار: '+buyer,548,123,260,{size:8.4,weight:'bold'});
+ pdfDrawText(ctx,'تلفن: '+phone,285,123,225,{size:8.1});
+ pdfDrawText(ctx,'نشانی پروژه: '+address,548,145,495,{size:7.6});
+ pdfDrawText(ctx,'توضیحات: '+(notes||'—'),548,165,495,{size:7.3,color:'#687483'});
+
+ // Item table.
+ const tableX=36,tableY=203,tableW=523,headH=27,rowH=26;
+ const columns=[36,151,255,310,395,559];
+ ctx.fillStyle='#26313c';ctx.fillRect(tableX,tableY,tableW,headH);
+ pdfDrawText(ctx,'مبلغ کل (تومان)',143,tableY+18,105,{size:7.1,weight:'bold',align:'center',color:'#fff'});
+ pdfDrawText(ctx,'قیمت واحد',250,tableY+18,95,{size:7.1,weight:'bold',align:'center',color:'#fff'});
+ pdfDrawText(ctx,'تعداد',307,tableY+18,48,{size:7.1,weight:'bold',align:'center',color:'#fff'});
+ pdfDrawText(ctx,'ابعاد',390,tableY+18,76,{size:7.1,weight:'bold',align:'center',color:'#fff'});
+ pdfDrawText(ctx,'شرح کالا',553,tableY+18,150,{size:7.1,weight:'bold',align:'right',color:'#fff'});
+ let y=tableY+headH;
+ pageItems.forEach(function(item,index){
+  ctx.fillStyle=index%2===0?'#ffffff':'#f7f8fa';
+  ctx.fillRect(tableX,y,tableW,rowH);
+  pdfDrawLine(ctx,tableX,y+rowH,tableX+tableW,y+rowH,'#e3e7ec',.55);
+  pdfDrawText(ctx,item.amountLabel,143,y+17,104,{size:7.1,weight:'bold',align:'center'});
+  pdfDrawText(ctx,item.unitPriceLabel,250,y+17,96,{size:7.1,align:'center',color:'#475260'});
+  pdfDrawText(ctx,fa(item.quantity),307,y+17,48,{size:7.4,align:'center'});
+  pdfDrawText(ctx,item.dimensions||'—',390,y+17,76,{size:6.9,align:'center',color:'#66717f'});
+  pdfDrawText(ctx,item.name,553,y+17,153,{size:7.3,weight:'bold'});
+  y+=rowH;
+ });
+ columns.forEach(function(x){pdfDrawLine(ctx,x,tableY,x,y,'#e1e6eb',.45)});
+ pdfDrawLine(ctx,tableX,tableY+headH,tableX+tableW,tableY+headH,'#d6dce3',.6);
+
+ if(pageIndex===pageCount-1){
+  const t=totals();
+  const summaryY=Math.max(420,y+15);
+  ctx.fillStyle='#f5f7f9';ctx.fillRect(36,summaryY,523,105);
+  ctx.strokeStyle='#e0e5ea';ctx.lineWidth=.7;ctx.strokeRect(36,summaryY,523,105);
+  let rowY=summaryY+18;
+  pdfDrawText(ctx,'جمع اقلام',548,rowY,180,{size:8});
+  pdfDrawText(ctx,toman(t.subtotal),47,rowY,170,{size:8,weight:'bold',align:'left',direction:'ltr'});
+  rowY+=18;
+  pdfDrawText(ctx,'تخفیف',548,rowY,180,{size:8});
+  pdfDrawText(ctx,toman(t.discount),47,rowY,170,{size:8,align:'left',direction:'ltr'});
+  if(vat){
+   rowY+=18;
+   pdfDrawText(ctx,'مالیات بر ارزش افزوده ('+fa(vatRate)+'٪)',548,rowY,210,{size:8});
+   pdfDrawText(ctx,toman(t.tax),47,rowY,170,{size:8,weight:'bold',align:'left',direction:'ltr'});
+  }
+  const totalY=summaryY+76;
+  ctx.fillStyle='#26313c';ctx.fillRect(36,totalY,523,25);
+  pdfDrawText(ctx,'مبلغ قابل پرداخت',548,totalY+17,180,{size:9,weight:'bold',color:'#fff'});
+  pdfDrawText(ctx,toman(t.total),47,totalY+17,210,{size:10,weight:'bold',align:'left',direction:'ltr',color:'#fff'});
+  pdfDrawText(ctx,'امضای خریدار',188,summaryY+98,160,{size:7,color:'#697585',align:'center'});
+  pdfDrawText(ctx,'امضای فروشنده',500,summaryY+98,160,{size:7,color:'#697585',align:'center'});
+  pdfDrawLine(ctx,94,summaryY+102,228,summaryY+102,'#cfd6de',.6);
+  pdfDrawLine(ctx,420,summaryY+102,555,summaryY+102,'#cfd6de',.6);
+ }else{
+  pdfDrawText(ctx,'ادامهٔ اقلام پیش‌فاکتور در صفحهٔ بعد',559,785,280,{size:8,weight:'bold',color:'#707b88'});
+ }
+ pdfDrawLine(ctx,36,805,559,805,'#d7dde4',.65);
+ pdfDrawText(ctx,'این سند پیش‌فاکتور است، نه صورتحساب رسمی مالیاتی.',559,820,510,{size:7,color:'#687483'});
+ pdfDrawText(ctx,'مهندس وال‌پست',36,820,150,{size:7,weight:'bold',color:'#687483',align:'left'});
+ return canvas;
+}
+function pdfBlobFromPages(pages){
  const encoder=new TextEncoder(),chunks=[],offsets=[];
  let byteOffset=0;
  function writeText(value){const bytes=encoder.encode(value);chunks.push(bytes);byteOffset+=bytes.length}
  function writeBytes(bytes){chunks.push(bytes);byteOffset+=bytes.length}
- const pagePixelHeight=Math.max(1,Math.floor(canvas.width*842/595));
- const pageCount=Math.ceil(canvas.height/pagePixelHeight);
- if(pageCount>8)throw new Error('تعداد صفحات فاکتور برای اشتراک مستقیم بیش از حد مجاز است؛ از گزینه چاپ PDF استفاده کن.');
- const pages=[];
- for(let pageIndex=0;pageIndex<pageCount;pageIndex++){
-  const startY=pageIndex*pagePixelHeight,sliceHeight=Math.min(pagePixelHeight,canvas.height-startY);
-  const pageCanvas=document.createElement('canvas');
-  pageCanvas.width=canvas.width;pageCanvas.height=sliceHeight;
-  const pageContext=pageCanvas.getContext('2d');
-  if(!pageContext)throw new Error('ساخت تصویر PDF در این مرورگر پشتیبانی نشد.');
-  pageContext.fillStyle='#fff';pageContext.fillRect(0,0,pageCanvas.width,pageCanvas.height);
-  pageContext.drawImage(canvas,0,startY,canvas.width,sliceHeight,0,0,canvas.width,sliceHeight);
-  const encoded=pageCanvas.toDataURL('image/jpeg',0.9).split(',')[1];
-  const binary=atob(encoded),imageBytes=new Uint8Array(binary.length);
-  for(let i=0;i<binary.length;i++)imageBytes[i]=binary.charCodeAt(i);
-  pages.push({width:pageCanvas.width,height:sliceHeight,bytes:imageBytes});
-  pageCanvas.width=1;pageCanvas.height=1;
- }
  writeText('%PDF-1.4\n%MohandesWallpost\n');
  const lastObject=2+pages.length*3;
  const kids=pages.map(function(page,index){return(3+index*3)+' 0 R'}).join(' ');
@@ -335,8 +423,8 @@ function pdfBlobFromCanvas(canvas){
  writeObject(2,['<< /Type /Pages /Kids ['+kids+'] /Count '+pages.length+' >>']);
  pages.forEach(function(page,index){
   const pageId=3+index*3,contentId=pageId+1,imageId=pageId+2;
-  const imageHeight=Math.min(842,page.height/page.width*595),imageY=842-imageHeight;
-  const stream='q\n595 0 0 '+imageHeight.toFixed(3)+' 0 '+imageY.toFixed(3)+' cm\n/Im0 Do\nQ';
+  const imageHeight=842,imageWidth=595;
+  const stream='q\n'+imageWidth+' 0 0 '+imageHeight+' 0 0 cm\n/Im0 Do\nQ';
   writeObject(pageId,['<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /Im0 '+imageId+' 0 R >> >> /Contents '+contentId+' 0 R >>']);
   writeObject(contentId,['<< /Length '+encoder.encode(stream).length+' >>\nstream\n',stream,'\nendstream']);
   writeObject(imageId,['<< /Type /XObject /Subtype /Image /Width '+page.width+' /Height '+page.height+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+page.bytes.length+' >>\nstream\n',page.bytes,'\nendstream']);
@@ -347,52 +435,33 @@ function pdfBlobFromCanvas(canvas){
  writeText('trailer\n<< /Size '+(lastObject+1)+' /Root 1 0 R >>\nstartxref\n'+xrefOffset+'\n%%EOF');
  return new Blob(chunks,{type:'application/pdf'});
 }
-async function createInvoicePdfFile(){
+function createInvoicePdfFile(){
  window.__mwInvoicePdfDebug={stage:'build-print'};
  if(!buildPrint())return null;
- const width=794,scale=2,source=$('#print-document');
- const styleText=Array.from(document.querySelectorAll('style')).map(function(node){return node.textContent||''}).join('\n').replace(/@media\s+print/g,'@media screen');
- const sizingCss='html,body{width:'+width+'px!important;min-height:0!important;margin:0!important;padding:0!important;overflow:visible!important;background:#fff!important}#print-document{display:block!important;width:'+width+'px!important;max-width:'+width+'px!important;margin:0!important;padding:0!important;background:#fff!important;color:#222!important;direction:rtl!important;font-family:Tahoma,Arial,sans-serif!important}';
- const iframe=document.createElement('iframe');
- iframe.setAttribute('aria-hidden','true');
- iframe.style.cssText='position:fixed;left:-12000px;top:0;width:'+width+'px;height:1400px;border:0;visibility:hidden;pointer-events:none;z-index:-1';
- const loaded=new Promise(function(resolve,reject){iframe.addEventListener('load',resolve,{once:true});iframe.addEventListener('error',reject,{once:true})});
- const frameHtml='<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width='+width+'"><style>'+styleText+'</style><style>'+sizingCss+'</style></head><body><div id="print-document">'+source.innerHTML+'</div></body></html>';
- iframe.srcdoc=frameHtml;
- document.body.appendChild(iframe);
- window.__mwInvoicePdfDebug={stage:'waiting-for-frame'};
- try{
-  await Promise.race([loaded,new Promise(function(resolve,reject){setTimeout(function(){reject(new Error('بارگذاری صفحهٔ آماده‌سازی PDF بیش از ۱۲ ثانیه طول کشید.'))},12000)})]);
-  window.__mwInvoicePdfDebug={stage:'frame-loaded'};
-  const frameDocument=iframe.contentDocument;
-  if(!frameDocument)throw new Error('محیط آماده‌سازی PDF در دسترس نیست.');
-  window.__mwInvoicePdfDebug={stage:'layout-ready'};
-  const root=frameDocument.getElementById('print-document');
-  if(!root)throw new Error('محتوای پیش‌فاکتور برای PDF پیدا نشد.');
-  const height=Math.ceil(Math.max(root.scrollHeight,root.getBoundingClientRect().height));
-  window.__mwInvoicePdfDebug={stage:'measured',height:height};
-  if(height<100)throw new Error('اندازهٔ صفحهٔ پیش‌فاکتور معتبر نیست.');
-  const svg='<svg xmlns="http://www.w3.org/2000/svg" xmlns:xhtml="http://www.w3.org/1999/xhtml" width="'+(width*scale)+'" height="'+(height*scale)+'" viewBox="0 0 '+width+' '+height+'"><foreignObject x="0" y="0" width="'+width+'" height="'+height+'"><div xmlns="http://www.w3.org/1999/xhtml" style="width:'+width+'px;height:'+height+'px;overflow:hidden;background:#fff"><style><![CDATA['+styleText+'\n'+sizingCss+']]></style><div id="print-document" style="display:block!important;width:'+width+'px;max-width:'+width+'px;margin:0!important;padding:0!important;background:#fff">'+source.innerHTML+'</div></div></foreignObject></svg>';
-  const svgUrl=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml;charset=utf-8'}));
-  try{
-   const image=new Image();
-   window.__mwInvoicePdfDebug={stage:'waiting-for-svg-render'};
-   await Promise.race([new Promise(function(resolve,reject){image.onload=resolve;image.onerror=function(){reject(new Error('رندر صفحهٔ فاکتور برای PDF ناموفق بود.'))};image.src=svgUrl}),new Promise(function(resolve,reject){setTimeout(function(){reject(new Error('رندر تصویری PDF بیش از ۱۵ ثانیه طول کشید.'))},15000)})]);
-   window.__mwInvoicePdfDebug={stage:'svg-rendered'};
-   const canvas=document.createElement('canvas');
-   canvas.width=width*scale;canvas.height=height*scale;
-   const context=canvas.getContext('2d');
-   if(!context)throw new Error('ساخت PDF در این مرورگر پشتیبانی نشد.');
-   context.fillStyle='#fff';context.fillRect(0,0,canvas.width,canvas.height);
-   context.drawImage(image,0,0,canvas.width,canvas.height);
-   window.__mwInvoicePdfDebug={stage:'encoding-pdf'};
-   const pdf=pdfBlobFromCanvas(canvas);
-   const file=new File([pdf],invoicePdfFilename(),{type:'application/pdf',lastModified:Date.now()});
-   window.__mwInvoicePdfDebug={stage:'pdf-ready',size:file.size,name:file.name};
-   canvas.width=1;canvas.height=1;
-   return file;
-  }finally{URL.revokeObjectURL(svgUrl)}
- }finally{iframe.remove()}
+ const allItems=Object.keys(selected).map(function(id){
+  const product=getInvoiceProduct(id),item=selected[id],unitPrice=currentUnit(item,id);
+  const line=unitPrice*item.quantity,discount=Math.min(line,Math.max(0,Number(item.discount)||0));
+  return {
+   id:id,name:product.name,dimensions:product.dimensions||'',
+   quantity:item.quantity,unitPriceLabel:toman(unitPrice),
+   amountLabel:toman(Math.max(0,line-discount))
+  };
+ });
+ const perPage=14,pageCount=Math.max(1,Math.ceil(allItems.length/perPage)),pages=[];
+ for(let pageIndex=0;pageIndex<pageCount;pageIndex++){
+  const pageItems=allItems.slice(pageIndex*perPage,(pageIndex+1)*perPage);
+  const canvas=pdfDrawInvoicePage(pageItems,pageIndex,pageCount,allItems);
+  const encoded=canvas.toDataURL('image/jpeg',0.92).split(',')[1];
+  if(!encoded)throw new Error('خروجی تصویر PDF خالی است.');
+  const binary=atob(encoded),bytes=new Uint8Array(binary.length);
+  for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+  pages.push({width:canvas.width,height:canvas.height,bytes:bytes});
+  canvas.width=1;canvas.height=1;
+ }
+ const blob=pdfBlobFromPages(pages);
+ const file=new File([blob],invoicePdfFilename(),{type:'application/pdf',lastModified:Date.now()});
+ window.__mwInvoicePdfDebug={stage:'pdf-ready',size:file.size,pages:pageCount};
+ return file;
 }
 function downloadInvoicePdf(file){
  const url=URL.createObjectURL(file),link=document.createElement('a');
@@ -401,12 +470,12 @@ function downloadInvoicePdf(file){
  window.setTimeout(function(){URL.revokeObjectURL(url)},60000);
 }
 
-async function shareInvoice(){
+function shareInvoice(){
  const payload=invoiceSharePayload();
  if(!payload)return;
  try{
   showStatus('در حال آماده‌سازی فایل PDF پیش‌فاکتور…');
-  const file=await createInvoicePdfFile();
+  const file=createInvoicePdfFile();
   if(!file)return;
   let fileShareSupported=typeof navigator.share==='function';
   if(fileShareSupported&&typeof navigator.canShare==='function'){
@@ -414,8 +483,14 @@ async function shareInvoice(){
   }
   if(fileShareSupported){
    try{
-    await navigator.share({files:[file],title:payload.title,text:payload.text});
-    showStatus('فایل PDF پیش‌فاکتور برای اشتراک‌گذاری ارسال شد؛ واتساپ یا مقصد دلخواه را انتخاب کن.');
+    const sharePromise=navigator.share({files:[file],title:payload.title,text:payload.text});
+    Promise.resolve(sharePromise).then(function(){
+     showStatus('فایل PDF پیش‌فاکتور برای اشتراک‌گذاری ارسال شد؛ واتساپ یا مقصد دلخواه را انتخاب کن.');
+    }).catch(function(error){
+     if(error&&error.name==='AbortError')return;
+     downloadInvoicePdf(file);
+     showStatus('ارسال مستقیم فایل در این مرورگر انجام نشد؛ PDF با نام «'+file.name+'» در پوشهٔ دانلود ذخیره شد تا آن را به پیام پیوست کنی.',true);
+    });
    }catch(error){
     if(error&&error.name==='AbortError')return;
     downloadInvoicePdf(file);
@@ -430,6 +505,7 @@ async function shareInvoice(){
   showStatus('ساخت فایل PDF ناموفق بود: '+(error&&error.message?error.message:'خطای ناشناخته')+'؛ گزینهٔ چاپ / ذخیره PDF همچنان در دسترس است.',true);
  }
 }
+
 function copyInvoice(){
  const payload=invoiceSharePayload();
  if(!payload)return;
