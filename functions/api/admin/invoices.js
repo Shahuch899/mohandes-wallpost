@@ -126,6 +126,8 @@ export async function onRequestPost({ request, env }) {
     const deleted = await env.DB.prepare('SELECT id FROM invoice_deletions WHERE id = ?1 LIMIT 1').bind(record.id).first()
     if (deleted) return jsonResponse({ ok: false, message: 'این فاکتور قبلاً حذف شده و از بایگانی قابل بازیابی نیست.' }, 409)
     await saveRecord(env.DB, record, source, requestedStatus)
+    const confirmed = await env.DB.prepare('SELECT id FROM invoices WHERE id = ?1 LIMIT 1').bind(record.id).first()
+    if (!confirmed) return jsonResponse({ ok: false, message: 'این فاکتور هم‌زمان حذف شده است و دوباره ذخیره نشد.' }, 409)
     await recordAdminActivity(env.DB, auth.user, 'invoice_saved', {
       invoiceNo: record.invoiceNo,
       source,
