@@ -308,11 +308,11 @@ button:disabled{opacity:.45;cursor:not-allowed}
    <p class="pagination-note" id="catalog-count"></p>
   </section>
 
-  <section class="card" hidden>
+  <section class="card" id="price-management-card">
    <details class="price-manager" id="price-manager">
     <summary class="summary-line">مدیریت و تغییر قیمت کالاها</summary>
     <div class="price-manager-body">
-     <p class="note">قیمت‌ها فقط در همین برنامه و روی همین گوشی ذخیره می‌شوند. می‌توانی قیمت بدون ضدزنگ و قیمت با ضدزنگ را جداگانه تغییر بدهی.</p>
+     <p class="note">قیمت‌های دستی در این دستگاه نگهداری می‌شوند. از «پشتیبان قیمت‌ها» برای انتقال امن آن‌ها به گوشی یا لپ‌تاپ دیگر استفاده کن؛ فایل پشتیبان شامل نرخ دستی هر کیلو ورق هم هست.</p>
      <div class="bulk-row">
       <label>درصد تغییر همهٔ قیمت‌ها (مثلاً ۵ یا ۱۰-)
        <input id="bulk-percent" type="number" step="0.5" value="0" inputmode="decimal">
@@ -370,7 +370,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
    <div id="archive-list" class="archive-list"><div class="empty">هنوز فاکتوری در بایگانی ذخیره نشده است.</div></div>
    <div class="ledger-heading"><strong>مانده حساب مشتریان</strong><small>جمع خرید، پرداختی و بدهی</small></div>
    <div id="customer-ledger" class="customer-ledger"><div class="empty">با ذخیرهٔ اولین فاکتور، پروندهٔ مشتریان اینجا نمایش داده می‌شود.</div></div>
-   <div class="archive-actions"><span class="note">ذخیره و همگام‌سازی تغییرات به‌صورت خودکار انجام می‌شود.</span><button class="btn small" id="export-archive" type="button">پشتیبان بایگانی و حساب‌ها</button><button class="btn small" id="import-archive" type="button">بازیابی بایگانی</button><input id="archive-file" type="file" accept="application/json,.json" hidden></div><p class="note" id="archive-sync-status" role="status" aria-live="polite">وضعیت اتصال بایگانی پس از بررسی نمایش داده می‌شود.</p>
+   <div class="archive-actions"><span class="note">ذخیره و همگام‌سازی تغییرات به‌صورت خودکار انجام می‌شود.</span><button class="btn small" id="export-archive" type="button">پشتیبان بایگانی و حساب‌ها</button><button class="btn small" id="import-archive" type="button">بازیابی بایگانی</button><input id="archive-file" type="file" accept="application/json,.json" hidden></div><p class="note" id="archive-sync-status" role="status" aria-live="polite">وضعیت اتصال بایگانی پس از بررسی نمایش داده می‌شود.</p><p class="note" id="storage-persistence-status" role="status" aria-live="polite">در حال بررسی وضعیت فضای ذخیره‌سازی…</p>
    <p class="note">فاکتورها، ویرایش‌ها، پرداخت‌ها و حذف‌ها به‌طور خودکار ذخیره می‌شوند. در حالت آفلاین نیز تغییرات روی گوشی می‌مانند و پس از اتصال اینترنت و ورود مدیر به بایگانی مشترک ارسال می‌شوند.</p>
   </section>
   <details class="help">

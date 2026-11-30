@@ -19,7 +19,7 @@ try {
     const originalFillText = CanvasRenderingContext2D.prototype.fillText
     window.__mwInvoicePdfTextPositions = []
     CanvasRenderingContext2D.prototype.fillText = function (text, x, y, ...rest) {
-      if (['ردیف', 'شرح کالا / مشخصات', 'مقدار', 'واحد', 'قیمت واحد', 'تخفیف', 'جمع', 'مشخصات فاکتور', 'مشخصات خریدار', 'خلاصه مبالغ', 'توضیحات', 'تأیید سفارش / تحویل', 'امضای فروشنده', 'امضای خریدار'].includes(String(text))) {
+      if (String(text).startsWith('تاریخ:') || ['ردیف', 'شرح کالا / مشخصات', 'مقدار', 'واحد', 'قیمت واحد', 'تخفیف', 'جمع', 'مشخصات فاکتور', 'مشخصات خریدار', 'خلاصه مبالغ', 'توضیحات', 'تأیید سفارش / تحویل', 'امضای فروشنده', 'امضای خریدار'].includes(String(text))) {
         window.__mwInvoicePdfTextPositions.push({ text: String(text), x, y })
       }
       return originalFillText.call(this, text, x, y, ...rest)
@@ -128,7 +128,16 @@ try {
   const priceSelector = '[data-product="interrupted-10-20"] [data-inline-price]'
   const originalPrice = Number(await page.locator(priceSelector).inputValue())
   assert.equal(await page.locator('#open-prices').count(), 0, 'The separate price editor button must not be visible in the product section')
-  assert.equal(await page.locator('#price-manager').isVisible(), false, 'The separate price management panel must remain hidden')
+  assert.equal(await page.locator('#price-management-card').isVisible(), true, 'Price backup controls must be available in the daily app')
+  assert.equal(await page.locator('#price-manager summary').isVisible(), true, 'Price management accordion must be visible')
+  await page.locator('#price-manager summary').click()
+  assert.equal(await page.locator('#export-prices').isVisible(), true, 'Price backup export must be accessible')
+  assert.equal(await page.locator('#import-prices').isVisible(), true, 'Price backup import must be accessible')
+  const priceBackupDownloadPromise = page.waitForEvent('download')
+  await page.locator('#export-prices').click()
+  const priceBackupDownload = await priceBackupDownloadPromise
+  assert.equal(priceBackupDownload.suggestedFilename(), 'mohandes-wallpost-prices-backup.json', 'Price backup must download with a clear filename')
+  await page.locator('#price-manager summary').click()
   const basePriceInput = page.locator(priceSelector)
   await basePriceInput.fill('250000')
   await basePriceInput.press('Tab')
@@ -329,6 +338,16 @@ try {
   assert.ok((await recoveredInvoice.innerText()).includes('مشتری قدیمی آزمایشی'), 'Previously saved server invoices must appear in the offline app archive')
   await recoveredInvoice.locator('[data-load]').click()
   await page.locator('[data-invoice-item="interrupted-10-20"]').waitFor()
+  const expectedHistoricalDate = await page.evaluate(() => new Intl.DateTimeFormat('fa-IR-u-ca-persian', { year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date('2026-11-20T08:00:00.000Z')))
+  await page.locator('#preview-invoice').click()
+  const historicalPreviewText = await page.locator('#preview-document').innerText()
+  assert.ok(historicalPreviewText.includes('تاریخ: ' + expectedHistoricalDate), 'Printing an archived invoice must preserve its original date, not replace it with today')
+  await page.locator('#close-preview').click()
+  await page.evaluate(() => { window.__sharedPayload = null; window.__mwInvoicePdfTextPositions = [] })
+  await page.locator('#share-invoice').click()
+  await page.waitForFunction(() => Boolean(window.__sharedPayload), null, { timeout: 35000 })
+  const historicalPdfDate = await page.evaluate(() => (window.__mwInvoicePdfTextPositions || []).find((entry) => entry.text.startsWith('تاریخ:'))?.text || '')
+  assert.equal(historicalPdfDate, 'تاریخ: ' + expectedHistoricalDate, 'Shared PDF must preserve the original archived invoice date')
   assert.equal(await page.locator('#buyer-name').inputValue(), 'مشتری قدیمی آزمایشی', 'Opening an old archived invoice must restore its buyer data')
   assert.equal(await page.locator('[data-invoice-item="interrupted-10-20"] [data-item-qty]').inputValue(), '2', 'Opening an old archived invoice must restore its original item quantity')
   assert.equal(moneyValue(await page.locator('[data-invoice-item="interrupted-10-20"] .item-fields label:nth-child(2) strong').innerText()), 123000, 'Opening a stored quote must keep its historical price before repricing')
@@ -498,6 +517,11 @@ try {
   assert.equal(await page.locator('[data-archive="' + autoSavedInvoice.id + '"]').count(), 0, 'A deleted invoice must not return after reopening the app')
   assert.ok((await page.evaluate(() => JSON.parse(localStorage.getItem('mw_offline_quote_deleted_archive_v1') || '[]'))).includes(autoSavedInvoice.id), 'Deletion tombstone must survive an app reload')
 
+  await page.locator('#price-manager summary').click()
+  await page.locator('#import-file').setInputFiles({ name: 'price-settings-backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ app: 'mohandes-wallpost-offline-quote', version: 2, prices: { 'interrupted-10-30': { base: 123000, rust: 138000 } }, settings: { steelRateEnabled: true, steelRatePerKg: 222000 } })) })
+  await page.waitForFunction(() => document.querySelector('#steel-rate-enabled')?.checked === true && document.querySelector('#steel-rate')?.value === '222000')
+  assert.equal(Number(await page.locator('[data-product="interrupted-10-30"] [data-inline-price]').inputValue()), 123000, 'Price backup import must restore the product price')
+  assert.equal(Number(await page.locator('#steel-rate').inputValue()), 222000, 'Price backup import must also restore the manual sheet rate')
   const archiveBeforeSafeImport = await page.locator('#archive-list .archive-entry').count()
   await page.locator('#archive-file').setInputFiles({ name: 'older-backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ app: 'mohandes-wallpost-offline-archive', version: 1, invoices: [historicalInvoice] })) })
   await page.waitForFunction(() => (document.querySelector('#status-message')?.innerText || '').includes('هیچ فاکتور قبلی حذف نشد'))
@@ -509,6 +533,7 @@ try {
   assert.ok(apiRequests.some((url) => new URL(url).pathname === '/api/products'), 'Standalone app must load the live website product catalogue when online')
   assert.ok(apiRequests.some((url) => new URL(url).pathname === '/api/admin/invoices'), 'Standalone app must attempt shared archive synchronization when online')
   assert.deepEqual(pageErrors, [], 'Standalone app must not generate browser runtime errors')
+  assert.ok((await page.locator('#storage-persistence-status').innerText()).length > 10, 'App must report whether persistent browser storage is supported or granted')
 
   console.log('PASS: standalone invoice PWA, 27 products, editable persistent prices, anti-rust, optional VAT, customer fields, PDF/print, local draft, and offline reload.')
   console.log('PWA diagnostics:', JSON.stringify(pwa))

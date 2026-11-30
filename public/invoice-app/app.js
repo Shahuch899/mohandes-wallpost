@@ -139,6 +139,14 @@ let activeArchiveSource=restoredActiveRecord?restoredActiveRecord.source||null:n
 let activeArchiveStatus=restoredActiveRecord?restoredActiveRecord.status||null:null;
 let revisionItemSnapshots=restoredActiveRecord&&Array.isArray(restoredActiveRecord.items)?JSON.parse(JSON.stringify(restoredActiveRecord.items)):null;
 let activeGroup='10';
+function invoiceDateValue(){
+ const archived=activeArchiveId?archiveInvoices.find(function(record){return String(record.id)===String(activeArchiveId)}):null;
+ const parsed=archived&&archived.date?new Date(archived.date):new Date();
+ return Number.isNaN(parsed.getTime())?new Date():parsed;
+}
+function formatInvoiceDate(){
+ return new Intl.DateTimeFormat('fa-IR-u-ca-persian',{year:'numeric',month:'2-digit',day:'2-digit'}).format(invoiceDateValue());
+}
 function resetInvoiceEditorAfterArchiveDelete(){
  if(autoSaveTimer){window.clearTimeout(autoSaveTimer);autoSaveTimer=null}
  activeArchiveId=null;activeArchiveSource=null;activeArchiveStatus=null;revisionItemSnapshots=null;
@@ -156,6 +164,30 @@ function saveDraft(){
 }
 function showStatus(message,error){$('#status-message').textContent=message;$('#status-message').style.color=error?'#a63d35':'#25674d'}
 function showArchiveSyncStatus(message,error){const node=$('#archive-sync-status');if(!node)return;node.textContent=message;node.style.color=error?'#a63d35':'#25674d';node.style.fontWeight='700'}
+async function requestPersistentStorage(){
+ const node=$('#storage-persistence-status');
+ if(!node)return;
+ const storage=navigator.storage;
+ if(!storage||typeof storage.persist!=='function'){
+  node.textContent='این مرورگر امکان فعال‌سازی فضای ذخیره‌سازی پایدار را ارائه نمی‌کند؛ فایل پشتیبان را در محل امن نگهداری کن.';
+  node.style.color='#9a5d19';
+  return;
+ }
+ try{
+  const wasPersistent=typeof storage.persisted==='function'?await storage.persisted():false;
+  const granted=wasPersistent||await storage.persist();
+  if(granted){
+   node.textContent='فضای ذخیره‌سازی پایدار مرورگر فعال است؛ با این حال پاک‌کردن داده‌های مرورگر، پشتیبان را جایگزین نمی‌کند.';
+   node.style.color='#176b4c';
+  }else{
+   node.textContent='مرورگر فضای ذخیره‌سازی پایدار را تأیید نکرد؛ اطلاعات روی دستگاه ذخیره می‌شود، اما پشتیبان دوره‌ای ضروری است.';
+   node.style.color='#9a5d19';
+  }
+ }catch(error){
+  node.textContent='وضعیت فضای ذخیره‌سازی پایدار قابل بررسی نبود؛ برای اطمینان فایل پشتیبان بگیر.';
+  node.style.color='#9a5d19';
+ }
+}
 function esc(value){return String(value==null?'':value).replace(/[&<>"']/g,function(ch){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[ch]})}
 function inputPriceStore(id,kind,value){
  inlinePriceOverrides[id]=inlinePriceOverrides[id]&&typeof inlinePriceOverrides[id]==='object'?inlinePriceOverrides[id]:{};
@@ -287,7 +319,7 @@ function buildPrint(){
  if(!ids.length){showStatus('ابتدا دست‌کم یک کالا به پیش‌فاکتور اضافه کن.',true);return false}
  const t=totals();
  const customer=$('#buyer-name').value.trim(),phone=$('#buyer-phone').value.trim(),address=$('#buyer-address').value.trim(),notes=$('#buyer-notes').value.trim();
- const date=new Intl.DateTimeFormat('fa-IR-u-ca-persian',{year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+ const date=formatInvoiceDate();
  const rows=ids.map(function(id,index){
   const p=getInvoiceProduct(id),item=selected[id],price=currentUnit(item,id),line=price*item.quantity,discount=Math.min(line,item.discount||0);
   return '<tr><td>'+fa(index+1)+'</td><td><strong>'+esc(p.name)+'</strong><small>'+esc(p.dimensions)+'</small></td><td>'+fa(item.quantity)+'</td><td>'+esc(p.unit)+'</td><td>'+fa(price)+'</td><td>'+fa(discount)+'</td><td><strong>'+fa(line-discount)+'</strong></td></tr>';
@@ -377,7 +409,7 @@ function pdfDrawInvoicePage(pageItems,pageIndex,pageCount,invoiceItems){
  // Two bordered information panels, as in print.
  const buyer=$('#buyer-name').value.trim()||'—',phone=$('#buyer-phone').value.trim()||'—';
  const address=$('#buyer-address').value.trim()||'—',notes=$('#buyer-notes').value.trim()||'—';
- const date=new Intl.DateTimeFormat('fa-IR-u-ca-persian',{year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+ const date=formatInvoiceDate();
  ctx.strokeStyle='#bdbdbd';ctx.lineWidth=.7;ctx.strokeRect(36,168,256,91);ctx.strokeRect(300,168,259,91);
  // Print uses RTL grid flow: invoice details on the right, buyer details on the left.
  pdfDrawText(ctx,'مشخصات فاکتور',547,183,230,{size:8,weight:'bold'});
@@ -567,7 +599,7 @@ function fallbackCopy(text){
  input.remove();
 }
 function exportPrices(){
- const payload={app:'mohandes-wallpost-offline-quote',version:1,exportedAt:new Date().toISOString(),prices:prices};
+ const payload={app:'mohandes-wallpost-offline-quote',version:2,exportedAt:new Date().toISOString(),prices:prices,settings:{steelRateEnabled:steelRateEnabled,steelRatePerKg:steelRatePerKg}};
  const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
  const url=URL.createObjectURL(blob),a=document.createElement('a');
  a.href=url;a.download='mohandes-wallpost-prices-backup.json';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);showStatus('فایل پشتیبان قیمت‌ها آماده شد.');
@@ -578,7 +610,7 @@ function importPrices(file){
  reader.onload=function(){
   try{
    const data=JSON.parse(String(reader.result||''));
-   if(data.app!=='mohandes-wallpost-offline-quote'||!data.prices)throw new Error('invalid');
+   if(data.app!=='mohandes-wallpost-offline-quote'||!data.prices||typeof data.prices!=='object'||Array.isArray(data.prices))throw new Error('invalid');
    catalog.forEach(function(p){
     const entry=data.prices[p.id];
     if(entry){
@@ -587,9 +619,17 @@ function importPrices(file){
      inlinePriceOverrides[p.id]={base:prices[p.id].base,rust:prices[p.id].rust};
     }
    });
+   if(data.settings&&typeof data.settings==='object'){
+    if(typeof data.settings.steelRateEnabled==='boolean')steelRateEnabled=data.settings.steelRateEnabled;
+    const importedSteelRate=Number(data.settings.steelRatePerKg);
+    if(Number.isFinite(importedSteelRate)&&importedSteelRate>=1000&&importedSteelRate<=10000000)steelRatePerKg=Math.round(importedSteelRate);
+    $('#steel-rate-enabled').checked=steelRateEnabled;
+    $('#steel-rate').value=String(steelRatePerKg);
+    $('#steel-rate').disabled=!steelRateEnabled;
+   }
    refreshSelectedPriceSnapshots();
    try{localStorage.setItem(INLINE_PRICE_KEY,JSON.stringify(inlinePriceOverrides))}catch(e){}
-   savePrices();renderAll();showStatus('قیمت‌ها از فایل پشتیبان بازیابی شدند.');
+   savePrices();renderAll();showStatus('قیمت کالاها و تنظیمات نرخ ورق از فایل پشتیبان بازیابی شدند.');
   }catch(e){showStatus('فایل پشتیبان معتبر نیست.',true)}
  };
  reader.readAsText(file);
@@ -1024,6 +1064,7 @@ $('#import-archive').addEventListener('click',function(){$('#archive-file').clic
 $('#archive-file').addEventListener('change',function(){importArchive(this.files&&this.files[0]);this.value=''});
 
 renderAll();renderArchive();
+requestPersistentStorage();
 if(navigator.onLine){
  syncCatalogFromWebsite().then(function(updated){if(updated){renderAll();renderArchive();showStatus('فهرست کالا و قیمت‌های سایت همگام شد. قیمت‌های دستی برنامه حفظ شدند.')}});
  syncArchiveWithServer();
