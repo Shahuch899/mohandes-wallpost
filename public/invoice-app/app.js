@@ -843,7 +843,7 @@ function importArchive(file){
   try{
    const data=JSON.parse(String(reader.result||''));
    if(data.app!=='mohandes-wallpost-offline-archive'||!Array.isArray(data.invoices))throw new Error('invalid');
-   const incoming=data.invoices.filter(function(record){return record&&record.id&&record.invoiceNo&&record.selected&&typeof record.selected==='object'});
+   const incoming=data.invoices.filter(function(record){return record&&record.id&&record.invoiceNo&&record.selected&&typeof record.selected==='object'&&!deletedArchiveIds.includes(String(record.id))});
    if(!incoming.length)throw new Error('empty');
    const added=mergeArchiveBackupRecords(incoming);
    saveArchiveData();renderArchive();
