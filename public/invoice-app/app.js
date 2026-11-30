@@ -163,7 +163,7 @@ function inputPriceStore(id,kind,value){
  }
  renderCatalog();
  renderInvoice();
- saveDraft();
+ scheduleInvoiceAutoSave();
  showStatus('قیمت '+esc(byId[id].name)+' به '+fa(value)+' تومان برای هر واحد تغییر کرد و ذخیره شد.');
 }
 function effectivePrice(product,kind){
@@ -257,7 +257,7 @@ function addProduct(id){
  quantityDrafts[id]=String(quantity);
  if(selected[id])selected[id].quantity=quantity;
  else selected[id]={quantity:quantity,basePrice:effectivePrice(p,'base'),rustPrice:effectivePrice(p,'rust'),discount:0};
- renderInvoice();saveDraft();showStatus('کالا به پیش‌فاکتور اضافه شد.');
+ renderInvoice();scheduleInvoiceAutoSave();showStatus('کالا اضافه شد و ذخیرهٔ خودکار فعال است.');
 }
 function clearInvoice(){
  if(!Object.keys(selected).length&&!$('#buyer-name').value&&!$('#buyer-phone').value&&!$('#buyer-address').value&&!$('#buyer-notes').value)return;
@@ -677,15 +677,38 @@ function invoiceSnapshot(){
  });
  return {id:activeArchiveId||('inv-'+now.getTime()+'-'+Math.random().toString(36).slice(2,7)),invoiceNo:invoiceNo,date:existing&&existing.date?existing.date:now.toISOString(),updatedAt:now.toISOString(),source:activeArchiveSource||getInvoiceSource(),status:activeArchiveStatus||'issued',buyerName:$('#buyer-name').value.trim(),buyerPhone:$('#buyer-phone').value.trim(),buyerAddress:$('#buyer-address').value.trim(),buyerNotes:$('#buyer-notes').value.trim(),antiRust:antiRust,vat:vat,vatRate:vatRate,steelRateEnabled:steelRateEnabled,steelRatePerKg:steelRatePerKg,selected:selectedSnapshot,items:items,total:totals().total,payments:[]};
 }
-function saveArchiveData(){try{localStorage.setItem(ARCHIVE_KEY,JSON.stringify(archiveInvoices))}catch(e){showStatus('فضای ذخیره بایگانی کافی نیست؛ فایل پشتیبان بگیر.',true)}}
-function saveToArchive(){
- if(!Object.keys(selected).length){showStatus('برای ذخیره در بایگانی ابتدا کالا انتخاب کن.',true);return}
- const record=invoiceSnapshot();const index=archiveInvoices.findIndex(x=>x.id===record.id);
+function saveArchiveData(){try{localStorage.setItem(ARCHIVE_KEY,JSON.stringify(archiveInvoices));saveDeletedArchiveIds()}catch(e){showStatus('فضای ذخیره بایگانی کافی نیست؛ فایل پشتیبان بگیر.',true)}}
+function scheduleInvoiceAutoSave(){
+ saveDraft();
+ if(!Object.keys(selected).length&&!activeArchiveId)return;
+ if(autoSaveTimer)window.clearTimeout(autoSaveTimer);
+ autoSaveTimer=window.setTimeout(function(){autoSaveTimer=null;saveToArchive({automatic:true})},650);
+}
+function saveToArchive(options){
+ const automatic=Boolean(options&&options.automatic);
+ if(!Object.keys(selected).length&&!activeArchiveId){
+  saveDraft();
+  if(!automatic)showStatus('برای ذخیره فاکتور ابتدا کالا انتخاب کن.');
+  return false;
+ }
+ const record=invoiceSnapshot();
+ if(deletedArchiveIds.includes(String(record.id))){
+  activeArchiveId=null;activeArchiveSource=null;activeArchiveStatus=null;invoiceNo=newInvoiceNumber();saveDraft();
+  if(!automatic)showStatus('این فاکتور قبلاً حذف شده است؛ شماره تازه برای ادامه آماده شد.',true);
+  return false;
+ }
+ const index=archiveInvoices.findIndex(function(x){return x.id===record.id});
  if(index>=0){record.payments=Array.isArray(archiveInvoices[index].payments)?archiveInvoices[index].payments:[];archiveInvoices[index]=record}
  else archiveInvoices.unshift(record);
- activeArchiveId=record.id;activeArchiveSource=record.source;activeArchiveStatus=record.status;saveArchiveData();renderInvoice();renderArchive();
- showStatus('پیش‌فاکتور '+record.invoiceNo+' روی دستگاه ذخیره شد؛ در حال همگام‌سازی…');
- syncInvoiceRecord(record).then(function(ok){if(ok)showStatus('پیش‌فاکتور '+record.invoiceNo+' در بایگانی مشترک ذخیره شد.');else showStatus('فاکتور روی دستگاه محفوظ است؛ برای همگام‌سازی وارد حساب مدیر شو.',true)});
+ activeArchiveId=record.id;activeArchiveSource=record.source;activeArchiveStatus=record.status;
+ saveArchiveData();saveDraft();renderInvoice();renderArchive();
+ $('#save-indicator').textContent='اطلاعات ذخیره شد';
+ if(!automatic)showStatus('فاکتور در همین دستگاه ذخیره شد؛ همگام‌سازی در پشت‌صحنه انجام می‌شود.');
+ syncInvoiceRecord(record).then(function(ok){
+  if(ok){$('#save-indicator').textContent='ذخیره و همگام شد';if(!automatic)showStatus('فاکتور ذخیره و در بایگانی مشترک همگام شد.')}
+  else {$('#save-indicator').textContent='ذخیره روی دستگاه';if(!automatic)showStatus('فاکتور روی دستگاه محفوظ است؛ پس از اتصال و ورود مدیر خودکار همگام می‌شود.',true)}
+ });
+ return true;
 }
 function customerKey(record){return (digits(record.buyerPhone||'').trim()||String(record.buyerName||'').trim().toLowerCase()||'بدون‌نام');}
 
@@ -751,6 +774,7 @@ async function refreshArchivedInvoicePrices(){
   invoiceNo=newInvoiceNumber();
   renderAll();
   const sourceLabel=catalogueUpdated?'قیمت‌های تازه از سایت دریافت شد':navigator.onLine?'از قیمت‌های فعلی ذخیره‌شده در برنامه استفاده شد؛ دریافت تازه از سایت انجام نشد':'اینترنت در دسترس نبود؛ از آخرین قیمت‌های ذخیره‌شده در برنامه استفاده شد';
+  scheduleInvoiceAutoSave();
   showStatus('قیمت '+fa(refreshed)+' قلم از فاکتور «'+oldInvoiceNo+'» به‌روز شد. نسخهٔ جدید '+invoiceNo+' آماده است؛ فاکتور قبلی محفوظ است. '+sourceLabel+(skipped?' · '+fa(skipped)+' قلم قدیمی بدون تغییر باقی ماند.':''));
  }catch(error){
   showStatus('به‌روزرسانی قیمت‌ها انجام نشد؛ فاکتور قبلی محفوظ است. '+(error&&error.message?error.message:''),true);
@@ -771,7 +795,7 @@ function loadArchive(id){
   });
  }
  $('#anti-rust').checked=antiRust;$('#vat').checked=vat;$('#vat-rate').value=String(vatRate);$('#vat-rate').disabled=!vat;$('#steel-rate-enabled').checked=steelRateEnabled;$('#steel-rate').value=String(steelRatePerKg);$('#steel-rate').disabled=!steelRateEnabled;$('#buyer-name').value=r.buyerName||'';$('#buyer-phone').value=r.buyerPhone||'';$('#buyer-address').value=r.buyerAddress||'';$('#buyer-notes').value=r.buyerNotes||'';
- $('#buyer-fields').open=true;renderAll();$('#invoice-panel').scrollIntoView({behavior:'smooth',block:'start'});showStatus('فاکتور قبلی باز شد. پس از ویرایش، «ذخیره در بایگانی» را بزن.');
+ $('#buyer-fields').open=true;renderAll();$('#invoice-panel').scrollIntoView({behavior:'smooth',block:'start'});showStatus('فاکتور باز شد؛ تغییرات به‌طور خودکار ذخیره می‌شوند.');
 }
 function recordPayment(id){
  const r=archiveInvoices.find(function(x){return x.id===id});if(!r)return;
@@ -908,8 +932,7 @@ $('#new-invoice').addEventListener('click',clearInvoice);
 $('#new-invoice-top').addEventListener('click',clearInvoice);
 function printInvoice(){
  if(!buildPrint())return;
- if(activeArchiveId)showStatus('نسخهٔ چاپی آماده شد؛ فاکتور اصلی بایگانی تغییر نکرد. برای ذخیرهٔ ویرایش‌ها از «ذخیره در بایگانی» استفاده کن.');
- else saveToArchive();
+ saveToArchive({automatic:true});
  const previousTitle=document.title;
  const buyerName=$('#buyer-name').value.trim().replaceAll(String.fromCharCode(92),' ').replace(/[/:*?"<>|]/g,' ').replace(/\s+/g,' ').replace(/[. ]+$/,'').trim();
  document.title=(buyerName||invoiceNo||'پیش‌فاکتور')+' - پیش‌فاکتور مهندس وال‌پست';
