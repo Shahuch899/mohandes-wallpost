@@ -23,7 +23,13 @@ try {
   const adminResponse = await adminPage.goto(adminUrl.toString(), { waitUntil: 'domcontentloaded', timeout: 45000 })
   assert.equal(adminResponse?.status(), 200, 'Admin route must return HTTP 200')
   assert.equal(new URL(adminPage.url()).pathname.replace(/\/+$/, ''), '/admin', 'Admin route must remain under /admin')
-  await adminPage.locator('input[type="email"]').waitFor({ state: 'visible', timeout: 30000 })
+  try {
+    await adminPage.locator('input[type="email"]').waitFor({ state: 'visible', timeout: 30000 })
+  } catch (error) {
+    const bodyText = await adminPage.locator('body').innerText().catch(() => '')
+    console.error('Admin route failed to render login form:', JSON.stringify({ adminDiagnostics, bodyText: bodyText.slice(0, 1000) }))
+    throw error
+  }
   assert.match(adminResponse?.headers()['x-robots-tag'] || '', /noindex/i, 'Admin response must be noindex')
   assert.match(await adminPage.locator('meta[name="robots"]').getAttribute('content') || '', /noindex/i, 'Admin document must include a noindex meta tag')
   assert.ok(await adminPage.getByRole('heading', { name: 'ورود مدیر' }).isVisible(), 'Admin route must display the administrator login screen')
