@@ -486,6 +486,7 @@ try {
   await page.reload({ waitUntil: 'domcontentloaded' })
   await page.locator('#buyer-name').waitFor()
   assert.equal(await page.locator('#buyer-name').inputValue(), autoSaveEditedBuyer, 'The edited buyer details must survive reopening the app')
+  assert.equal(await page.locator('#buyer-fields').evaluate((element) => element.open), true, 'Reopening an archived invoice must automatically expand the buyer details section')
   assert.equal(await page.locator('[data-archive="' + autoSavedInvoice.id + '"]').count(), 1, 'Reopening an edited invoice must not create a duplicate archive record')
   await page.locator('[data-archive="' + autoSavedInvoice.id + '"] [data-delete-archive]').click()
   await page.waitForFunction((id) => !JSON.parse(localStorage.getItem('mw_offline_quote_archive_v1') || '[]').some((record) => record.id === id), autoSavedInvoice.id)
