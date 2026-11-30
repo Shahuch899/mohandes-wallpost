@@ -15,6 +15,16 @@ try {
     deviceScaleFactor: 1,
   })
   page.setDefaultTimeout(25000)
+  await page.addInitScript(() => {
+    const originalFillText = CanvasRenderingContext2D.prototype.fillText
+    window.__mwInvoicePdfTextPositions = []
+    CanvasRenderingContext2D.prototype.fillText = function (text, x, y, ...rest) {
+      if (['ردیف', 'شرح کالا / مشخصات', 'مقدار', 'واحد', 'قیمت واحد', 'تخفیف', 'جمع'].includes(String(text))) {
+        window.__mwInvoicePdfTextPositions.push({ text: String(text), x, y })
+      }
+      return originalFillText.call(this, text, x, y, ...rest)
+    }
+  })
   const pageErrors = []
   const consoleErrors = []
   const historicalInvoice = {
@@ -236,6 +246,14 @@ try {
   assert.ok(pdfShareCheck.size > 1000, 'Generated PDF must contain invoice content')
   assert.equal(pdfShareCheck.header, '%PDF-1.4', 'Generated file must have a valid PDF header')
   assert.equal(pdfShareCheck.includesVat, true, 'Shared summary must include its VAT line')
+  const rtlTablePositions = await page.evaluate(() => {
+    const first = new Map()
+    for (const entry of window.__mwInvoicePdfTextPositions || []) {
+      if (entry.y === 288 && !first.has(entry.text)) first.set(entry.text, entry.x)
+    }
+    return ['ردیف', 'شرح کالا / مشخصات', 'مقدار', 'واحد', 'قیمت واحد', 'تخفیف', 'جمع'].map((name) => first.get(name))
+  })
+  assert.deepEqual(rtlTablePositions, [546.5, 466.5, 379, 342, 282, 206, 104.5], 'Shared PDF item columns must follow the same right-to-left order as the printed invoice')
   await page.evaluate(() => {
     window.__printCalled = false
     window.__printTitle = ''
