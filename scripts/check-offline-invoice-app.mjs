@@ -19,7 +19,7 @@ try {
     const originalFillText = CanvasRenderingContext2D.prototype.fillText
     window.__mwInvoicePdfTextPositions = []
     CanvasRenderingContext2D.prototype.fillText = function (text, x, y, ...rest) {
-      if (['ردیف', 'شرح کالا / مشخصات', 'مقدار', 'واحد', 'قیمت واحد', 'تخفیف', 'جمع'].includes(String(text))) {
+      if (['ردیف', 'شرح کالا / مشخصات', 'مقدار', 'واحد', 'قیمت واحد', 'تخفیف', 'جمع', 'مشخصات فاکتور', 'مشخصات خریدار', 'خلاصه مبالغ', 'توضیحات', 'تأیید سفارش / تحویل', 'امضای فروشنده', 'امضای خریدار'].includes(String(text))) {
         window.__mwInvoicePdfTextPositions.push({ text: String(text), x, y })
       }
       return originalFillText.call(this, text, x, y, ...rest)
@@ -254,6 +254,24 @@ try {
     return ['ردیف', 'شرح کالا / مشخصات', 'مقدار', 'واحد', 'قیمت واحد', 'تخفیف', 'جمع'].map((name) => first.get(name))
   })
   assert.deepEqual(rtlTablePositions, [546.5, 466.5, 379, 342, 282, 206, 104.5], 'Shared PDF item columns must follow the same right-to-left order as the printed invoice')
+  const rtlPanelPositions = await page.evaluate(() => {
+    const entries = window.__mwInvoicePdfTextPositions || []
+    const invoice = entries.find((entry) => entry.text === 'مشخصات فاکتور' && entry.y === 183)
+    const buyer = entries.find((entry) => entry.text === 'مشخصات خریدار' && entry.y === 183)
+    const summary = entries.find((entry) => entry.text === 'خلاصه مبالغ')
+    const notes = entries.find((entry) => entry.text === 'توضیحات')
+    const buyerSign = entries.find((entry) => entry.text === 'امضای خریدار')
+    const sellerSign = entries.find((entry) => entry.text === 'امضای فروشنده')
+    const deliverySign = entries.find((entry) => entry.text === 'تأیید سفارش / تحویل')
+    return {
+      invoiceRightOfBuyer: Boolean(invoice && buyer && invoice.x > buyer.x),
+      summaryRightOfNotes: Boolean(summary && notes && summary.x > notes.x && summary.y === notes.y),
+      signaturesInPrintOrder: Boolean(deliverySign && sellerSign && buyerSign && deliverySign.x < sellerSign.x && sellerSign.x < buyerSign.x)
+    }
+  })
+  assert.equal(rtlPanelPositions.invoiceRightOfBuyer, true, 'Invoice details must be on the right, with buyer details on the left')
+  assert.equal(rtlPanelPositions.summaryRightOfNotes, true, 'Totals must be on the right, with notes on the left')
+  assert.equal(rtlPanelPositions.signaturesInPrintOrder, true, 'Buyer, seller and delivery signatures must match print order')
   await page.evaluate(() => {
     window.__printCalled = false
     window.__printTitle = ''
