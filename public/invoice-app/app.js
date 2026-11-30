@@ -806,7 +806,7 @@ function recordPayment(id){
  if(!amount||amount>balance){alert('مبلغ باید بیشتر از صفر و حداکثر برابر مانده فاکتور باشد.');return}
  const note=prompt('توضیح پرداخت (اختیاری):','')||'';
  r.payments=Array.isArray(r.payments)?r.payments:[];r.payments.push({id:'pay-'+Date.now(),amount:amount,date:new Date().toISOString(),note:note});r.updatedAt=new Date().toISOString();
- saveArchiveData();renderArchive();showStatus('دریافت '+fa(amount)+' تومان روی دستگاه ثبت شد؛ در حال همگام‌سازی…');syncInvoiceRecord(r).then(function(ok){showStatus(ok?'دریافت وجه در بایگانی مشترک همگام شد.':'دریافت وجه روی دستگاه محفوظ است؛ همگام‌سازی پس از ورود مدیر انجام می‌شود.',!ok)});
+ saveArchiveData();renderArchive();showStatus('دریافت '+fa(amount)+' تومان ذخیره شد؛ همگام‌سازی در پشت‌صحنه انجام می‌شود.');syncInvoiceRecord(r).then(function(ok){if(!ok)showArchiveSyncStatus('پرداخت روی دستگاه ذخیره شد؛ همگام‌سازی خودکار پس از اتصال دوباره تلاش می‌کند.',true)});
 }
 function exportArchive(){
  const payload={app:'mohandes-wallpost-offline-archive',version:1,exportedAt:new Date().toISOString(),invoices:archiveInvoices};
@@ -873,14 +873,14 @@ $('#invoice-items').addEventListener('change',function(event){
  const q=event.target.dataset.itemQty,discount=event.target.dataset.discount;
  if(q&&selected[q])selected[q].quantity=Math.max(1,Math.min(999,Math.floor(numeric(event.target.value)||1)));
  if(discount&&selected[discount])selected[discount].discount=Math.max(0,Math.min(1e12,Math.floor(numeric(event.target.value)||0)));
- renderCatalog();renderInvoice();saveDraft();
+ renderCatalog();renderInvoice();scheduleInvoiceAutoSave();
 });
-$('#invoice-items').addEventListener('click',function(event){const button=event.target.closest('[data-remove]');if(button){delete selected[button.dataset.remove];renderAll();showStatus('کالا از پیش‌فاکتور حذف شد.')}});
-$('#anti-rust').addEventListener('change',function(){antiRust=this.checked;renderAll()});
+$('#invoice-items').addEventListener('click',function(event){const button=event.target.closest('[data-remove]');if(button){delete selected[button.dataset.remove];renderAll();scheduleInvoiceAutoSave();showStatus('کالا حذف شد و تغییرات خودکار ذخیره می‌شوند.')}});
+$('#anti-rust').addEventListener('change',function(){antiRust=this.checked;renderAll();scheduleInvoiceAutoSave()});
 $('#vat').addEventListener('change',function(event){
  vat=event.currentTarget.checked===true;
  $('#vat-rate').disabled=!vat;
- renderAll();
+ renderAll();scheduleInvoiceAutoSave();
  showStatus(vat?'مالیات '+fa(vatRate)+'٪ روی جمع پس از تخفیف به مبلغ قابل پرداخت اضافه شد.':'محاسبه مالیات غیرفعال شد.');
 });
 $('#vat-rate').addEventListener('change',function(){
@@ -888,12 +888,12 @@ $('#vat-rate').addEventListener('change',function(){
  if(!Number.isFinite(value)||value<0||value>100){this.value=String(vatRate);showStatus('درصد مالیات باید بین صفر تا ۱۰۰ باشد.',true);return}
  vatRate=Math.round(value);
  this.value=String(vatRate);
- renderAll();
+ renderAll();scheduleInvoiceAutoSave();
  showStatus('نرخ مالیات '+fa(vatRate)+'٪ ذخیره و در جمع نهایی محاسبه شد.');
 });
-$('#steel-rate-enabled').addEventListener('change',function(){steelRateEnabled=this.checked;$('#steel-rate').disabled=!steelRateEnabled;renderAll();showStatus(steelRateEnabled?'قیمت قطعات ورق‌کاری با نرخ دستی ورق محاسبه می‌شود.':'قیمت‌های ذخیره‌شده محصولات استفاده می‌شوند.')});
-$('#steel-rate').addEventListener('change',function(){const value=Math.round(numeric(this.value));if(value<1000||value>10000000){this.value=String(steelRatePerKg);showStatus('قیمت ورق باید بین ۱٬۰۰۰ و ۱۰٬۰۰۰٬۰۰۰ تومان باشد.',true);return}steelRatePerKg=value;this.value=String(value);renderAll();showStatus('نرخ ورق به '+fa(value)+' تومان برای هر کیلو تغییر کرد.')});
-['buyer-name','buyer-phone','buyer-address','buyer-notes'].forEach(function(id){$('#'+id).addEventListener('input',saveDraft)});
+$('#steel-rate-enabled').addEventListener('change',function(){steelRateEnabled=this.checked;$('#steel-rate').disabled=!steelRateEnabled;renderAll();scheduleInvoiceAutoSave();showStatus(steelRateEnabled?'قیمت قطعات ورق‌کاری با نرخ دستی ورق محاسبه می‌شود.':'قیمت‌های ذخیره‌شده محصولات استفاده می‌شوند.')});
+$('#steel-rate').addEventListener('change',function(){const value=Math.round(numeric(this.value));if(value<1000||value>10000000){this.value=String(steelRatePerKg);showStatus('قیمت ورق باید بین ۱٬۰۰۰ و ۱۰٬۰۰۰٬۰۰۰ تومان باشد.',true);return}steelRatePerKg=value;this.value=String(value);renderAll();scheduleInvoiceAutoSave();showStatus('نرخ ورق به '+fa(value)+' تومان برای هر کیلو تغییر کرد.')});
+['buyer-name','buyer-phone','buyer-address','buyer-notes'].forEach(function(id){$('#'+id).addEventListener('input',scheduleInvoiceAutoSave)});
 $('#buyer-name').addEventListener('change',fillSavedCustomer);
 $('#price-manager').addEventListener('toggle',function(){if(this.open)renderPriceEditor()});
 
@@ -968,7 +968,15 @@ $('#archive-list').addEventListener('click',function(event){
  const load=event.target.closest('[data-load]'),payment=event.target.closest('[data-payment]'),del=event.target.closest('[data-delete-archive]');
  if(load)loadArchive(load.dataset.load);
  if(payment)recordPayment(payment.dataset.payment);
- if(del&&confirm('این فاکتور از بایگانی حذف شود؟')){archiveInvoices=archiveInvoices.filter(function(r){return r.id!==del.dataset.deleteArchive});saveArchiveData();renderArchive();showStatus('فاکتور از بایگانی حذف شد.')}
+ if(del&&confirm('این فاکتور برای همیشه از بایگانی مشترک و دستگاه‌های متصل حذف شود؟')){
+   const id=String(del.dataset.deleteArchive);
+   deletedArchiveIds=Array.from(new Set(deletedArchiveIds.concat(id)));saveDeletedArchiveIds();
+   archiveInvoices=archiveInvoices.filter(function(r){return String(r.id)!==id});
+   if(activeArchiveId===id){activeArchiveId=null;activeArchiveSource=null;activeArchiveStatus=null;invoiceNo=newInvoiceNumber();saveDraft()}
+   saveArchiveData();renderArchive();
+   showStatus('فاکتور از این دستگاه حذف شد؛ حذف آن در بایگانی مشترک نیز خودکار ثبت می‌شود.');
+   if(navigator.onLine)syncArchiveWithServer();
+  }
 });
 $('#export-archive').addEventListener('click',exportArchive);
 $('#import-archive').addEventListener('click',function(){$('#archive-file').click()});
