@@ -355,7 +355,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
     <button class="btn gold wide" id="refresh-invoice-prices" type="button" hidden>به‌روزرسانی قیمت‌ها و ساخت نسخهٔ جدید</button>
     <button class="btn primary wide" id="preview-invoice" type="button">نمایش پیش‌نمایش فاکتور</button>
     <button class="btn primary wide" id="print-invoice" type="button">چاپ / ذخیره پیش‌فاکتور PDF</button>
-    <button class="btn gold wide" id="save-archive" type="button">ذخیره در بایگانی</button>
+    <button class="btn gold wide" id="save-archive" type="button">ذخیره اطلاعات</button>
     <button class="btn" id="share-invoice" type="button"><span aria-hidden="true">↗</span> اشتراک‌گذاری / واتساپ</button>
     <button class="btn" id="copy-invoice" type="button">کپی متن فاکتور</button>
     <button class="btn gold" id="new-invoice" type="button">صدور فاکتور جدید</button>
@@ -370,8 +370,8 @@ button:disabled{opacity:.45;cursor:not-allowed}
    <div id="archive-list" class="archive-list"><div class="empty">هنوز فاکتوری در بایگانی ذخیره نشده است.</div></div>
    <div class="ledger-heading"><strong>مانده حساب مشتریان</strong><small>جمع خرید، پرداختی و بدهی</small></div>
    <div id="customer-ledger" class="customer-ledger"><div class="empty">با ذخیرهٔ اولین فاکتور، پروندهٔ مشتریان اینجا نمایش داده می‌شود.</div></div>
-   <div class="archive-actions"><button class="btn small gold" id="sync-archive" type="button">همگام‌سازی بایگانی</button><button class="btn small" id="export-archive" type="button">پشتیبان بایگانی و حساب‌ها</button><button class="btn small" id="import-archive" type="button">بازیابی بایگانی</button><input id="archive-file" type="file" accept="application/json,.json" hidden></div><p class="note" id="archive-sync-status" role="status" aria-live="polite">وضعیت اتصال بایگانی پس از بررسی نمایش داده می‌شود.</p>
-   <p class="note">با ورود به حساب مدیر، فاکتورها و پرداخت‌ها به‌صورت خودکار میان گوشی، لپ‌تاپ و سایت همگام می‌شوند. در حالت آفلاین، تغییرات روی همین دستگاه نگهداری و پس از اتصال دوباره ارسال می‌شوند.</p>
+   <div class="archive-actions"><span class="note">ذخیره و همگام‌سازی تغییرات به‌صورت خودکار انجام می‌شود.</span><button class="btn small" id="export-archive" type="button">پشتیبان بایگانی و حساب‌ها</button><button class="btn small" id="import-archive" type="button">بازیابی بایگانی</button><input id="archive-file" type="file" accept="application/json,.json" hidden></div><p class="note" id="archive-sync-status" role="status" aria-live="polite">وضعیت اتصال بایگانی پس از بررسی نمایش داده می‌شود.</p>
+   <p class="note">فاکتورها، ویرایش‌ها، پرداخت‌ها و حذف‌ها به‌طور خودکار ذخیره می‌شوند. در حالت آفلاین نیز تغییرات روی گوشی می‌مانند و پس از اتصال اینترنت و ورود مدیر به بایگانی مشترک ارسال می‌شوند.</p>
   </section>
   <details class="help">
    <summary>چطور این برنامه را روی گوشی نصب کنم؟</summary>
