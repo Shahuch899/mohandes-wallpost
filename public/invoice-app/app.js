@@ -896,6 +896,7 @@ function importArchive(file){
 
 $('#anti-rust').checked=antiRust;$('#vat').checked=vat;$('#vat-rate').value=String(vatRate);$('#vat-rate').disabled=!vat;$('#steel-rate-enabled').checked=steelRateEnabled;$('#steel-rate').value=String(steelRatePerKg);$('#steel-rate').disabled=!steelRateEnabled;
 $('#buyer-name').value=initial.buyerName||'';$('#buyer-phone').value=initial.buyerPhone||'';$('#buyer-address').value=initial.buyerAddress||'';$('#buyer-notes').value=initial.buyerNotes||'';
+if(activeArchiveId||$('#buyer-name').value||$('#buyer-phone').value||$('#buyer-address').value||$('#buyer-notes').value)$('#buyer-fields').open=true;
 $$('.tab').forEach(function(button){button.addEventListener('click',function(){activeGroup=button.dataset.group;renderCatalog()})});
 $('#catalog-list').addEventListener('input',function(event){const id=event.target.dataset.qty;if(id)quantityDrafts[id]=event.target.value});
 $('#catalog-list').addEventListener('change',function(event){
