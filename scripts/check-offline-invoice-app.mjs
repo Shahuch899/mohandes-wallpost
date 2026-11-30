@@ -43,15 +43,34 @@ try {
     items: [{ id: 'interrupted-10-20', name: 'ناودانی منقطع 20 سانتی‌متر', dimensions: '20 × 10.5 × 7 سانتی‌متر', unit: 'عدد', quantity: 1, unitPrice: 123456, basePrice: 120000, rustPrice: 140000, discount: 0, lineTotal: 123456 }],
     total: 123456, payments: [],
   }
+  let mockInvoices = [historicalInvoice, rateLockedInvoice]
+  const mockDeletedInvoiceIds = new Set()
   await page.route('**/api/admin/invoices**', async (route) => {
     const request = route.request()
     if (request.method() === 'GET') {
-      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, invoices: [historicalInvoice, rateLockedInvoice], count: 2, limit: 500, offset: 0 }) })
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, invoices: mockInvoices, deletedIds: [...mockDeletedInvoiceIds], count: mockInvoices.length, limit: 500, offset: 0 }) })
       return
     }
     if (request.method() === 'POST') {
       const payload = JSON.parse(request.postData() || '{}')
+      if (mockDeletedInvoiceIds.has(String(payload.invoice?.id))) {
+        await route.fulfill({ status: 409, contentType: 'application/json', body: JSON.stringify({ ok: false, message: 'deleted' }) })
+        return
+      }
+      if (payload.invoice) {
+        const index = mockInvoices.findIndex((record) => record.id === payload.invoice.id)
+        if (index >= 0) mockInvoices[index] = payload.invoice
+        else mockInvoices.unshift(payload.invoice)
+      }
       await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, invoice: payload.invoice || historicalInvoice }) })
+      return
+    }
+    if (request.method() === 'DELETE') {
+      const payload = JSON.parse(request.postData() || '{}')
+      const id = String(payload.id || '')
+      mockDeletedInvoiceIds.add(id)
+      mockInvoices = mockInvoices.filter((record) => record.id !== id)
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, id }) })
       return
     }
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true }) })
@@ -399,6 +418,35 @@ try {
   await page.reload({ waitUntil: 'domcontentloaded' })
   await page.locator('#catalog-list .product-row').first().waitFor()
   assert.equal(Number(await page.locator(zeroPriceSelector).inputValue()), 0, 'A zero product price must persist after reload')
+  // A new quote must be archived automatically after its first item is added.
+  page.once('dialog', (dialog) => dialog.accept())
+  await page.locator('#new-invoice').click()
+  await page.locator('#catalog-list [data-add]').first().click()
+  await page.waitForFunction(() => {
+    const currentNo = (document.querySelector('#invoice-number')?.innerText || '').split(':').pop().trim()
+    const records = JSON.parse(localStorage.getItem('mw_offline_quote_archive_v1') || '[]')
+    return Boolean(currentNo && records.some((record) => record.invoiceNo === currentNo && record.items?.length === 1))
+  }, null, { timeout: 12000 })
+  const autoSavedInvoice = await page.evaluate(() => {
+    const currentNo = (document.querySelector('#invoice-number')?.innerText || '').split(':').pop().trim()
+    return JSON.parse(localStorage.getItem('mw_offline_quote_archive_v1') || '[]').find((record) => record.invoiceNo === currentNo)
+  })
+  assert.ok(autoSavedInvoice?.id, 'Adding the first item must automatically save a new invoice locally')
+  await page.waitForTimeout(900)
+  assert.ok(mockInvoices.some((record) => record.id === autoSavedInvoice.id), 'Automatic save must send the invoice to the shared archive without pressing Save')
+  const autoSavedCard = page.locator('[data-archive="' + autoSavedInvoice.id + '"]')
+  await autoSavedCard.waitFor()
+  page.once('dialog', (dialog) => dialog.accept())
+  await autoSavedCard.locator('[data-delete-archive]').click()
+  await page.waitForFunction((id) => !JSON.parse(localStorage.getItem('mw_offline_quote_archive_v1') || '[]').some((record) => record.id === id), autoSavedInvoice.id)
+  await page.waitForTimeout(900)
+  assert.ok(mockDeletedInvoiceIds.has(autoSavedInvoice.id), 'Deleting an invoice must send a DELETE request to the shared archive')
+  assert.ok(!mockInvoices.some((record) => record.id === autoSavedInvoice.id), 'Deleted invoice must be removed from the mocked shared archive')
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await page.waitForTimeout(900)
+  assert.equal(await page.locator('[data-archive="' + autoSavedInvoice.id + '"]').count(), 0, 'A deleted invoice must not return after reopening the app')
+  assert.ok((await page.evaluate(() => JSON.parse(localStorage.getItem('mw_offline_quote_deleted_archive_v1') || '[]'))).includes(autoSavedInvoice.id), 'Deletion tombstone must survive an app reload')
+
   const archiveBeforeSafeImport = await page.locator('#archive-list .archive-entry').count()
   await page.locator('#archive-file').setInputFiles({ name: 'older-backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ app: 'mohandes-wallpost-offline-archive', version: 1, invoices: [historicalInvoice] })) })
   await page.waitForFunction(() => (document.querySelector('#status-message')?.innerText || '').includes('هیچ فاکتور قبلی حذف نشد'))
