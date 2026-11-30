@@ -455,7 +455,6 @@ try {
   await page.locator('#catalog-list .product-row').first().waitFor()
   assert.equal(Number(await page.locator(zeroPriceSelector).inputValue()), 0, 'A zero product price must persist after reload')
   // A new quote must be archived automatically after its first item is added.
-  page.once('dialog', (dialog) => dialog.accept())
   await page.locator('#new-invoice').click()
   await page.locator('#catalog-list [data-add]').first().click()
   await page.evaluate(() => window.dispatchEvent(new Event('pagehide')))
@@ -488,7 +487,6 @@ try {
   await page.locator('#buyer-name').waitFor()
   assert.equal(await page.locator('#buyer-name').inputValue(), autoSaveEditedBuyer, 'The edited buyer details must survive reopening the app')
   assert.equal(await page.locator('[data-archive="' + autoSavedInvoice.id + '"]').count(), 1, 'Reopening an edited invoice must not create a duplicate archive record')
-  page.once('dialog', (dialog) => dialog.accept())
   await page.locator('[data-archive="' + autoSavedInvoice.id + '"] [data-delete-archive]').click()
   await page.waitForFunction((id) => !JSON.parse(localStorage.getItem('mw_offline_quote_archive_v1') || '[]').some((record) => record.id === id), autoSavedInvoice.id)
   await page.waitForTimeout(900)
