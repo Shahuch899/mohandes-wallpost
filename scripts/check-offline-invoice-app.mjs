@@ -440,6 +440,7 @@ try {
   page.once('dialog', (dialog) => dialog.accept())
   await page.locator('#new-invoice').click()
   await page.locator('#catalog-list [data-add]').first().click()
+  await page.evaluate(() => window.dispatchEvent(new Event('pagehide')))
   await page.waitForFunction(() => {
     const currentNo = (document.querySelector('#invoice-number')?.innerText || '').split(':').pop().trim()
     const records = JSON.parse(localStorage.getItem('mw_offline_quote_archive_v1') || '[]')
