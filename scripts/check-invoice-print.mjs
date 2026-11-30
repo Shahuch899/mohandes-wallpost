@@ -13,6 +13,11 @@ function moneyValue(value) {
 try {
   // Admin route smoke test: the direct route must not fall back to the homepage.
   const adminPage = await browser.newPage({ viewport: { width: 390, height: 844 } })
+  const adminDiagnostics = { consoleErrors: [], pageErrors: [], failedRequests: [], assets: [] }
+  adminPage.on('console', (message) => { if (message.type() === 'error') adminDiagnostics.consoleErrors.push(message.text()) })
+  adminPage.on('pageerror', (error) => adminDiagnostics.pageErrors.push(error.message))
+  adminPage.on('requestfailed', (request) => adminDiagnostics.failedRequests.push(request.url() + ' :: ' + request.failure()?.errorText))
+  adminPage.on('response', (response) => { if (response.url().includes('/assets/') || response.url().includes('/api/auth/me')) adminDiagnostics.assets.push({ url: response.url(), status: response.status() }) })
   const adminUrl = new URL('/admin/', baseUrl)
   adminUrl.searchParams.set('admin-route-check', String(Date.now()))
   const adminResponse = await adminPage.goto(adminUrl.toString(), { waitUntil: 'domcontentloaded', timeout: 45000 })
