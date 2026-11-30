@@ -274,6 +274,7 @@ function getInvoiceProduct(id){
  if(snapshot)return {id:id,name:String(snapshot.name||'کالای ثبت‌شده در فاکتور'),dimensions:String(snapshot.dimensions||''),unit:String(snapshot.unit||'عدد'),weight:0,group:'بایگانی'};
  return {id:id,name:'کالای ثبت‌شده در فاکتور قدیمی',dimensions:'شناسه کالا: '+String(id),unit:'عدد',weight:0,group:'بایگانی'};
 }
+function renderInvoicePaymentPanel(){const panel=$('#invoice-payment-panel');if(!panel)return;const record=activeArchiveId?archiveInvoices.find(function(r){return String(r.id)===String(activeArchiveId)}):null;if(!record){panel.hidden=true;panel.innerHTML='';return}panel.hidden=false;const payments=Array.isArray(record.payments)?record.payments:[];const paid=payments.reduce(function(sum,p){return sum+(Number(p.amount)||0)},0);const balance=Math.max(0,(Number(record.total)||0)-paid);const history=payments.slice().sort(function(a,b){return new Date(b.date||0)-new Date(a.date||0)}).map(function(p){const date=p.date?new Intl.DateTimeFormat('fa-IR').format(new Date(p.date)):'—';return '<div><span>'+esc(date)+(p.note?' · '+esc(p.note):'')+'</span><strong>'+fa(p.amount)+' تومان</strong></div>'}).join('');panel.innerHTML='<h3>وضعیت پرداخت این فاکتور</h3><div class="invoice-payment-summary"><span>مبلغ فاکتور: <strong>'+fa(record.total)+' تومان</strong></span><span>دریافتی: <strong>'+fa(paid)+' تومان</strong></span><span>مانده: <strong>'+fa(balance)+' تومان</strong></span></div>'+(history?'<div class="invoice-payment-history"><strong>سوابق دریافت</strong>'+history+'</div>':'<p class="note">هنوز پرداختی برای این فاکتور ثبت نشده است.</p>')+'<button class="btn gold block" type="button" data-editor-payment="'+esc(record.id)+'" '+(balance<=0?'disabled':'')+'>ثبت دریافت وجه</button>';}
 function renderInvoice(){
  const ids=Object.keys(selected);
  const refreshButton=$('#refresh-invoice-prices');
@@ -286,6 +287,7 @@ function renderInvoice(){
  if(!ids.length){
   $('#invoice-items').innerHTML='<div class="empty"><strong>هنوز کالایی انتخاب نشده است</strong>از فهرست بالا کالا انتخاب کن تا پیش‌فاکتور آماده شود.</div>';
   $('#totals').hidden=true;
+  renderInvoicePaymentPanel();
   return;
  }
  $('#invoice-items').innerHTML=ids.map(function(id){
@@ -294,6 +296,7 @@ function renderInvoice(){
  }).join('');
  $('#totals').hidden=false;
  $('#totals').innerHTML='<span>جمع کل اقلام'+(antiRust?' (با ضدزنگ)':'')+'</span><strong>'+toman(t.subtotal)+'</strong><span>تخفیف اقلام</span><strong>− '+toman(t.discount)+'</strong><span>جمع پس از تخفیف</span><strong>'+toman(t.taxable)+'</strong>'+(vat?'<span>مالیات بر ارزش افزوده ('+fa(vatRate)+'٪)</span><strong>'+toman(t.tax)+'</strong>':'<span>مالیات بر ارزش افزوده (اعمال نشده)</span><strong>۰ تومان</strong>')+'<span class="final">مبلغ قابل پرداخت</span><strong class="final-value">'+toman(t.total)+'</strong>';
+ renderInvoicePaymentPanel();
 }
 function renderAll(){renderCatalog();renderInvoice();saveDraft()}
 function addProduct(id){
@@ -803,7 +806,11 @@ function fillSavedCustomer(){
  saveDraft();
 }
 
+function localDateKey(value){const date=value instanceof Date?value:new Date(value);if(Number.isNaN(date.getTime()))return '';return date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0')+'-'+String(date.getDate()).padStart(2,'0')}
+function setReportPeriod(period){const now=new Date(),end=new Date(now.getFullYear(),now.getMonth(),now.getDate());let start;if(period==='week'){const day=(end.getDay()+6)%7;start=new Date(end);start.setDate(end.getDate()-day)}else start=new Date(end.getFullYear(),end.getMonth(),1);$('#report-start').value=localDateKey(start);$('#report-end').value=localDateKey(end);renderSalesReport()}
+function renderSalesReport(){const start=$('#report-start'),end=$('#report-end'),summary=$('#report-summary'),productsNode=$('#report-products');if(!start||!end||!summary||!productsNode)return;const from=start.value,to=end.value;if(!from||!to||from>to){summary.innerHTML='<div class="empty">بازه تاریخ معتبر انتخاب کن.</div>';productsNode.innerHTML='';return}const inRange=function(value){const key=localDateKey(value);return key&&key>=from&&key<=to};const salesInvoices=archiveInvoices.filter(function(r){return inRange(r.date)});const sales=salesInvoices.reduce(function(sum,r){return sum+(Number(r.total)||0)},0);const outstanding=salesInvoices.reduce(function(sum,r){const paid=(Array.isArray(r.payments)?r.payments:[]).reduce(function(a,p){return a+(Number(p.amount)||0)},0);return sum+Math.max(0,(Number(r.total)||0)-paid)},0);let received=0,paymentCount=0;archiveInvoices.forEach(function(r){(Array.isArray(r.payments)?r.payments:[]).forEach(function(p){if(inRange(p.date)){received+=Number(p.amount)||0;paymentCount++}})});const itemTotals={};salesInvoices.forEach(function(r){(Array.isArray(r.items)?r.items:[]).forEach(function(item){const key=String(item.name||item.id||'کالای نامشخص');if(!itemTotals[key])itemTotals[key]={quantity:0,total:0};itemTotals[key].quantity+=Number(item.quantity)||0;itemTotals[key].total+=Number(item.lineTotal)||0})});const productRows=Object.entries(itemTotals).sort(function(a,b){return b[1].total-a[1].total}).slice(0,10);summary.innerHTML='<div class="report-stat"><small>فروش ثبت‌شده در بازه</small><strong>'+fa(sales)+' تومان</strong></div><div class="report-stat"><small>پول دریافت‌شده در همین بازه</small><strong>'+fa(received)+' تومان</strong></div><div class="report-stat"><small>مانده فاکتورهای صادرشده در بازه</small><strong>'+fa(outstanding)+' تومان</strong></div><div class="report-stat"><small>تعداد فاکتورهای ثبت‌شده</small><strong>'+fa(salesInvoices.length)+'</strong></div><div class="report-stat"><small>تعداد پرداخت‌های دریافت‌شده</small><strong>'+fa(paymentCount)+'</strong></div>';productsNode.innerHTML='<h4>پرفروش‌ترین اقلام این بازه</h4>'+(productRows.length?productRows.map(function(entry){return '<div class="report-product-row"><span>'+esc(entry[0])+' · '+fa(entry[1].quantity)+' عدد</span><strong>'+fa(entry[1].total)+' تومان</strong></div>'}).join(''):'<p class="note">در این بازه فاکتوری ثبت نشده است.</p>')}
 function renderArchive(){
+ renderSalesReport();
  const query=($('#archive-search')&&$('#archive-search').value||'').trim().toLowerCase();
  const filtered=archiveInvoices.filter(function(r){return [r.invoiceNo,r.buyerName,r.buyerPhone].join(' ').toLowerCase().includes(query)});
  const total=archiveInvoices.reduce(function(s,r){return s+(Number(r.total)||0)},0);
@@ -886,7 +893,7 @@ function recordPayment(id){
  if(!amount||amount>balance){alert('مبلغ باید بیشتر از صفر و حداکثر برابر مانده فاکتور باشد.');return}
  const note=prompt('توضیح پرداخت (اختیاری):','')||'';
  r.payments=Array.isArray(r.payments)?r.payments:[];r.payments.push({id:'pay-'+Date.now(),amount:amount,date:new Date().toISOString(),note:note});r.updatedAt=new Date().toISOString();
- saveArchiveData();renderArchive();showStatus('دریافت '+fa(amount)+' تومان ذخیره شد؛ همگام‌سازی در پشت‌صحنه انجام می‌شود.');syncInvoiceRecord(r).then(function(ok){if(!ok)showArchiveSyncStatus('پرداخت روی دستگاه ذخیره شد؛ همگام‌سازی خودکار پس از اتصال دوباره تلاش می‌کند.',true)});
+ saveArchiveData();renderArchive();renderInvoicePaymentPanel();showStatus('دریافت '+fa(amount)+' تومان ذخیره شد؛ همگام‌سازی در پشت‌صحنه انجام می‌شود.');syncInvoiceRecord(r).then(function(ok){if(!ok)showArchiveSyncStatus('پرداخت روی دستگاه ذخیره شد؛ همگام‌سازی خودکار پس از اتصال دوباره تلاش می‌کند.',true)});
 }
 function exportArchive(){
  const payload={app:'mohandes-wallpost-offline-archive',version:1,exportedAt:new Date().toISOString(),invoices:archiveInvoices};
@@ -1044,7 +1051,7 @@ $('#share-invoice').addEventListener('click',shareInvoice);
 $('#copy-invoice').addEventListener('click',copyInvoice);
 
 $('#save-archive').addEventListener('click',saveToArchive);
-$('#archive-search').addEventListener('input',renderArchive);
+$('#archive-search').addEventListener('input',renderArchive);$('#report-period').addEventListener('change',function(){if(this.value==='custom'){renderSalesReport();return}setReportPeriod(this.value)});$('#report-start').addEventListener('change',renderSalesReport);$('#report-end').addEventListener('change',renderSalesReport);$('#invoice-payment-panel').addEventListener('click',function(event){const button=event.target.closest('[data-editor-payment]');if(button)recordPayment(button.dataset.editorPayment)});
 $('#archive-list').addEventListener('click',function(event){
  const load=event.target.closest('[data-load]'),payment=event.target.closest('[data-payment]'),del=event.target.closest('[data-delete-archive]');
  if(load)loadArchive(load.dataset.load);
@@ -1064,6 +1071,7 @@ $('#import-archive').addEventListener('click',function(){$('#archive-file').clic
 $('#archive-file').addEventListener('change',function(){importArchive(this.files&&this.files[0]);this.value=''});
 
 renderAll();renderArchive();
+setReportPeriod('month');
 requestPersistentStorage();
 if(navigator.onLine){
  syncCatalogFromWebsite().then(function(updated){if(updated){renderAll();renderArchive();showStatus('فهرست کالا و قیمت‌های سایت همگام شد. قیمت‌های دستی برنامه حفظ شدند.')}});

@@ -270,7 +270,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
  .footer{padding:7px}
 }
 
-</style>
+.report-panel{margin:10px 0;padding:10px;border:1px solid #e6e2cf;border-radius:10px;background:#fffdf6}.report-controls{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;margin:8px 0}.report-controls label{display:grid;gap:4px;color:#626b76;font-size:9px}.report-controls select,.report-controls input{width:100%;min-width:0;height:34px;padding:5px;border:1px solid #dce1e8;border-radius:7px;background:#fff;font-size:10px}.report-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.report-stat{padding:8px;border:1px solid #e7e9ed;border-radius:8px;background:#fff}.report-stat small{display:block;color:#727b86;font-size:9px}.report-stat strong{display:block;margin-top:4px;font-size:11px;overflow-wrap:anywhere}.report-products{margin-top:8px;padding-top:7px;border-top:1px solid #e5e1d3}.report-products h4{margin:0 0 5px;font-size:10px}.report-product-row{display:flex;justify-content:space-between;gap:8px;padding:5px 2px;border-bottom:1px solid #eee;font-size:9px}.invoice-payment-panel{margin-top:10px;padding:10px;border:1px solid #cfe2d7;border-radius:10px;background:#f6fbf7}.invoice-payment-panel h3{margin:0 0 7px;font-size:12px}.invoice-payment-summary{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:10px}.invoice-payment-history{margin-top:7px;font-size:9px}.invoice-payment-history div{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-top:1px solid #e2eee6}.invoice-payment-panel .btn{margin-top:8px}@media(max-width:600px){.report-controls{grid-template-columns:1fr 1fr}.report-controls label:first-child{grid-column:1/-1}}</style>
 </head>
 <body>
 <div class="app-shell">
@@ -348,7 +348,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
     </div>
    </details>
    <div id="invoice-items" class="invoice-items"><div class="empty"><strong>هنوز کالایی انتخاب نشده است</strong>از فهرست بالا کالا انتخاب کن تا پیش‌فاکتور آماده شود.</div></div>
-   <div class="totals" id="totals" hidden></div>
+   <div class="totals" id="totals" hidden></div><section class="invoice-payment-panel" id="invoice-payment-panel" hidden></section>
    <p class="note">این سند پیش‌فاکتور است، نه صورتحساب رسمی مالیاتی. در صورت فعال‌کردن مالیات، درصد انتخاب‌شده به جمع پس از تخفیف اضافه می‌شود.</p>
    <p class="note" id="refresh-invoice-hint" hidden>با به‌روزرسانی، یک پیش‌فاکتور جدید با قیمت‌های فعلی ساخته می‌شود و نسخهٔ قبلی در بایگانی بدون تغییر باقی می‌ماند. برای نرخ دستی ورق، ابتدا قیمت هر کیلو را در تنظیمات تغییر بده.</p>
    <div class="invoice-actions">
@@ -365,7 +365,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 
   <section class="card archive-section" id="archive-panel">
    <div class="section-head"><h2>بایگانی مشترک فاکتورها و حساب مشتریان</h2><small>ذخیره خودکار در پایگاه داده</small></div>
-   <div class="archive-stats" id="archive-stats"></div>
+   <div class="archive-stats" id="archive-stats"></div><section class="report-panel" aria-labelledby="report-title"><div class="section-head"><h3 id="report-title">گزارش فروش و دریافتی‌ها</h3><small>فروش با تاریخ ثبت فاکتور · دریافتی با تاریخ پرداخت</small></div><div class="report-controls"><label>بازه گزارش<select id="report-period"><option value="month">ماه جاری</option><option value="week">هفته جاری</option><option value="custom">بازه دلخواه</option></select></label><label>از تاریخ<input id="report-start" type="date"></label><label>تا تاریخ<input id="report-end" type="date"></label></div><div id="report-summary" class="report-stats"></div><div class="report-products" id="report-products"></div></section>
    <input class="price-search" id="archive-search" type="search" placeholder="جست‌وجوی شماره فاکتور، نام یا تلفن مشتری">
    <div id="archive-list" class="archive-list"><div class="empty">هنوز فاکتوری در بایگانی ذخیره نشده است.</div></div>
    <div class="ledger-heading"><strong>مانده حساب مشتریان</strong><small>جمع خرید، پرداختی و بدهی</small></div>

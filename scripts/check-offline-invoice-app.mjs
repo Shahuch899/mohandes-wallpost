@@ -528,6 +528,8 @@ try {
   assert.ok(await page.locator('#archive-list .archive-entry').count() >= archiveBeforeSafeImport, 'Importing an older backup must not delete existing invoices')
   assert.equal(await page.locator('[data-archive="archive-rate-locked-001"]').count(), 1, 'Archive import must preserve invoices absent from the backup file')
 
+  assert.ok(await page.locator('#report-period').count(), 'Sales and payment reporting controls must be available');
+  assert.ok(await page.locator('#invoice-payment-panel').count(), 'Invoice editor must contain an inline payment panel');
   const unexpectedApiRequests = apiRequests.filter((url) => !['/api/admin/invoices', '/api/products'].includes(new URL(url).pathname))
   assert.deepEqual(unexpectedApiRequests, [], 'Standalone app may only call the public product catalogue and owner-only shared invoice archive APIs')
   assert.ok(apiRequests.some((url) => new URL(url).pathname === '/api/products'), 'Standalone app must load the live website product catalogue when online')
