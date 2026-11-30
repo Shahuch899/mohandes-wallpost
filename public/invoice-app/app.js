@@ -139,6 +139,17 @@ let activeArchiveSource=restoredActiveRecord?restoredActiveRecord.source||null:n
 let activeArchiveStatus=restoredActiveRecord?restoredActiveRecord.status||null:null;
 let revisionItemSnapshots=restoredActiveRecord&&Array.isArray(restoredActiveRecord.items)?JSON.parse(JSON.stringify(restoredActiveRecord.items)):null;
 let activeGroup='10';
+function resetInvoiceEditorAfterArchiveDelete(){
+ if(autoSaveTimer){window.clearTimeout(autoSaveTimer);autoSaveTimer=null}
+ activeArchiveId=null;activeArchiveSource=null;activeArchiveStatus=null;revisionItemSnapshots=null;
+ invoiceNo=newInvoiceNumber();selected={};quantityDrafts={};
+ antiRust=false;vat=false;vatRate=DEFAULT_VAT_RATE;steelRateEnabled=false;
+ $('#anti-rust').checked=false;$('#vat').checked=false;$('#vat-rate').value=String(vatRate);$('#vat-rate').disabled=true;
+ $('#steel-rate-enabled').checked=false;$('#steel-rate').value=String(steelRatePerKg);$('#steel-rate').disabled=true;
+ $('#buyer-name').value='';$('#buyer-phone').value='';$('#buyer-address').value='';$('#buyer-notes').value='';
+ $('#buyer-fields').open=false;
+ renderAll();
+}
 function saveDraft(){
  const value={version:2,invoiceNo:invoiceNo,activeArchiveId:activeArchiveId,antiRust:antiRust,vat:vat,vatRate:vatRate,steelRateEnabled:steelRateEnabled,steelRatePerKg:steelRatePerKg,selected:selected,buyerName:$('#buyer-name').value,buyerPhone:$('#buyer-phone').value,buyerAddress:$('#buyer-address').value,buyerNotes:$('#buyer-notes').value};
  try{localStorage.setItem(STORAGE_KEY,JSON.stringify(value));$('#save-indicator').textContent='ذخیرهٔ خودکار فعال'}catch(e){$('#save-indicator').textContent='ذخیره‌سازی محدود است'}
@@ -629,7 +640,7 @@ async function syncArchiveWithServer(){
   saveDeletedArchiveIds();
   archiveInvoices=archiveInvoices.filter(function(record){return !deletedSet.has(String(record.id))});
   if(activeArchiveId&&deletedSet.has(String(activeArchiveId))){
-   activeArchiveId=null;activeArchiveSource=null;activeArchiveStatus=null;invoiceNo=newInvoiceNumber();saveDraft();
+   resetInvoiceEditorAfterArchiveDelete();
   }
   const byId=new Map(remote.filter(function(record){return !deletedSet.has(String(record.id))}).map(function(record){return[record.id,record]}));
   const pendingUploads=[];
@@ -974,7 +985,7 @@ $('#archive-list').addEventListener('click',function(event){
    const id=String(del.dataset.deleteArchive);
    deletedArchiveIds=Array.from(new Set(deletedArchiveIds.concat(id)));saveDeletedArchiveIds();
    archiveInvoices=archiveInvoices.filter(function(r){return String(r.id)!==id});
-   if(activeArchiveId===id){activeArchiveId=null;activeArchiveSource=null;activeArchiveStatus=null;invoiceNo=newInvoiceNumber();saveDraft()}
+   if(activeArchiveId===id)resetInvoiceEditorAfterArchiveDelete();
    saveArchiveData();renderArchive();
    showStatus('فاکتور از این دستگاه حذف شد؛ حذف آن در بایگانی مشترک نیز خودکار ثبت می‌شود.');
    if(navigator.onLine)syncArchiveWithServer();
