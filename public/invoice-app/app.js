@@ -275,6 +275,8 @@ function addProduct(id){
 function clearInvoice(){
  if(!Object.keys(selected).length&&!$('#buyer-name').value&&!$('#buyer-phone').value&&!$('#buyer-address').value&&!$('#buyer-notes').value)return;
  if(!confirm('اقلام و اطلاعات این پیش‌فاکتور پاک شود؟ قیمت‌های ویرایش‌شده باقی می‌مانند.'))return;
+ if(activeArchiveId)saveToArchive({automatic:true});
+ if(autoSaveTimer){window.clearTimeout(autoSaveTimer);autoSaveTimer=null}
  selected={};quantityDrafts={};activeArchiveId=null;activeArchiveSource=null;activeArchiveStatus=null;revisionItemSnapshots=null;invoiceNo=newInvoiceNumber();antiRust=false;vat=false;vatRate=DEFAULT_VAT_RATE;steelRateEnabled=false;steelRatePerKg=185000;
  $('#anti-rust').checked=false;$('#vat').checked=false;$('#vat-rate').value=String(vatRate);$('#vat-rate').disabled=true;$('#steel-rate-enabled').checked=false;$('#steel-rate').value='185000';$('#steel-rate').disabled=true;
  $('#buyer-name').value='';$('#buyer-phone').value='';$('#buyer-address').value='';$('#buyer-notes').value='';
@@ -500,6 +502,7 @@ function downloadInvoicePdf(file){
 function shareInvoice(){
  const payload=invoiceSharePayload();
  if(!payload)return;
+ flushInvoiceAutoSave();
  try{
   showStatus('در حال آماده‌سازی فایل PDF پیش‌فاکتور…');
   const file=createInvoicePdfFile();
@@ -691,6 +694,10 @@ function invoiceSnapshot(){
  return {id:activeArchiveId||('inv-'+now.getTime()+'-'+Math.random().toString(36).slice(2,7)),invoiceNo:invoiceNo,date:existing&&existing.date?existing.date:now.toISOString(),updatedAt:now.toISOString(),source:activeArchiveSource||getInvoiceSource(),status:activeArchiveStatus||'issued',buyerName:$('#buyer-name').value.trim(),buyerPhone:$('#buyer-phone').value.trim(),buyerAddress:$('#buyer-address').value.trim(),buyerNotes:$('#buyer-notes').value.trim(),antiRust:antiRust,vat:vat,vatRate:vatRate,steelRateEnabled:steelRateEnabled,steelRatePerKg:steelRatePerKg,selected:selectedSnapshot,items:items,total:totals().total,payments:[]};
 }
 function saveArchiveData(){try{localStorage.setItem(ARCHIVE_KEY,JSON.stringify(archiveInvoices));saveDeletedArchiveIds()}catch(e){showStatus('فضای ذخیره بایگانی کافی نیست؛ فایل پشتیبان بگیر.',true)}}
+function flushInvoiceAutoSave(){
+ if(autoSaveTimer){window.clearTimeout(autoSaveTimer);autoSaveTimer=null;saveToArchive({automatic:true})}
+ else saveDraft();
+}
 function scheduleInvoiceAutoSave(){
  saveDraft();
  if(!Object.keys(selected).length&&!activeArchiveId)return;
@@ -797,6 +804,7 @@ async function refreshArchivedInvoicePrices(){
 }
 function loadArchive(id){
  const r=archiveInvoices.find(function(x){return x.id===id});if(!r)return;
+ flushInvoiceAutoSave();
  revisionItemSnapshots=Array.isArray(r.items)?JSON.parse(JSON.stringify(r.items)):null;
  activeArchiveId=r.id;activeArchiveSource=r.source||null;activeArchiveStatus=r.status||null;invoiceNo=r.invoiceNo;antiRust=!!r.antiRust;vat=!!r.vat;vatRate=Math.max(0,Math.min(100,Math.round(Number.isFinite(Number(r.vatRate))?Number(r.vatRate):DEFAULT_VAT_RATE)));steelRateEnabled=r.steelRateEnabled===true;steelRatePerKg=Math.max(1000,Math.min(10000000,Math.round(numeric(r.steelRatePerKg)||185000)));selected=JSON.parse(JSON.stringify(r.selected||{}));quantityDrafts={};
  if(Array.isArray(r.items)){
@@ -1002,7 +1010,8 @@ if(navigator.onLine){
 }
 window.addEventListener('online',function(){syncCatalogFromWebsite().then(function(updated){if(updated){renderAll();renderArchive()}});syncArchiveWithServer()});
 window.addEventListener('focus',function(){if(navigator.onLine){syncCatalogFromWebsite().then(function(updated){if(updated){renderAll();renderArchive()}});syncArchiveWithServer()}});
-document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&navigator.onLine){syncCatalogFromWebsite().then(function(updated){if(updated){renderAll();renderArchive()}});syncArchiveWithServer()}});
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden'){flushInvoiceAutoSave();return}if(document.visibilityState==='visible'&&navigator.onLine){syncCatalogFromWebsite().then(function(updated){if(updated){renderAll();renderArchive()}});syncArchiveWithServer()}});
+window.addEventListener('pagehide',flushInvoiceAutoSave);
 if('serviceWorker' in navigator){
  let hadController=Boolean(navigator.serviceWorker.controller);
  navigator.serviceWorker.addEventListener('controllerchange',function(){
