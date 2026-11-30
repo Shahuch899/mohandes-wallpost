@@ -577,20 +577,38 @@ function changeAllPrices(){
 function getInvoiceSource(){return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)?'personal-app':'laptop'}
 function sourceLabel(source){return source==='website'?'سایت':source==='laptop'?'لپ‌تاپ':'برنامهٔ شخصی'}
 async function syncInvoiceRecord(record){
- try{
+ if(!record||deletedArchiveIds.includes(String(record.id)))return false;
+ const task=archiveSyncQueue.then(async function(){
   const response=await fetch('/api/admin/invoices',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({source:record.source||getInvoiceSource(),invoice:record})});
   const result=await response.json().catch(function(){return{}});
   if(!response.ok||!result.ok)throw new Error(result.message||'sync failed');
   return true;
+ });
+ archiveSyncQueue=task.catch(function(){});
+ try{return await task}catch(e){return false}
+}
+async function syncDeleteInvoice(id){
+ try{
+  const response=await fetch('/api/admin/invoices',{method:'DELETE',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:String(id)})});
+  const result=await response.json().catch(function(){return{}});
+  if(!response.ok||!result.ok)throw new Error(result.message||'delete failed');
+  return true;
  }catch(e){return false}
 }
+function saveDeletedArchiveIds(){
+ try{localStorage.setItem(DELETED_ARCHIVE_KEY,JSON.stringify(deletedArchiveIds))}catch(e){showStatus('ثبت حذف روی این دستگاه انجام نشد؛ فضای ذخیره‌سازی را بررسی کن.',true)}
+}
 async function syncArchiveWithServer(){
- if(!navigator.onLine){showArchiveSyncStatus('اینترنت در دسترس نیست؛ فاکتورها روی همین گوشی محفوظ هستند.',true);return}
- showArchiveSyncStatus('در حال اتصال امن به بایگانی مشترک…');
+ if(!navigator.onLine){showArchiveSyncStatus('تغییرات روی همین دستگاه ذخیره شده‌اند و با اتصال اینترنت خودکار ارسال می‌شوند.',true);return}
+ showArchiveSyncStatus('در حال ذخیره و به‌روزرسانی خودکار بایگانی…');
  try{
+  let deleteFailures=0,deletedSynced=0;
+  for(const id of deletedArchiveIds){
+   if(await syncDeleteInvoice(id))deletedSynced++;else deleteFailures++;
+  }
   const response=await fetch('/api/admin/invoices?limit=500&offset=0',{credentials:'same-origin',cache:'no-store'});
   const result=await response.json().catch(function(){return{}});
-  if(response.status===401){showArchiveSyncStatus('ورود مدیر معتبر نیست یا منقضی شده است. در سایت دوباره وارد حساب مدیر شو؛ اطلاعات گوشی پاک نمی‌شود.',true);return}
+  if(response.status===401){showArchiveSyncStatus('ورود مدیر لازم است؛ تغییرات روی گوشی محفوظ می‌مانند و پس از ورود خودکار ارسال می‌شوند.',true);return}
   if(response.status===403){showArchiveSyncStatus(result.message||'حساب فعلی دسترسی مدیر اصلی ندارد.',true);return}
   if(!response.ok||!result.ok)throw new Error(result.message||('خطای سرور: '+response.status));
   const remoteRecords=Array.isArray(result.invoices)?result.invoices:(Array.isArray(result.data&&result.data.invoices)?result.data.invoices:[]);
@@ -604,9 +622,17 @@ async function syncArchiveWithServer(){
    if(!Array.isArray(page.invoices)||!page.invoices.length)break;
    remote.push.apply(remote,page.invoices);
   }
-  const byId=new Map(remote.map(function(record){return[record.id,record]}));
+  const deletedSet=new Set(deletedArchiveIds.concat(Array.isArray(result.deletedIds)?result.deletedIds.map(String):[]));
+  deletedArchiveIds=Array.from(deletedSet);
+  saveDeletedArchiveIds();
+  archiveInvoices=archiveInvoices.filter(function(record){return !deletedSet.has(String(record.id))});
+  if(activeArchiveId&&deletedSet.has(String(activeArchiveId))){
+   activeArchiveId=null;activeArchiveSource=null;activeArchiveStatus=null;invoiceNo=newInvoiceNumber();saveDraft();
+  }
+  const byId=new Map(remote.filter(function(record){return !deletedSet.has(String(record.id))}).map(function(record){return[record.id,record]}));
   const pendingUploads=[];
   archiveInvoices.forEach(function(local){
+   if(deletedSet.has(String(local.id)))return;
    const server=byId.get(local.id);
    if(!server){byId.set(local.id,local);if(local.source!=='website')pendingUploads.push(local);return}
    const localTime=new Date(local.updatedAt||local.date||0).getTime();
@@ -618,13 +644,12 @@ async function syncArchiveWithServer(){
   let uploaded=0,failed=0;
   for(const record of pendingUploads){if(await syncInvoiceRecord(record))uploaded++;else failed++}
   renderArchive();
-  if(failed)showArchiveSyncStatus('دریافت '+fa(remote.length)+' فاکتور انجام شد؛ ارسال '+fa(failed)+' فاکتور از گوشی ناموفق بود. اطلاعات محلی محفوظ است.',true);
-  else if(total>0&&!remote.length)showArchiveSyncStatus('سرور '+fa(total)+' رکورد فاکتور گزارش می‌کند، اما محتوای قابل‌خواندن دریافت نشد. اطلاعات محلی دست‌نخورده باقی ماند.',true);
-  else if(!remote.length&&!archiveInvoices.length)showArchiveSyncStatus('اتصال برقرار شد، اما در بایگانی مشترک هیچ فاکتوری ثبت نشده است. داده‌های این گوشی پاک نشده‌اند.',true);
-  else showArchiveSyncStatus('همگام‌سازی انجام شد؛ '+fa(remote.length)+' فاکتور از سرور دریافت شد.'+(uploaded?' '+fa(uploaded)+' فاکتور از گوشی ارسال شد.':''),false);
+  if(deleteFailures)showArchiveSyncStatus('اطلاعات روی گوشی ذخیره شد؛ ارسال '+fa(deleteFailures)+' حذف به سرور پس از اتصال یا ورود مدیر دوباره انجام می‌شود.',true);
+  else if(failed)showArchiveSyncStatus('بایگانی محلی محفوظ است؛ ارسال '+fa(failed)+' فاکتور به سرور در نوبت بعدی تکرار می‌شود.',true);
+  else showArchiveSyncStatus('ذخیره خودکار انجام شد؛ '+fa(archiveInvoices.length)+' فاکتور در بایگانی موجود است.'+(deletedSynced?' · حذف‌ها نیز ثبت شدند.':''),false);
  }catch(e){
   console.error('Invoice archive sync failed:',e);
-  showArchiveSyncStatus('همگام‌سازی ناموفق بود: '+(e&&e.message?e.message:'خطای ناشناخته')+'؛ اطلاعات روی گوشی محفوظ است.',true);
+  showArchiveSyncStatus('ذخیره محلی انجام شد؛ همگام‌سازی خودکار پس از برقراری اتصال دوباره تلاش می‌کند.',true);
  }
 }
 // Expose archive sync before the remaining UI initialization, so the bridge can still invoke it if a later UI handler fails.
