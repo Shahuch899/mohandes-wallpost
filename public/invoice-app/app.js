@@ -5,6 +5,7 @@ const PRICE_KEY='mw_offline_quote_prices_v1';
 const SITE_PRICE_KEY='mw_offline_quote_site_prices_v1';
 const INLINE_PRICE_KEY='mw_offline_quote_inline_price_overrides_v1';
 const ARCHIVE_KEY='mw_offline_quote_archive_v1';
+const DELETED_ARCHIVE_KEY='mw_offline_quote_deleted_archive_v1';
 // archive-v2 keeps invoice and payment history on this device.
 const DEFAULT_VAT_RATE=10;
 const DENSITY=7850;
@@ -126,6 +127,11 @@ if(initial.selected&&typeof initial.selected==='object'){
 let quantityDrafts={};
 let archiveInvoices=readJson(ARCHIVE_KEY,[]);
 if(!Array.isArray(archiveInvoices))archiveInvoices=[];
+let deletedArchiveIds=readJson(DELETED_ARCHIVE_KEY,[]);
+if(!Array.isArray(deletedArchiveIds))deletedArchiveIds=[];
+deletedArchiveIds=Array.from(new Set(deletedArchiveIds.map(String).filter(Boolean)));
+let autoSaveTimer=null;
+let archiveSyncQueue=Promise.resolve();
 let activeArchiveId=null;
 let activeArchiveSource=null;
 let activeArchiveStatus=null;
@@ -357,24 +363,26 @@ function pdfDrawInvoicePage(pageItems,pageIndex,pageCount,invoiceItems){
  pdfDrawText(ctx,'شماره تماس: '+phone,547,217,225,{size:7.1});
  pdfDrawText(ctx,'نشانی پروژه: '+address,547,232,225,{size:6.8});
  pdfDrawText(ctx,'مالیات: '+(vat?fa(vatRate)+'٪ اعمال شده':'اعمال نشده'),547,247,225,{size:7.1});
- // Seven-column product table, matching the printed invoice including discount.
+ // Seven-column Persian invoice table in correct RTL order.
  const x=36,w=523,tableY=270,headH=27,rowH=22;
- const bounds=[36,61,196,236,270,354,420,559];
+ const bounds=[36,173,239,325,359,399,534,559];
  ctx.fillStyle='#fff';ctx.fillRect(x,tableY,w,headH);
- ctx.fillStyle='#fff';ctx.fillRect(x,tableY,w,headH);
- const headers=[['ردیف',48.5,20],['شرح کالا / مشخصات',128.5,125],['مقدار',216,38],['واحد',253,30],['قیمت واحد',312,78],['تخفیف',387,60],['جمع',489.5,125]];
+ const headers=[
+  ['جمع',104.5,125],['تخفیف',206,62],['قیمت واحد',282,80],
+  ['واحد',342,32],['مقدار',379,38],['شرح کالا / مشخصات',466.5,132],['ردیف',546.5,24]
+ ];
  headers.forEach(function(h){pdfDrawText(ctx,h[0],h[1],tableY+18,h[2],{size:6.6,weight:'bold',align:'center',color:'#222'})});
  let y=tableY+headH;
  pageItems.forEach(function(item,index){
   ctx.fillStyle=index%2===0?'#fff':'#f7f7f7';ctx.fillRect(x,y,w,rowH);
-  pdfDrawText(ctx,fa(pageIndex*14+index+1),48.5,y+14,20,{size:6.5,align:'center'});
-  pdfDrawText(ctx,item.name,190,y+10,122,{size:6.7,weight:'bold'});
-  pdfDrawText(ctx,item.dimensions||'—',190,y+18,122,{size:5.6,color:muted});
-  pdfDrawText(ctx,fa(item.quantity),216,y+14,38,{size:6.5,align:'center'});
-  pdfDrawText(ctx,item.unit||'عدد',253,y+14,30,{size:6.2,align:'center'});
-  pdfDrawText(ctx,item.unitPriceLabel,350,y+14,75,{size:6.1,align:'center'});
-  pdfDrawText(ctx,item.discountLabel||'—',417,y+14,62,{size:6.1,align:'center'});
-  pdfDrawText(ctx,item.amountLabel,553,y+14,124,{size:6.3,weight:'bold',align:'right'});
+  pdfDrawText(ctx,item.amountLabel,104.5,y+14,125,{size:6.3,weight:'bold',align:'center'});
+  pdfDrawText(ctx,item.discountLabel||'—',206,y+14,62,{size:6.1,align:'center'});
+  pdfDrawText(ctx,item.unitPriceLabel,282,y+14,80,{size:6.1,align:'center'});
+  pdfDrawText(ctx,item.unit||'عدد',342,y+14,32,{size:6.2,align:'center'});
+  pdfDrawText(ctx,fa(item.quantity),379,y+14,38,{size:6.5,align:'center'});
+  pdfDrawText(ctx,item.name,526,y+9,132,{size:6.7,weight:'bold',align:'right'});
+  pdfDrawText(ctx,item.dimensions||'—',526,y+17,132,{size:5.6,color:muted,align:'right'});
+  pdfDrawText(ctx,fa(pageIndex*14+index+1),546.5,y+14,24,{size:6.5,align:'center'});
   pdfDrawLine(ctx,x,y+rowH,x+w,y+rowH,'#d6d6d6',.5);
   y+=rowH;
  });
