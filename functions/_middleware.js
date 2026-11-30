@@ -29,7 +29,7 @@ const API_METHODS = {
   '/api/admin/setup-code': ['POST'],
   '/api/admin/setup-verify': ['POST'],
   '/api/admin/pricing': ['GET', 'PUT', 'POST'],
-  '/api/admin/invoices': ['GET', 'POST', 'PUT'],
+  '/api/admin/invoices': ['GET', 'POST', 'PUT', 'DELETE'],
   '/api/invoice-request': ['POST'],
   '/api/db-check': ['GET'],
 }
