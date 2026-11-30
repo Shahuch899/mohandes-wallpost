@@ -67,7 +67,8 @@ async function saveRecord(db, record, source, status) {
   const now = new Date().toISOString()
   await db.prepare(`INSERT INTO invoices
     (id, invoice_no, source, status, buyer_name, buyer_phone, buyer_address, total_toman, invoice_json, created_at, updated_at)
-    VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?10)
+    SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?10
+    WHERE NOT EXISTS (SELECT 1 FROM invoice_deletions WHERE id = ?1)
     ON CONFLICT(id) DO UPDATE SET
       invoice_no = excluded.invoice_no,
       source = excluded.source,
@@ -186,6 +187,8 @@ export async function onRequestDelete({ request, env }) {
   try {
     await ensureInvoiceTables(env.DB)
     const existing = await env.DB.prepare('SELECT invoice_no FROM invoices WHERE id = ?1 LIMIT 1').bind(id).first()
+    const previousDeletion = await env.DB.prepare('SELECT id FROM invoice_deletions WHERE id = ?1 LIMIT 1').bind(id).first()
+    if (!existing && previousDeletion) return jsonResponse({ ok: true, id, alreadyDeleted: true })
     const deletedAt = new Date().toISOString()
     await env.DB.batch([
       env.DB.prepare('INSERT INTO invoice_deletions (id, deleted_at) VALUES (?1, ?2) ON CONFLICT(id) DO UPDATE SET deleted_at = excluded.deleted_at').bind(id, deletedAt),
