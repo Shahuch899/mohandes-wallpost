@@ -130,15 +130,17 @@ if(!Array.isArray(archiveInvoices))archiveInvoices=[];
 let deletedArchiveIds=readJson(DELETED_ARCHIVE_KEY,[]);
 if(!Array.isArray(deletedArchiveIds))deletedArchiveIds=[];
 deletedArchiveIds=Array.from(new Set(deletedArchiveIds.map(String).filter(Boolean)));
+archiveInvoices=archiveInvoices.filter(function(record){return !deletedArchiveIds.includes(String(record.id))});
 let autoSaveTimer=null;
 let archiveSyncQueue=Promise.resolve();
-let activeArchiveId=null;
-let activeArchiveSource=null;
-let activeArchiveStatus=null;
-let revisionItemSnapshots=null;
+const restoredActiveRecord=archiveInvoices.find(function(record){return String(record.id)===String(initial.activeArchiveId||'')});
+let activeArchiveId=restoredActiveRecord?restoredActiveRecord.id:null;
+let activeArchiveSource=restoredActiveRecord?restoredActiveRecord.source||null:null;
+let activeArchiveStatus=restoredActiveRecord?restoredActiveRecord.status||null:null;
+let revisionItemSnapshots=restoredActiveRecord&&Array.isArray(restoredActiveRecord.items)?JSON.parse(JSON.stringify(restoredActiveRecord.items)):null;
 let activeGroup='10';
 function saveDraft(){
- const value={version:2,invoiceNo:invoiceNo,antiRust:antiRust,vat:vat,vatRate:vatRate,steelRateEnabled:steelRateEnabled,steelRatePerKg:steelRatePerKg,selected:selected,buyerName:$('#buyer-name').value,buyerPhone:$('#buyer-phone').value,buyerAddress:$('#buyer-address').value,buyerNotes:$('#buyer-notes').value};
+ const value={version:2,invoiceNo:invoiceNo,activeArchiveId:activeArchiveId,antiRust:antiRust,vat:vat,vatRate:vatRate,steelRateEnabled:steelRateEnabled,steelRatePerKg:steelRatePerKg,selected:selected,buyerName:$('#buyer-name').value,buyerPhone:$('#buyer-phone').value,buyerAddress:$('#buyer-address').value,buyerNotes:$('#buyer-notes').value};
  try{localStorage.setItem(STORAGE_KEY,JSON.stringify(value));$('#save-indicator').textContent='ذخیرهٔ خودکار فعال'}catch(e){$('#save-indicator').textContent='ذخیره‌سازی محدود است'}
 }
 function showStatus(message,error){$('#status-message').textContent=message;$('#status-message').style.color=error?'#a63d35':'#25674d'}
