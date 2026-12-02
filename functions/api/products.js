@@ -136,6 +136,7 @@ export async function onRequestGet({ env }) {
     updatedAt: PRICE_UPDATED_LABEL,
     pricingMode: settings.mode,
     basePricePerKg: Math.round(basePrice),
+    costOverheadPercent: Number(settings.costOverheadPercent ?? 10),
     products: catalog,
   }, 200, {
     // Pricing is administrator-editable; never let a CDN serve an old price after a save.
