@@ -61,6 +61,7 @@ permissions:
   contents: read
 
 jobs:
+  # Keep the offline-app regression in sync with invoice snapshot and PDF-sharing behavior.
   invoice-print:
     runs-on: ubuntu-latest
     steps:
