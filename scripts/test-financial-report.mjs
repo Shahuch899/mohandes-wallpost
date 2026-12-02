@@ -80,4 +80,28 @@ const sourceSummary = Object.fromEntries(report.bySource.map((item) => [item.sou
 assert.equal(sourceSummary['personal-app'].received, 300)
 assert.equal(sourceSummary.website.received, 300, 'Submitted requests must not be counted as received sales')
 
+const legacyReport = buildFinancialReport([{
+  source: 'personal-app',
+  status: 'issued',
+  total_toman: 900,
+  created_at: '2026-10-01T10:00:00.000Z',
+  invoice_json: JSON.stringify({ date: '2026-10-01T10:00:00.000Z', items: [{ quantity: 1, lineTotal: 900 }] }),
+}])
+assert.equal(legacyReport.totals.profitMissingCount, 1, 'Old invoices without a saved steel rate must not receive invented profit estimates')
+assert.equal(legacyReport.totals.profit, 0)
+
+const hardwareReport = buildFinancialReport([{
+  source: 'personal-app',
+  status: 'issued',
+  total_toman: 500,
+  created_at: '2026-10-02T10:00:00.000Z',
+  invoice_json: JSON.stringify({
+    date: '2026-10-02T10:00:00.000Z',
+    profitSnapshot: { version: 1, steelRatePerKg: 100, overheadPercent: 10 },
+    items: [{ quantity: 1, weightKg: 0, lineTotal: 500 }],
+  }),
+}])
+assert.equal(hardwareReport.totals.uncostedSales, 500, 'Hardware without a purchase cost is excluded from profit')
+assert.equal(hardwareReport.totals.profit, 0)
+
 console.log('PASS: invoice sales use issue dates, receipts use payment dates, and outstanding balances stay with their invoice cohort.')
