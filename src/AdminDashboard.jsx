@@ -582,7 +582,7 @@ export default function AdminDashboard() {
                     </table>
                   </div>
                 ) : <div className="mw-admin-state">{financialReport.note}</div>}
-                <small className="mw-admin-notice">{financialReport.totals.profitMissingCount ? `سود ${fa(financialReport.totals.profitMissingCount)} فاکتور قدیمی به دلیل نداشتن وزن و نرخ آهن ذخیره‌شده قابل محاسبه نیست؛ برای جلوگیری از عددسازی، از سود حذف شده‌اند. ` : ''}{financialReport.totals.uncostedSales ? `فروش ${fa(financialReport.totals.uncostedSales)} تومان از اتصالاتی که بهای خریدشان ثبت نشده، در سود لحاظ نشده است. ` : ''}{financialReport.truncated ? 'گزارش به ۱۰٬۰۰۰ فاکتور اخیر محدود شده است.' : financialReport.note}</small>
+                <small className="mw-admin-notice">{financialReport.totals.profitMissingCount ? `سود ${fa(financialReport.totals.profitMissingCount)} فاکتور به دلیل ثبت‌نشدن وزن یا نرخ آهن در زمان صدور محاسبه نشده است؛ برای جلوگیری از برآورد نادرست، از سود حذف شده‌اند. ` : ''}{financialReport.totals.uncostedSales ? `فروش ${fa(financialReport.totals.uncostedSales)} تومان از اتصالاتی که بهای خریدشان ثبت نشده، در سود لحاظ نشده است. ` : ''}{financialReport.truncated ? 'گزارش به ۱۰٬۰۰۰ فاکتور اخیر محدود شده است.' : financialReport.note}</small>
               </>
             ) : null}
           </section>
