@@ -4,6 +4,7 @@ const STORAGE_KEY='mw_offline_quote_app_v1';
 const PRICE_KEY='mw_offline_quote_prices_v1';
 const SITE_PRICE_KEY='mw_offline_quote_site_prices_v1';
 const INLINE_PRICE_KEY='mw_offline_quote_inline_price_overrides_v1';
+const COST_SETTINGS_KEY='mw_invoice_profit_cost_settings_v1';
 const ARCHIVE_KEY='mw_offline_quote_archive_v1';
 const DELETED_ARCHIVE_KEY='mw_offline_quote_deleted_archive_v1';
 // archive-v2 keeps invoice and payment history on this device.
@@ -64,6 +65,9 @@ function loadPriceBook(){
  return result;
 }
 let prices=loadPriceBook();
+const savedCostSettings=readJson(COST_SETTINGS_KEY,{});
+let catalogSteelRatePerKg=Math.max(1000,Math.min(10000000,Math.round(numeric(savedCostSettings.steelRatePerKg)||185000)));
+let catalogCostOverheadPercent=Math.max(0,Math.min(100,Number.isFinite(Number(savedCostSettings.overheadPercent))?Number(savedCostSettings.overheadPercent):10));
 let inlinePriceOverrides=readJson(INLINE_PRICE_KEY,{});
 if(!inlinePriceOverrides||typeof inlinePriceOverrides!=='object'||Array.isArray(inlinePriceOverrides))inlinePriceOverrides={};
 function savePrices(){try{localStorage.setItem(PRICE_KEY,JSON.stringify(prices));$('#save-indicator').textContent='قیمت‌ها ذخیره شد'}catch(e){showStatus('ذخیره قیمت‌ها در این مرورگر امکان‌پذیر نیست. از پشتیبان استفاده کن.',true)}}
@@ -85,6 +89,11 @@ async function syncCatalogFromWebsite(){
   const oldById=byId,previousPrices=prices,previousSitePrices=readJson(SITE_PRICE_KEY,{}),nextSitePrices={};
   const nextCatalog=payload.products.filter(function(p){return p&&typeof p.id==='string'&&p.id&&Number.isFinite(Number(p.priceToman))});
   if(!nextCatalog.length)throw new Error('empty catalog');
+  const nextSteelRate=Number(payload.basePricePerKg);
+  const nextOverhead=Number(payload.costOverheadPercent);
+  if(Number.isFinite(nextSteelRate)&&nextSteelRate>=1000&&nextSteelRate<=10000000)catalogSteelRatePerKg=Math.round(nextSteelRate);
+  if(Number.isFinite(nextOverhead)&&nextOverhead>=0&&nextOverhead<=100)catalogCostOverheadPercent=nextOverhead;
+  try{localStorage.setItem(COST_SETTINGS_KEY,JSON.stringify({steelRatePerKg:catalogSteelRatePerKg,overheadPercent:catalogCostOverheadPercent}))}catch(e){}
   const nextPrices={};
   nextCatalog.forEach(function(p){
    const old=oldById[p.id],saved=previousPrices[p.id]||{};
@@ -120,7 +129,7 @@ if(initial.selected&&typeof initial.selected==='object'){
  Object.keys(initial.selected).forEach(function(id){
   const item=initial.selected[id];
   if(byId[id]&&item&&typeof item==='object'){
-   selected[id]={quantity:Math.max(1,Math.min(999,Math.floor(numeric(item.quantity)||1))),basePrice:Math.max(0,numeric(item.basePrice)||prices[id].base),rustPrice:Math.max(0,numeric(item.rustPrice)||prices[id].rust),discount:Math.max(0,numeric(item.discount)||0)};
+   selected[id]={quantity:Math.max(1,Math.min(999,Math.floor(numeric(item.quantity)||1))),basePrice:Math.max(0,numeric(item.basePrice)||prices[id].base),rustPrice:Math.max(0,numeric(item.rustPrice)||prices[id].rust),discount:Math.max(0,numeric(item.discount)||0),weightKg:Math.max(0,numeric(item.weightKg??(initial.activeArchiveId?0:byId[id].weight))||0)};
   }
  });
 }
@@ -304,7 +313,7 @@ function addProduct(id){
  const quantity=Math.max(1,Math.min(999,Math.floor(numeric(input?input.value:quantityDrafts[id])||1)));
  quantityDrafts[id]=String(quantity);
  if(selected[id])selected[id].quantity=quantity;
- else selected[id]={quantity:quantity,basePrice:effectivePrice(p,'base'),rustPrice:effectivePrice(p,'rust'),discount:0};
+ else selected[id]={quantity:quantity,basePrice:effectivePrice(p,'base'),rustPrice:effectivePrice(p,'rust'),discount:0,weightKg:Math.max(0,Number(p.weight)||0)};
  renderInvoice();scheduleInvoiceAutoSave();showStatus('کالا اضافه شد و ذخیرهٔ خودکار فعال است.');
 }
 function clearInvoice(){
@@ -751,9 +760,16 @@ function invoiceSnapshot(){
   const product=getInvoiceProduct(id),item=selectedSnapshot[id],unitPrice=currentUnit(item,id);
   return {id:id,name:product.name,dimensions:product.dimensions,unit:product.unit,quantity:item.quantity,
    unitPrice:unitPrice,basePrice:Number(item.basePrice)||0,rustPrice:Number(item.rustPrice)||0,
+   weightKg:Math.max(0,numeric(item.weightKg)||0),
    discount:Number(item.discount)||0,lineTotal:Math.max(0,unitPrice*item.quantity-(Number(item.discount)||0))};
  });
- return {id:activeArchiveId||('inv-'+now.getTime()+'-'+Math.random().toString(36).slice(2,7)),invoiceNo:invoiceNo,date:existing&&existing.date?existing.date:now.toISOString(),updatedAt:now.toISOString(),source:activeArchiveSource||getInvoiceSource(),status:activeArchiveStatus||'issued',buyerName:$('#buyer-name').value.trim(),buyerPhone:$('#buyer-phone').value.trim(),buyerAddress:$('#buyer-address').value.trim(),buyerNotes:$('#buyer-notes').value.trim(),antiRust:antiRust,vat:vat,vatRate:vatRate,steelRateEnabled:steelRateEnabled,steelRatePerKg:steelRatePerKg,selected:selectedSnapshot,items:items,total:totals().total,payments:[]};
+ const oldProfitSnapshot=existing&&existing.profitSnapshot;
+ const profitSnapshot=existing
+  ? (oldProfitSnapshot&&Number(oldProfitSnapshot.version)===1
+    ? {version:1,steelRatePerKg:Number(oldProfitSnapshot.steelRatePerKg),overheadPercent:Number(oldProfitSnapshot.overheadPercent)}
+    : null)
+  : {version:1,steelRatePerKg:steelRateEnabled?steelRatePerKg:catalogSteelRatePerKg,overheadPercent:catalogCostOverheadPercent};
+ return {id:activeArchiveId||('inv-'+now.getTime()+'-'+Math.random().toString(36).slice(2,7)),invoiceNo:invoiceNo,date:existing&&existing.date?existing.date:now.toISOString(),updatedAt:now.toISOString(),source:activeArchiveSource||getInvoiceSource(),status:activeArchiveStatus||'issued',buyerName:$('#buyer-name').value.trim(),buyerPhone:$('#buyer-phone').value.trim(),buyerAddress:$('#buyer-address').value.trim(),buyerNotes:$('#buyer-notes').value.trim(),antiRust:antiRust,vat:vat,vatRate:vatRate,steelRateEnabled:steelRateEnabled,steelRatePerKg:steelRatePerKg,selected:selectedSnapshot,items:items,profitSnapshot:profitSnapshot,total:totals().total,payments:[]};
 }
 function saveArchiveData(){try{localStorage.setItem(ARCHIVE_KEY,JSON.stringify(archiveInvoices));saveDeletedArchiveIds()}catch(e){showStatus('فضای ذخیره بایگانی کافی نیست؛ فایل پشتیبان بگیر.',true)}}
 function flushInvoiceAutoSave(){
@@ -844,6 +860,7 @@ async function refreshArchivedInvoicePrices(){
    if(!product||!prices[id]){skipped++;return}
    selected[id].basePrice=effectivePrice(product,'base');
    selected[id].rustPrice=effectivePrice(product,'rust');
+   selected[id].weightKg=Math.max(0,Number(product.weight)||0);
    refreshed++;
   });
   if(!refreshed){
@@ -875,10 +892,15 @@ function loadArchive(id){
  activeArchiveId=r.id;activeArchiveSource=r.source||null;activeArchiveStatus=r.status||null;invoiceNo=r.invoiceNo;antiRust=!!r.antiRust;vat=!!r.vat;vatRate=Math.max(0,Math.min(100,Math.round(Number.isFinite(Number(r.vatRate))?Number(r.vatRate):DEFAULT_VAT_RATE)));steelRateEnabled=r.steelRateEnabled===true;steelRatePerKg=Math.max(1000,Math.min(10000000,Math.round(numeric(r.steelRatePerKg)||185000)));selected=JSON.parse(JSON.stringify(r.selected||{}));quantityDrafts={};
  if(Array.isArray(r.items)){
   r.items.forEach(function(item){
-   if(!item||!item.id||selected[item.id])return;
+   if(!item||!item.id)return;
+   const weightKg=Math.max(0,numeric(item.weightKg)||0);
+   if(selected[item.id]){
+    if(item.weightKg!=null)selected[item.id].weightKg=weightKg;
+    return;
+   }
    const base=Math.max(0,numeric(item.basePrice??item.basePriceToman??item.unitPrice??item.priceToman)||0);
    const rust=Math.max(0,numeric(item.rustPrice??item.priceTomanWithAntiRust??item.unitPrice??base)||base);
-   selected[item.id]={quantity:Math.max(1,Math.min(999,Math.floor(numeric(item.quantity)||1))),basePrice:base,rustPrice:rust,discount:Math.max(0,numeric(item.discount)||0)};
+   selected[item.id]={quantity:Math.max(1,Math.min(999,Math.floor(numeric(item.quantity)||1))),basePrice:base,rustPrice:rust,discount:Math.max(0,numeric(item.discount)||0),weightKg:weightKg};
   });
  }
  $('#anti-rust').checked=antiRust;$('#vat').checked=vat;$('#vat-rate').value=String(vatRate);$('#vat-rate').disabled=!vat;$('#steel-rate-enabled').checked=steelRateEnabled;$('#steel-rate').value=String(steelRatePerKg);$('#steel-rate').disabled=!steelRateEnabled;$('#buyer-name').value=r.buyerName||'';$('#buyer-phone').value=r.buyerPhone||'';$('#buyer-address').value=r.buyerAddress||'';$('#buyer-notes').value=r.buyerNotes||'';
