@@ -3,11 +3,6 @@ function safeAmount(value) {
   return Number.isFinite(amount) ? Math.max(0, amount) : 0
 }
 
-function signedAmount(value) {
-  const amount = Number(value)
-  return Number.isFinite(amount) ? amount : 0
-}
-
 function monthKey(value, fallback = 'نامشخص') {
   const text = String(value || '')
   const direct = text.match(/^(\\d{4}-\\d{2})/)
