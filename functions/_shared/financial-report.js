@@ -12,7 +12,46 @@ function monthKey(value, fallback = 'نامشخص') {
 }
 
 function emptyMonth(month) {
-  return { month, count: 0, requests: 0, requestValue: 0, sales: 0, received: 0, outstanding: 0 }
+  return {
+    month, count: 0, requests: 0, requestValue: 0, sales: 0, received: 0, outstanding: 0,
+    profitSales: 0, steelCost: 0, profit: 0, steelWeightKg: 0, uncostedSales: 0,
+    profitInvoiceCount: 0, profitMissingCount: 0,
+  }
+}
+
+function calculateInvoiceProfit(invoice = {}) {
+  const snapshot = invoice.profitSnapshot
+  if (!snapshot || Number(snapshot.version) !== 1 || !Array.isArray(invoice.items)) return null
+  const steelRatePerKg = Number(snapshot.steelRatePerKg)
+  const overheadPercent = Number(snapshot.overheadPercent)
+  if (!Number.isFinite(steelRatePerKg) || steelRatePerKg <= 0 ||
+      !Number.isFinite(overheadPercent) || overheadPercent < 0 || overheadPercent > 100) return null
+
+  let steelWeightKg = 0
+  let profitSales = 0
+  let uncostedSales = 0
+  for (const item of invoice.items) {
+    const quantity = Math.max(0, Number(item?.quantity) || 0)
+    const weightKg = Math.max(0, Number(item?.weightKg) || 0)
+    const lineTotal = safeAmount(item?.lineTotal)
+    if (weightKg > 0) {
+      steelWeightKg += weightKg * quantity
+      profitSales += lineTotal
+    } else {
+      // Hardware without a recorded purchase cost is intentionally excluded from profit.
+      uncostedSales += lineTotal
+    }
+  }
+
+  const steelMaterialCost = steelWeightKg * steelRatePerKg
+  const steelCost = steelMaterialCost * (1 + overheadPercent / 100)
+  return {
+    steelWeightKg,
+    profitSales,
+    uncostedSales,
+    steelCost,
+    profit: profitSales - steelCost,
+  }
 }
 
 export function buildFinancialReport(rows = []) {
@@ -21,6 +60,13 @@ export function buildFinancialReport(rows = []) {
   let submittedTotal = 0
   let submittedCount = 0
   let issuedCount = 0
+  let totalProfitSales = 0
+  let totalSteelCost = 0
+  let totalProfit = 0
+  let totalSteelWeightKg = 0
+  let totalUncostedSales = 0
+  let profitInvoiceCount = 0
+  let profitMissingCount = 0
   const byMonth = new Map()
   const bySource = new Map()
 
@@ -59,6 +105,25 @@ export function buildFinancialReport(rows = []) {
       // independent of when their payments arrived.
       issueEntry.outstanding += Math.max(0, total - paid)
 
+      const profit = calculateInvoiceProfit(invoice)
+      if (profit) {
+        totalProfitSales += profit.profitSales
+        totalSteelCost += profit.steelCost
+        totalProfit += profit.profit
+        totalSteelWeightKg += profit.steelWeightKg
+        totalUncostedSales += profit.uncostedSales
+        profitInvoiceCount += 1
+        issueEntry.profitSales += profit.profitSales
+        issueEntry.steelCost += profit.steelCost
+        issueEntry.profit += profit.profit
+        issueEntry.steelWeightKg += profit.steelWeightKg
+        issueEntry.uncostedSales += profit.uncostedSales
+        issueEntry.profitInvoiceCount += 1
+      } else {
+        profitMissingCount += 1
+        issueEntry.profitMissingCount += 1
+      }
+
       for (const payment of payments) {
         const paymentAmount = safeAmount(payment?.amount)
         if (!paymentAmount) continue
@@ -77,6 +142,15 @@ export function buildFinancialReport(rows = []) {
     bySource.set(source, sourceEntry)
   }
 
+  const roundedMonths = [...byMonth.values()].map((month) => ({
+    ...month,
+    steelWeightKg: Number(month.steelWeightKg.toFixed(3)),
+    steelCost: Math.round(month.steelCost),
+    profit: Math.round(month.profit),
+    profitSales: Math.round(month.profitSales),
+    uncostedSales: Math.round(month.uncostedSales),
+  }))
+
   return {
     totals: {
       invoiceCount: rows.length,
@@ -86,8 +160,15 @@ export function buildFinancialReport(rows = []) {
       outstanding: Math.max(0, totalSales - totalReceived),
       submittedCount,
       issuedCount,
+      profitSales: Math.round(totalProfitSales),
+      steelCost: Math.round(totalSteelCost),
+      profit: Math.round(totalProfit),
+      steelWeightKg: Number(totalSteelWeightKg.toFixed(3)),
+      uncostedSales: Math.round(totalUncostedSales),
+      profitInvoiceCount,
+      profitMissingCount,
     },
-    byMonth: [...byMonth.values()].sort((a, b) => b.month.localeCompare(a.month)).slice(0, 12),
+    byMonth: roundedMonths.sort((a, b) => b.month.localeCompare(a.month)).slice(0, 12),
     bySource: [...bySource.values()],
   }
 }

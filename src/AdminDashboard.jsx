@@ -550,7 +550,7 @@ export default function AdminDashboard() {
             <div className="mw-admin-panel-heading">
               <div>
                 <h3>گزارش مالی</h3>
-                <p>خلاصه فروش، دریافتی و مانده بر اساس فاکتورهای ثبت‌شده در بایگانی مشترک.</p>
+                <p>فروش و دریافت بر اساس تاریخ واقعی؛ سود برآوردی بر پایه وزن ورق و نرخ آهن ذخیره‌شده در هر فاکتور. اتصالات فاقد بهای خرید جداگانه‌اند.</p>
               </div>
               <button type="button" className="mw-admin-refresh" onClick={loadFinancialReport} disabled={financialReportLoading}>
                 {financialReportLoading ? 'در حال دریافت…' : 'به‌روزرسانی گزارش'}
@@ -564,6 +564,9 @@ export default function AdminDashboard() {
                   <article><span>مجموع فروش قطعی</span><strong>{fa(financialReport.totals.totalSales)} تومان</strong><small>فقط فاکتورهای صادرشده</small></article>
                   <article><span>مجموع دریافتی</span><strong>{fa(financialReport.totals.totalReceived)} تومان</strong><small>پرداخت‌های ثبت‌شده</small></article>
                   <article><span>مانده حساب</span><strong>{fa(financialReport.totals.outstanding)} تومان</strong><small>فروش منهای دریافتی</small></article>
+                  <article><span>سود برآوردی ورق‌کاری</span><strong>{fa(financialReport.totals.profit)} تومان</strong><small>فروش اقلام ورق‌کاری بدون مالیات منهای بهای آهن</small></article>
+                  <article><span>بهای تمام‌شده آهن</span><strong>{fa(financialReport.totals.steelCost)} تومان</strong><small>وزن × نرخ زمان فاکتور + هزینه جانبی</small></article>
+                  <article><span>وزن آهن مصرفی</span><strong>{fa(financialReport.totals.steelWeightKg)} کیلوگرم</strong><small>وزن ثبت‌شده اقلام ورق‌کاری</small></article>
                 </div>
                 <div className="mw-admin-invoice-summary">
                   <span>درخواست‌های پیش‌فاکتور <strong>{fa(financialReport.totals.submittedCount)}</strong> · مبلغ پیشنهادی: <strong>{fa(financialReport.totals.submittedTotal)} تومان</strong></span>
@@ -572,14 +575,14 @@ export default function AdminDashboard() {
                 {financialReport.byMonth?.length ? (
                   <div className="mw-admin-table-wrap">
                     <table>
-                      <thead><tr><th>ماه صدور / دریافت</th><th>فاکتور/درخواست</th><th>مبلغ درخواست‌ها</th><th>فروش صادرشده</th><th>دریافتی در همان ماه</th><th>مانده فاکتورهای همان ماه</th></tr></thead>
+                      <thead><tr><th>ماه صدور / دریافت</th><th>فاکتور/درخواست</th><th>مبلغ درخواست‌ها</th><th>فروش صادرشده</th><th>دریافتی در همان ماه</th><th>مانده فاکتورهای همان ماه</th><th>وزن آهن (کیلو)</th><th>بهای آهن + هزینه جانبی</th><th>سود برآوردی (بدون مالیات)</th><th>فروش اتصالات بدون بهای خرید</th></tr></thead>
                       <tbody>{financialReport.byMonth.map((item) => (
-                        <tr key={item.month}><td>{item.month}</td><td>{fa(item.count)} ({fa(item.requests)} درخواست)</td><td>{fa(item.requestValue)} تومان</td><td>{fa(item.sales)} تومان</td><td>{fa(item.received)} تومان</td><td>{fa(item.outstanding)} تومان</td></tr>
+                        <tr key={item.month}><td>{item.month}</td><td>{fa(item.count)} ({fa(item.requests)} درخواست)</td><td>{fa(item.requestValue)} تومان</td><td>{fa(item.sales)} تومان</td><td>{fa(item.received)} تومان</td><td>{fa(item.outstanding)} تومان</td><td>{fa(item.steelWeightKg)}</td><td>{fa(item.steelCost)} تومان</td><td>{fa(item.profit)} تومان</td><td>{fa(item.uncostedSales)} تومان</td></tr>
                       ))}</tbody>
                     </table>
                   </div>
                 ) : <div className="mw-admin-state">{financialReport.note}</div>}
-                <small className="mw-admin-notice">{financialReport.truncated ? 'گزارش به ۱۰٬۰۰۰ فاکتور اخیر محدود شده است.' : financialReport.note}</small>
+                <small className="mw-admin-notice">{financialReport.totals.profitMissingCount ? `سود ${fa(financialReport.totals.profitMissingCount)} فاکتور به دلیل ثبت‌نشدن وزن یا نرخ آهن در زمان صدور محاسبه نشده است؛ برای جلوگیری از برآورد نادرست، از سود حذف شده‌اند. ` : ''}{financialReport.totals.uncostedSales ? `فروش ${fa(financialReport.totals.uncostedSales)} تومان از اتصالاتی که بهای خریدشان ثبت نشده، در سود لحاظ نشده است. ` : ''}{financialReport.truncated ? 'گزارش به ۱۰٬۰۰۰ فاکتور اخیر محدود شده است.' : financialReport.note}</small>
               </>
             ) : null}
           </section>
@@ -695,6 +698,7 @@ export default function AdminDashboard() {
                   <label><span>درصد افزایش تولید، هزینه و سود</span><input type="number" min="-100" max="500" step="0.5" value={Number(pricing.markupRate || 0) * 100} onChange={(e) => changePricing('markupRate', Number(e.target.value) / 100)} /><small>مثلاً ۳۵٪ یعنی ضرب قیمت مواد در ۱٫۳۵</small></label>
                   <label><span>درصد پرت ورق</span><input type="number" min="0" max="100" step="0.1" value={Number(pricing.wasteRate || 0) * 100} onChange={(e) => changePricing('wasteRate', Number(e.target.value) / 100)} /></label>
                   <label><span>هزینه ضدزنگ (تومان/کیلو)</span><input type="number" min="0" max="10000000" step="1000" value={pricing.antiRustPerKg} onChange={(e) => changePricing('antiRustPerKg', e.target.value)} /></label>
+                  <label><span>درصد هزینه جانبی بهای آهن برای محاسبه سود</span><input type="number" min="0" max="100" step="0.5" value={Number(pricing.costOverheadPercent ?? 10)} onChange={(e) => changePricing('costOverheadPercent', Number(e.target.value))} /><small>مثلاً ۱۰٪ به هزینه وزن آهن × نرخ هر کیلو اضافه می‌شود؛ در فاکتورهای جدید ذخیره می‌شود.</small></label>
                 </div>
                 <div className="mw-admin-price-preview">
                   <span>قیمت پایه مؤثر هر کیلو</span>

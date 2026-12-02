@@ -255,6 +255,18 @@ try {
   assert.ok(pdfShareCheck.size > 1000, 'Generated PDF must contain invoice content')
   assert.equal(pdfShareCheck.header, '%PDF-1.4', 'Generated file must have a valid PDF header')
   assert.equal(pdfShareCheck.includesVat, true, 'Shared summary must include its VAT line')
+  const profitSnapshotCheck = await page.evaluate(() => {
+    const records = JSON.parse(localStorage.getItem('mw_offline_quote_archive_v1') || '[]')
+    const record = records.find((item) => item.buyerName === 'آزمایش پیش‌فاکتور آفلاین')
+    return record ? {
+      snapshot: record.profitSnapshot,
+      steelWeightKg: record.items?.reduce((sum, item) => sum + Number(item.weightKg || 0) * Number(item.quantity || 0), 0),
+    } : null
+  })
+  assert.ok(profitSnapshotCheck?.snapshot?.version === 1, 'New invoices must save a versioned steel-cost snapshot')
+  assert.ok(profitSnapshotCheck.steelWeightKg > 0, 'New sheet-metal invoice items must preserve their theoretical steel weight')
+  assert.ok(profitSnapshotCheck.snapshot.steelRatePerKg >= 1000, 'New invoices must preserve the raw steel rate active at issue time')
+  assert.equal(profitSnapshotCheck.snapshot.overheadPercent, 10, 'New invoices must preserve the configured 10% cost overhead')
   const rtlTablePositions = await page.evaluate(() => {
     const first = new Map()
     for (const entry of window.__mwInvoicePdfTextPositions || []) {
@@ -343,7 +355,12 @@ try {
   const historicalPreviewText = await page.locator('#preview-document').innerText()
   assert.ok(historicalPreviewText.includes('تاریخ: ' + expectedHistoricalDate), 'Printing an archived invoice must preserve its original date, not replace it with today')
   await page.locator('#close-preview').click()
-  await page.evaluate(() => { window.__sharedPayload = null; window.__mwInvoicePdfTextPositions = [] })
+  await page.evaluate(() => {
+    window.__sharedPayload = null
+    window.__mwInvoicePdfTextPositions = []
+    Object.defineProperty(navigator, 'canShare', { configurable: true, value: (payload) => Boolean(payload?.files?.some((file) => file.type === 'application/pdf')) })
+    Object.defineProperty(navigator, 'share', { configurable: true, value: async (payload) => { window.__sharedPayload = payload } })
+  })
   await page.locator('#share-invoice').click()
   await page.waitForFunction(() => Boolean(window.__sharedPayload), null, { timeout: 35000 })
   const historicalPdfDate = await page.evaluate(() => (window.__mwInvoicePdfTextPositions || []).find((entry) => entry.text.startsWith('تاریخ:'))?.text || '')
