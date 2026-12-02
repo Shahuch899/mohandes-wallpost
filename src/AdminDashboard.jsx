@@ -572,9 +572,9 @@ export default function AdminDashboard() {
                 {financialReport.byMonth?.length ? (
                   <div className="mw-admin-table-wrap">
                     <table>
-                      <thead><tr><th>ماه ثبت</th><th>فاکتور/درخواست</th><th>مبلغ درخواست‌ها</th><th>فروش صادرشده</th><th>دریافتی</th><th>مانده</th></tr></thead>
+                      <thead><tr><th>ماه صدور / دریافت</th><th>فاکتور/درخواست</th><th>مبلغ درخواست‌ها</th><th>فروش صادرشده</th><th>دریافتی در همان ماه</th><th>مانده فاکتورهای همان ماه</th></tr></thead>
                       <tbody>{financialReport.byMonth.map((item) => (
-                        <tr key={item.month}><td>{item.month}</td><td>{fa(item.count)} ({fa(item.requests)} درخواست)</td><td>{fa(item.requestValue)} تومان</td><td>{fa(item.sales)} تومان</td><td>{fa(item.received)} تومان</td><td>{fa(item.sales - item.received)} تومان</td></tr>
+                        <tr key={item.month}><td>{item.month}</td><td>{fa(item.count)} ({fa(item.requests)} درخواست)</td><td>{fa(item.requestValue)} تومان</td><td>{fa(item.sales)} تومان</td><td>{fa(item.received)} تومان</td><td>{fa(item.outstanding)} تومان</td></tr>
                       ))}</tbody>
                     </table>
                   </div>
