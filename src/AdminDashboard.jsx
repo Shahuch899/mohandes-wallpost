@@ -564,7 +564,7 @@ export default function AdminDashboard() {
                   <article><span>مجموع فروش قطعی</span><strong>{fa(financialReport.totals.totalSales)} تومان</strong><small>فقط فاکتورهای صادرشده</small></article>
                   <article><span>مجموع دریافتی</span><strong>{fa(financialReport.totals.totalReceived)} تومان</strong><small>پرداخت‌های ثبت‌شده</small></article>
                   <article><span>مانده حساب</span><strong>{fa(financialReport.totals.outstanding)} تومان</strong><small>فروش منهای دریافتی</small></article>
-                  <article><span>سود برآوردی ورق‌کاری</span><strong>{fa(financialReport.totals.profit)} تومان</strong><small>فروش اقلام ورق‌کاری منهای بهای آهن</small></article>
+                  <article><span>سود برآوردی ورق‌کاری</span><strong>{fa(financialReport.totals.profit)} تومان</strong><small>فروش اقلام ورق‌کاری بدون مالیات منهای بهای آهن</small></article>
                   <article><span>بهای تمام‌شده آهن</span><strong>{fa(financialReport.totals.steelCost)} تومان</strong><small>وزن × نرخ زمان فاکتور + هزینه جانبی</small></article>
                   <article><span>وزن آهن مصرفی</span><strong>{fa(financialReport.totals.steelWeightKg)} کیلوگرم</strong><small>وزن ثبت‌شده اقلام ورق‌کاری</small></article>
                 </div>
@@ -575,7 +575,7 @@ export default function AdminDashboard() {
                 {financialReport.byMonth?.length ? (
                   <div className="mw-admin-table-wrap">
                     <table>
-                      <thead><tr><th>ماه صدور / دریافت</th><th>فاکتور/درخواست</th><th>مبلغ درخواست‌ها</th><th>فروش صادرشده</th><th>دریافتی در همان ماه</th><th>مانده فاکتورهای همان ماه</th><th>وزن آهن (کیلو)</th><th>بهای آهن + هزینه جانبی</th><th>سود برآوردی</th><th>فروش اتصالات بدون بهای خرید</th></tr></thead>
+                      <thead><tr><th>ماه صدور / دریافت</th><th>فاکتور/درخواست</th><th>مبلغ درخواست‌ها</th><th>فروش صادرشده</th><th>دریافتی در همان ماه</th><th>مانده فاکتورهای همان ماه</th><th>وزن آهن (کیلو)</th><th>بهای آهن + هزینه جانبی</th><th>سود برآوردی (بدون مالیات)</th><th>فروش اتصالات بدون بهای خرید</th></tr></thead>
                       <tbody>{financialReport.byMonth.map((item) => (
                         <tr key={item.month}><td>{item.month}</td><td>{fa(item.count)} ({fa(item.requests)} درخواست)</td><td>{fa(item.requestValue)} تومان</td><td>{fa(item.sales)} تومان</td><td>{fa(item.received)} تومان</td><td>{fa(item.outstanding)} تومان</td><td>{fa(item.steelWeightKg)}</td><td>{fa(item.steelCost)} تومان</td><td>{fa(item.profit)} تومان</td><td>{fa(item.uncostedSales)} تومان</td></tr>
                       ))}</tbody>
