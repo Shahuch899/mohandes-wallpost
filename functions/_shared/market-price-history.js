@@ -602,8 +602,8 @@ export default [
       "markazeahan": null
     },
     "sourceDates": {
-      "ahanonline": "1405/09/16",
-      "ahanprice": "1405/09/16"
+      "ahanonline": "1405/09/17",
+      "ahanprice": "1405/09/17"
     },
     "average": 176739,
     "sourcesUsed": 2
