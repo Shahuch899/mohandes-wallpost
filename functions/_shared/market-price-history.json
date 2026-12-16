@@ -701,15 +701,15 @@
     "date": "2026-12-16",
     "jalaliDate": "1405/09/25",
     "prices": {
-      "ahanonline": 173640,
-      "ahanprice": 173636,
+      "ahanonline": 171700,
+      "ahanprice": 171636,
       "markazeahan": null
     },
     "sourceDates": {
       "ahanonline": "1405/09/25",
-      "ahanprice": "1405/09/24"
+      "ahanprice": "1405/09/25"
     },
-    "average": 173638,
+    "average": 171668,
     "sourcesUsed": 2
   }
 ]
