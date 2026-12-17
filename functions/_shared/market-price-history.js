@@ -712,5 +712,20 @@ export default [
     },
     "average": 171668,
     "sourcesUsed": 2
+  },
+  {
+    "date": "2026-12-17",
+    "jalaliDate": "1405/09/26",
+    "prices": {
+      "ahanonline": 171700,
+      "ahanprice": 171636,
+      "markazeahan": null
+    },
+    "sourceDates": {
+      "ahanonline": "1405/09/26",
+      "ahanprice": "1405/09/25"
+    },
+    "average": 171668,
+    "sourcesUsed": 2
   }
 ]
