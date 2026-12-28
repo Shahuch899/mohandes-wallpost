@@ -1073,3 +1073,23 @@ html:has(.mw-home-redesign), body:has(.mw-home-redesign), #root:has(.mw-home-red
   .mw-home-minimal-tools h2 { grid-column:auto; }
   .mw-home-minimal-gallery .mw-home-gallery-card img { height:105px; }
 }
+
+.mw-home-minimal-header .mw-industrial-nav {
+  margin-inline-start: auto;
+  padding: 8px 13px;
+  border: 1px solid #dfe6ec;
+  border-radius: 8px;
+  color: #344b5c;
+  background: #f7f9fb;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.mw-home-minimal-header .mw-industrial-nav:hover {
+  border-color: #d7bd55;
+  background: #fff9e2;
+}
+@media (max-width: 560px) {
+  .mw-home-minimal-header { flex-wrap: wrap; gap: 8px; }
+  .mw-home-minimal-header .mw-industrial-nav { margin-inline-start: 0; order: 3; }
+}

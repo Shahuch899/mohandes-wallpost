@@ -1,4 +1,5 @@
 import ProductPricing from './ProductPricing.jsx'
+import IndustrialCatalog from './IndustrialCatalog.jsx'
 import './PublicWebsite.css'
 
 export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
@@ -20,6 +21,7 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
         <a className="mw-brand mw-home-logo" href="#mw-main" aria-label="صفحه نخست مهندس وال‌پست">
           <img src="/images/mohandes-wallpost-logo.svg" alt="مهندس وال‌پست" width="600" height="248" decoding="async" />
         </a>
+        <a className="mw-industrial-nav" href="#mw-industrial">محصولات و خدمات صنعتی</a>
         <a
           href="/admin/"
           aria-label="ورود مدیر سامانه"
@@ -58,6 +60,8 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
             </figure>
           </div>
         </section>
+
+        <IndustrialCatalog />
 
         <section className="mw-home-minimal-workspace" aria-label="سفارش محصولات و بررسی نقشه">
           <aside className="mw-home-minimal-tools">
