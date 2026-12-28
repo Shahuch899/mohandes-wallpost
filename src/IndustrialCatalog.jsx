@@ -2,145 +2,152 @@ import './IndustrialCatalog.css'
 
 const products = [
   {
-    id: 'guardrail',
-    number: '01',
-    title: 'گاردریل فلزی',
-    subtitle: 'سامانه حفاظ ایمنی راه‌ها',
-    description: 'گاردریل فلزی برای کاهش شدت برخورد و هدایت وسایل نقلیه در حاشیه راه‌ها و نقاط پرخطر استفاده می‌شود. مجموعه می‌تواند شامل تیرهای حفاظ، پایه‌ها، فاصله‌اندازها و اتصالات باشد.',
-    models: ['گاردریل موج‌دار دو موج (W-Beam)', 'گاردریل سه موج (Thrie-Beam)', 'پایه، فاصله‌انداز و اتصالات', 'قطعات انتهایی و متعلقات نصب'],
-    uses: ['راه‌های برون‌شهری و بزرگراه‌ها', 'حاشیه پل‌ها و مسیرهای پرتگاهی با طراحی مصوب', 'پارکینگ‌ها و محوطه‌های صنعتی'],
-    drawing: 'guardrail',
+    id: 'guardrail', number: '01', title: 'گاردریل فلزی راه',
+    subtitle: 'سامانه حفاظ ایمنی مسیرهای تردد',
+    image: 'https://image.made-in-china.com/2f0j00CjHifKWagBpz/En1317-H1-High-Quality-Steel-Highway-Guardrail-with-Steel-Box-Spacer-Block-for-Sale.webp',
+    imageAlt: 'گاردریل موج‌دار فولادی گالوانیزه نصب‌شده در حاشیه راه',
+    imageSource: 'تصویر نمونه محصول',
+    description: 'گاردریل، مانع ایمنی غیرفعالی است که در حاشیه راه، میانه مسیر یا نقاط پرخطر نصب می‌شود تا در برخورد خودرو، شدت پیامد تصادف را کاهش دهد و وسیله نقلیه را در محدوده ایمن‌تری هدایت کند. گاردریل یک سیستم کامل است و عملکرد آن فقط به تیر موج‌دار وابسته نیست؛ پایه، فاصله‌انداز، پیچ و مهره، قطعات ابتدا و انتها، نحوه اتصال و شرایط بستر نیز اهمیت دارند.',
+    models: ['تیر دو موج W-Beam برای کاربردهای متداول راه', 'تیر سه موج Thrie-Beam برای سامانه‌هایی که طبق طراحی به مقطع عمیق‌تر نیاز دارند', 'پایه‌های فولادی، فاصله‌انداز و لقمه اتصال', 'قطعات انتهایی، رابط‌ها، پیچ و مهره و متعلقات نصب'],
+    specs: ['طول، عرض مقطع و ضخامت ورق طبق نقشه و استاندارد پروژه', 'جنس فولاد و رده مقاومتی مطابق اسناد فنی کارفرما', 'پوشش گالوانیزه گرم یا پوشش مورد تأیید پروژه', 'الگوی سوراخ‌کاری و فاصله پایه‌ها بر اساس نقشه اجرایی'],
+    uses: ['حاشیه بزرگراه‌ها، آزادراه‌ها و راه‌های برون‌شهری', 'قوس‌ها، شیب‌ها، پرتگاه‌ها و مجاورت موانع ثابت پس از طراحی ایمنی', 'جداکننده میانی مسیرها و برخی محوطه‌های صنعتی'],
+    caution: 'انتخاب نوع گاردریل، سطح عملکرد، فاصله پایه‌ها و جزئیات انتهایی باید با طرح ایمنی راه و الزامات مرجع پروژه تطبیق داده شود؛ ابعاد نمونه را نمی‌توان بدون بررسی به همه مسیرها تعمیم داد.',
   },
   {
-    id: 'c-channel',
-    number: '02',
-    title: 'پروفیل C Channel',
-    subtitle: 'مقاطع فولادی فرم‌دهی‌شده',
-    description: 'پروفیل C از ورق فولادی با فرآیند فرم‌دهی تولید می‌شود و با توجه به نقشه پروژه می‌تواند در ارتفاع جان، عرض بال، لبه برگشتی و ضخامت‌های متفاوت ساخته شود.',
-    models: ['C ساده و C لبه‌دار (Lipped)', 'ابعاد و ضخامت‌های متنوع', 'ورق سیاه یا گالوانیزه، متناسب با سفارش', 'طول‌های برش‌خورده طبق نقشه'],
-    uses: ['سازه‌های سبک فولادی', 'زیرسازی سقف و دیوار', 'قاب‌ها، شاسی‌ها و سازه‌های صنعتی'],
-    drawing: 'channel',
+    id: 'c-channel', number: '02', title: 'پروفیل C و مقاطع فرم‌دار',
+    subtitle: 'تولید مقاطع باز فولادی',
+    image: 'https://store.steelandpipes.com/cdn/shop/products/Galvanizado4x5-4.png?v=1674503698',
+    imageAlt: 'مقطع فولادی C گالوانیزه',
+    imageSource: 'تصویر نمونه پروفیل C',
+    description: 'پروفیل C از شکل‌دهی ورق فولادی به مقطع باز ساخته می‌شود. این مقطع به دلیل وزن نسبتاً کم، قابلیت اتصال و امکان تولید در طول‌های سفارشی در زیرسازی، قاب‌ها و سازه‌های سبک کاربرد دارد. وجود یا نبود لبه برگشتی، ضخامت ورق، کیفیت خم‌ها و تلرانس ابعادی باید در سفارش مشخص شود.',
+    models: ['C ساده بدون لبه برگشتی', 'C لبه‌دار (Lipped Channel) برای افزایش سختی لبه‌ها', 'مقاطع سفارشی با جان، بال و لبه برگشتی طبق نقشه', 'ورق سیاه، روغنی یا گالوانیزه بر اساس شرایط بهره‌برداری'],
+    specs: ['ارتفاع جان، عرض بال و اندازه لبه برگشتی', 'ضخامت و گرید ورق، شعاع خم و تلرانس ابعادی', 'طول شاخه و نوع سوراخ‌کاری یا پانچ', 'نوع پوشش سطحی و الزامات کنترل کیفیت'],
+    uses: ['زیرسازی سقف، دیوار و نما', 'ساخت قاب، شاسی، ساپورت و اجزای سازه سبک', 'سازه‌های گلخانه‌ای، انبارها و تجهیزات صنعتی با طراحی مناسب'],
+    caution: 'ظرفیت باربری پروفیل فقط از روی نام C یا ابعاد ظاهری قابل تعیین نیست؛ ضخامت، مشخصات فولاد، مهاربندی و شرایط تکیه‌گاهی باید در محاسبات سازه‌ای بررسی شوند.',
   },
   {
-    id: 'modular-tank',
-    number: '03',
-    title: 'مخزن پنلی و مدولار گالوانیزه',
-    subtitle: 'مخازن قابل مونتاژ در محل پروژه',
-    description: 'مخزن مدولار از پنل‌های فرم‌دار و قابل اتصال ساخته می‌شود. ظرفیت، ابعاد، آرایش پنل‌ها، نوع آب‌بندی و جزئیات مهاربندی باید بر اساس شرایط بهره‌برداری و طراحی مهندسی تعیین شوند.',
-    models: ['پنل‌های دیواره برجسته', 'پنل‌های کف و سقف', 'اتصالات پیچ و مهره‌ای و گسکت آب‌بند', 'متعلقات، نردبان و دریچه بازدید'],
-    uses: ['ذخیره آب در ساختمان‌ها و مجتمع‌ها', 'ذخیره آب آتش‌نشانی', 'کاربری‌های صنعتی و کشاورزی با طراحی مناسب'],
-    drawing: 'tank',
+    id: 'modular-tank', number: '03', title: 'مخزن پنلی و مدولار گالوانیزه',
+    subtitle: 'مخزن مونتاژی با پنل‌های پیچ‌ومهره‌ای',
+    image: 'https://image.made-in-china.com/202f0j00KbGqoFmaMAkr/ISO-Standard-Hot-Dipped-Galvanized-Panel-Cube-Water-Tank-for-Nigeria.webp',
+    imageAlt: 'مخزن ذخیره آب مکعبی ساخته‌شده از پنل‌های برجسته گالوانیزه',
+    imageSource: 'تصویر نمونه مخزن پنلی',
+    description: 'مخزن مدولار از پنل‌های فولادی فرم‌دار تشکیل می‌شود که در محل پروژه به یکدیگر متصل می‌شوند. پنل‌های برجسته به کنترل تغییرشکل ورق کمک می‌کنند و امکان حمل و مونتاژ مرحله‌ای را فراهم می‌سازند. آب‌بندی اتصالات، طراحی کف و سقف، مهاربندی دیواره‌ها و جزئیات نازل‌ها باید متناسب با حجم، ارتفاع آب و شرایط نصب تعیین شود.',
+    models: ['پنل‌های برجسته دیواره در ابعاد مدولار', 'پنل کف، سقف و قطعات کنج و لبه', 'اتصال هم‌پوشانی یا اتصال فلنجی طبق طرح ساخت', 'گسکت آب‌بند، پیچ و مهره، نردبان، دریچه و نازل‌ها'],
+    specs: ['ظرفیت و ابعاد کلی مخزن و تعداد ردیف پنل‌ها', 'ضخامت و گرید ورق هر ردیف بر اساس فشار هیدرواستاتیک', 'ابعاد برجستگی، الگوی پیچ‌ها و جزئیات لبه پنل', 'نوع گسکت سازگار با سیال، دما و شرایط بهداشتی', 'نوع فونداسیون، مهاربندی و جزئیات ورودی و خروجی'],
+    uses: ['ذخیره آب مصرفی ساختمان و مجتمع‌ها با پوشش داخلی مناسب و تأیید بهداشتی', 'ذخیره آب آتش‌نشانی و خدماتی', 'کاربری کشاورزی و صنعتی با انتخاب پوشش و آب‌بند سازگار'],
+    caution: 'برای آب شرب، صرف گالوانیزه بودن ورق کافی نیست؛ سازگاری پوشش و گسکت با آب آشامیدنی و الزامات بهداشتی باید مستند و تأیید شود. ضخامت پنل‌ها نیز باید با محاسبه فشار آب تعیین شود.',
   },
   {
-    id: 'cable-tray',
-    number: '04',
-    title: 'سینی کابل',
-    subtitle: 'مسیر‌دهی و نگهداری کابل‌های تأسیساتی',
-    description: 'سینی کابل برای عبور منظم، نگهداری و دسترسی بهتر به کابل‌ها در تأسیسات ساختمانی و صنعتی به کار می‌رود. نوع پوشش و ساختار باید با محیط نصب و الزامات پروژه هماهنگ باشد.',
-    models: ['سینی کابل نردبانی', 'سینی کابل مشبک یا پانچ‌دار', 'سینی کابل کف‌پوشیده', 'زانویی، سه‌راهی، تبدیل و اتصالات'],
-    uses: ['کارخانه‌ها و سالن‌های صنعتی', 'ساختمان‌های تجاری و اداری', 'نیروگاه‌ها و اتاق‌های تأسیسات'],
-    drawing: 'tray',
+    id: 'cable-tray', number: '04', title: 'سینی و نردبان کابل',
+    subtitle: 'سامانه نگهداری و مسیر‌دهی کابل',
+    image: 'https://www.supercabletray.in/uploaded-files/blog/banners/b105.jpg',
+    imageAlt: 'سینی کابل فلزی نصب‌شده در تأسیسات صنعتی',
+    imageSource: 'تصویر نمونه مسیر کابل',
+    description: 'سینی کابل و نردبان کابل برای عبور منظم، نگهداری و دسترسی به کابل‌های برق، کنترل و مخابرات استفاده می‌شوند. انتخاب نوع کف، ارتفاع دیواره، عرض، ضخامت ورق، فاصله ساپورت‌ها و نوع پوشش به وزن کابل‌ها، دهانه‌های نصب و شرایط محیطی بستگی دارد.',
+    models: ['سینی کف‌پوشیده برای حفاظت مکانیکی بیشتر', 'سینی پانچ‌دار برای تهویه و تخلیه بهتر رطوبت', 'نردبان کابل برای مسیرهای سنگین‌تر و تهویه مناسب', 'زانویی افقی و عمودی، سه‌راهی، چهارراهی، تبدیل و رابط'],
+    specs: ['عرض و ارتفاع دیواره و ضخامت ورق', 'طول شاخه و نوع اتصال بین شاخه‌ها', 'فاصله و ظرفیت ساپورت‌ها بر اساس بار کابل', 'گالوانیزه پیش‌ساخته، گالوانیزه گرم پس از ساخت یا پوشش مناسب محیط'],
+    uses: ['کارخانه‌ها، سوله‌ها و خطوط تولید', 'ساختمان‌های تجاری، اداری و مراکز داده', 'نیروگاه‌ها، پست‌ها و اتاق‌های تأسیسات'],
+    caution: 'برای محیط‌های خورنده، فضای باز یا مسیرهای دارای بار کابل زیاد، انتخاب پوشش و فاصله ساپورت باید با شرایط واقعی نصب هماهنگ شود.',
   },
 ]
 
-function ProductDrawing({ type }) {
-  if (type === 'guardrail') return (
-    <svg viewBox="0 0 420 220" role="img" aria-label="تصویر شماتیک گاردریل فلزی">
-      <defs><linearGradient id="railMetal" x1="0" x2="0" y1="0" y2="1"><stop stopColor="#f4f7fa"/><stop offset=".45" stopColor="#9eacb8"/><stop offset="1" stopColor="#667887"/></linearGradient></defs>
-      <path d="M22 90 Q52 64 82 90 T142 90 T202 90 T262 90 T322 90 T398 90 L398 137 Q368 111 338 137 T278 137 T218 137 T158 137 T98 137 T22 137Z" fill="url(#railMetal)" stroke="#526778" strokeWidth="3"/>
-      <path d="M22 111 Q52 85 82 111 T142 111 T202 111 T262 111 T322 111 T398 111" fill="none" stroke="#f8fbfd" strokeWidth="5" opacity=".8"/>
-      <g fill="#536777"><path d="M74 139h16v64H74zM196 139h16v64h-16zM318 139h16v64h-16z"/></g>
-      <g fill="#d6e0e7" stroke="#536777" strokeWidth="2"><rect x="69" y="194" width="26" height="8" rx="2"/><rect x="191" y="194" width="26" height="8" rx="2"/><rect x="313" y="194" width="26" height="8" rx="2"/></g>
-      <g fill="#fff" stroke="#647987" strokeWidth="2"><circle cx="82" cy="111" r="5"/><circle cx="204" cy="111" r="5"/><circle cx="326" cy="111" r="5"/></g>
-    </svg>
-  )
-  if (type === 'channel') return (
-    <svg viewBox="0 0 420 220" role="img" aria-label="تصویر شماتیک پروفیل C">
-      <defs><linearGradient id="channelMetal" x1="0" x2="1" y1="0" y2="1"><stop stopColor="#f5f8fa"/><stop offset=".55" stopColor="#aab8c3"/><stop offset="1" stopColor="#718493"/></linearGradient></defs>
-      <path d="M118 36 H318 V62 H151 V158 H318 V184 H118 Z" fill="url(#channelMetal)" stroke="#506777" strokeWidth="4" strokeLinejoin="round"/>
-      <path d="M151 62 H288 M151 158 H288" stroke="#fff" strokeWidth="5" opacity=".8"/>
-      <path d="M118 36 L151 62 L151 158 L118 184" fill="none" stroke="#647887" strokeWidth="3"/>
-      <g stroke="#8293a0" strokeWidth="1.5" strokeDasharray="5 5"><path d="M72 36V184M62 36H104M62 184H104"/></g>
-    </svg>
-  )
-  if (type === 'tank') return (
-    <svg viewBox="0 0 420 220" role="img" aria-label="تصویر شماتیک مخزن پنلی گالوانیزه">
-      <defs><linearGradient id="tankMetal" x1="0" x2="1" y1="0" y2="1"><stop stopColor="#f7fafc"/><stop offset=".5" stopColor="#c0ccd5"/><stop offset="1" stopColor="#8395a2"/></linearGradient></defs>
-      <path d="M90 72 L210 30 L332 72 L210 114Z" fill="#e9eff3" stroke="#526a7a" strokeWidth="3"/>
-      <path d="M90 72 V172 L210 210 V114Z" fill="url(#tankMetal)" stroke="#526a7a" strokeWidth="3"/>
-      <path d="M210 114 V210 L332 172 V72Z" fill="#aebdc7" stroke="#526a7a" strokeWidth="3"/>
-      <g fill="none" stroke="#718493" strokeWidth="2"><path d="M130 58L130 185M170 44L170 198M250 44L250 198M292 58L292 185"/><path d="M90 105L210 147L332 105M90 139L210 181L332 139"/></g>
-      <g fill="#f8fbfd" stroke="#718493" strokeWidth="2"><circle cx="150" cy="91" r="4"/><circle cx="210" cy="111" r="4"/><circle cx="270" cy="91" r="4"/></g>
-    </svg>
-  )
-  return (
-    <svg viewBox="0 0 420 220" role="img" aria-label="تصویر شماتیک سینی کابل">
-      <defs><linearGradient id="trayMetal" x1="0" x2="0" y1="0" y2="1"><stop stopColor="#f7fafc"/><stop offset="1" stopColor="#9aaab6"/></linearGradient></defs>
-      <path d="M72 78 L300 40 L365 75 L137 114Z" fill="#dce5eb" stroke="#566e7e" strokeWidth="3"/>
-      <path d="M137 114 L365 75 V151 L137 190Z" fill="url(#trayMetal)" stroke="#566e7e" strokeWidth="3"/>
-      <path d="M72 78 V154 L137 190 V114Z" fill="#aebdc7" stroke="#566e7e" strokeWidth="3"/>
-      <g stroke="#647b8a" strokeWidth="4"><path d="M160 111L160 186M192 105L192 180M224 99L224 174M256 93L256 168M288 87L288 162M320 81L320 156"/></g>
-      <path d="M84 91L137 121M84 115L137 145M84 139L137 169" stroke="#f8fbfd" strokeWidth="3"/>
-    </svg>
-  )
-}
+const galvanizingServices = [
+  {
+    title: 'گالوانیزه گرم قطعات فولادی',
+    text: 'در این روش، قطعه پس از چربی‌گیری، زنگ‌زدایی و آماده‌سازی سطح، در وان روی مذاب غوطه‌ور می‌شود تا پوشش متالورژیکی روی ـ آهن روی سطح و لبه‌ها شکل بگیرد. این روش برای قطعاتی که حفاظت خوردگی بادوام می‌خواهند مناسب است؛ مشروط به اینکه ابعاد قطعه با ظرفیت خط و وان مجری هماهنگ باشد.',
+    uses: 'پایه‌ها و متعلقات گاردریل، سازه‌ها و اتصالات فولادی، نرده و حفاظ، ساپورت‌ها، قطعات صنعتی و تجهیزات فضای باز.',
+    note: 'پیش از پذیرش، ابعاد، وزن، محل سوراخ‌های تخلیه و هواگیری، وضعیت جوش‌ها و امکان آویزان‌کردن قطعه بررسی می‌شود.',
+  },
+  {
+    title: 'پوشش روی سرد و ترمیم موضعی',
+    text: 'پوشش‌های غنی از روی که با قلم‌مو یا اسپری اجرا می‌شوند، برای ترمیم نواحی کوچک آسیب‌دیده یا محافظت موضعی به کار می‌روند. این فرآیند از نظر فنی معادل گالوانیزه گرمِ غوطه‌وری نیست و نباید بدون مشخصات فنی، جایگزین آن معرفی شود.',
+    uses: 'ترمیم محل برش یا جوش در موارد مجاز، اصلاح آسیب حمل‌ونقل و نگهداری موضعی قطعات پوشش‌دار.',
+    note: 'نوع محصول، آماده‌سازی سطح، ضخامت خشک و روش اجرا باید مطابق دستورالعمل سازنده و مشخصات پروژه باشد.',
+  },
+]
 
 function ProductCard({ product }) {
+  const message = encodeURIComponent('سلام، برای ' + product.title + ' درخواست اطلاعات فنی و استعلام تولید دارم.')
   return (
     <article className="mw-industrial-product" id={product.id}>
       <div className="mw-industrial-visual">
         <span className="mw-industrial-number">{product.number}</span>
-        <ProductDrawing type={product.drawing} />
+        <img src={product.image} alt={product.imageAlt} loading="lazy" />
+        <small>{product.imageSource}</small>
       </div>
       <div className="mw-industrial-product-copy">
         <span className="mw-industrial-subtitle">{product.subtitle}</span>
         <h3>{product.title}</h3>
         <p>{product.description}</p>
         <div className="mw-industrial-detail-grid">
-          <div>
-            <h4>انواع و مدل‌ها</h4>
-            <ul>{product.models.map((model) => <li key={model}>{model}</li>)}</ul>
-          </div>
-          <div>
-            <h4>موارد مصرف</h4>
-            <ul>{product.uses.map((use) => <li key={use}>{use}</li>)}</ul>
-          </div>
+          <div><h4>انواع و مدل‌ها</h4><ul>{product.models.map((item) => <li key={item}>{item}</li>)}</ul></div>
+          <div><h4>مشخصات قابل سفارش</h4><ul>{product.specs.map((item) => <li key={item}>{item}</li>)}</ul></div>
+          <div><h4>موارد مصرف</h4><ul>{product.uses.map((item) => <li key={item}>{item}</li>)}</ul></div>
+          <div className="mw-industrial-caution"><h4>نکته فنی مهم</h4><p>{product.caution}</p></div>
         </div>
-        <a className="mw-industrial-order" href={'https://wa.me/989149458870?text=' + encodeURIComponent('سلام، برای محصول ' + product.title + ' درخواست اطلاعات و ثبت سفارش دارم. لطفاً راهنمایی بفرمایید.')} target="_blank" rel="noopener noreferrer">
-          درخواست سفارش و اطلاعات بیشتر <span aria-hidden="true">←</span>
-        </a>
+        <a className="mw-industrial-order" href={'https://wa.me/989149458870?text=' + message} target="_blank" rel="noopener noreferrer">درخواست سفارش و اطلاعات بیشتر <span aria-hidden="true">←</span></a>
       </div>
     </article>
   )
 }
 
 export default function IndustrialCatalog() {
+  const serviceMessage = encodeURIComponent('سلام، برای خدمات گالوانیزه قطعات فولادی درخواست بررسی و استعلام دارم.')
   return (
     <section className="mw-industrial" id="mw-industrial" aria-labelledby="mw-industrial-title">
       <div className="mw-industrial-heading">
         <span>تولیدات و خدمات صنعتی</span>
         <h2 id="mw-industrial-title">محصولات و توانمندی‌های تولید</h2>
-        <p>معرفی محصولات، مدل‌ها و کاربردها؛ تولید و سفارش‌سازی بر اساس نقشه و مشخصات پروژه.</p>
+        <p>معرفی کاربرد، مدل‌ها و مشخصات قابل سفارش؛ ساخت بر اساس نقشه و نیاز پروژه.</p>
       </div>
-
-      <div className="mw-industrial-products">
-        {products.map((product) => <ProductCard key={product.id} product={product} />)}
-      </div>
+      <div className="mw-industrial-products">{products.map((product) => <ProductCard key={product.id} product={product} />)}</div>
 
       <section className="mw-industrial-services" aria-labelledby="mw-industrial-services-title">
         <div className="mw-industrial-services-heading">
+          <span>خدمات پوشش ضدخوردگی</span>
+          <h3 id="mw-industrial-services-title">خدمات گالوانیزه و پوشش روی</h3>
+          <p>بررسی قطعات و هماهنگی اجرای پوشش متناسب با ابعاد، وزن، شرایط محیطی و مشخصات فنی پروژه.</p>
+        </div>
+        <div className="mw-industrial-galvanizing-photo">
+          <img src="https://metall.world/FILES/shared/pics/metallokonstrukcii-ocinkovannye-1.jpg" alt="قطعات فولادی آویزان در خط گالوانیزه گرم" loading="lazy" />
+          <span>تصویر نمونه فرآیند گالوانیزه گرم</span>
+        </div>
+        <div className="mw-industrial-galvanizing-grid">
+          {galvanizingServices.map((service) => <article key={service.title}>
+            <h4>{service.title}</h4>
+            <p>{service.text}</p>
+            <strong>موارد کاربرد</strong><p>{service.uses}</p>
+            <div className="mw-industrial-service-note">{service.note}</div>
+          </article>)}
+        </div>
+        <div className="mw-industrial-process">
+          <h4>مراحل معمول آماده‌سازی و اجرای گالوانیزه گرم</h4>
+          <ol>
+            <li><b>بازبینی قطعه:</b> کنترل ابعاد، وزن، جوش‌ها، سوراخ‌های تهویه و تخلیه و امکان آویزکردن.</li>
+            <li><b>چربی‌گیری و شست‌وشو:</b> پاک‌کردن روغن، گریس و آلودگی‌های سطحی.</li>
+            <li><b>اسیدشویی و فلاکس:</b> حذف زنگ و پوسته اکسیدی و آماده‌سازی سطح برای واکنش با روی.</li>
+            <li><b>غوطه‌وری در روی مذاب:</b> تشکیل پوشش روی ـ آهن روی سطوح قابل دسترس قطعه.</li>
+            <li><b>خنک‌کاری و بازرسی:</b> بررسی یکنواختی، پیوستگی، ظاهر و ضخامت پوشش طبق مشخصات سفارش.</li>
+          </ol>
+          <p className="mw-industrial-note">ضخامت پوشش، معیار پذیرش و استاندارد بازرسی باید در سفارش مشخص شود؛ برای نمونه، استانداردهایی مانند ISO 1461 یا ASTM A123 ممکن است بسته به نوع قطعه و قرارداد پروژه کاربرد داشته باشند.</p>
+        </div>
+        <a className="mw-industrial-general-order" href={'https://wa.me/989149458870?text=' + serviceMessage} target="_blank" rel="noopener noreferrer">ارسال مشخصات قطعه برای بررسی و استعلام گالوانیزه</a>
+      </section>
+
+      <section className="mw-industrial-services mw-industrial-other-services" aria-labelledby="mw-industrial-other-title">
+        <div className="mw-industrial-services-heading">
           <span>خدمات ساخت و تولید</span>
-          <h3 id="mw-industrial-services-title">خدمات صنعتی و سفارش تولید عمده</h3>
-          <p>پذیرش سفارش ساخت قطعات و مجموعه‌های فلزی طبق نقشه، نمونه یا مشخصات فنی مورد توافق.</p>
+          <h3 id="mw-industrial-other-title">نورد، برش و سفارش تولید</h3>
+          <p>پذیرش درخواست ساخت قطعات و مجموعه‌های فلزی طبق نقشه، نمونه یا مشخصات فنی مورد توافق.</p>
         </div>
         <div className="mw-industrial-service-grid">
-          <article><span className="mw-industrial-service-icon">⌁</span><h4>خدمات نورد</h4><p>نورد ورق و فرم‌دهی قطعات فلزی متناسب با شعاع، ابعاد و نقشه سفارش.</p></article>
-          <article><span className="mw-industrial-service-icon">⌗</span><h4>برش و خدمات CNC</h4><p>برش قطعات فلزی و آماده‌سازی اجزا بر اساس فایل یا نقشه فنی مشتری.</p></article>
-          <article><span className="mw-industrial-service-icon">⚙</span><h4>سفارش تولید عمده</h4><p>بررسی سفارش‌های تیراژدار، ساخت قطعات تکرارشونده و همکاری با مجموعه‌های صنعتی.</p></article>
+          <article><span className="mw-industrial-service-icon">⌁</span><h4>خدمات نورد و فرم‌دهی</h4><p>فرم‌دهی ورق و تولید مقاطع یا قطعات خم‌کاری‌شده بر اساس شعاع، ابعاد و نقشه سفارش.</p></article>
+          <article><span className="mw-industrial-service-icon">⌗</span><h4>برش و خدمات CNC</h4><p>برش و آماده‌سازی قطعات فلزی با توجه به فایل یا نقشه فنی و تلرانس مورد توافق.</p></article>
+          <article><span className="mw-industrial-service-icon">⚙</span><h4>تولید سفارشی و تیراژ</h4><p>بررسی سفارش‌های سری‌سازی، قطعات تکرارشونده و همکاری در تأمین مجموعه‌های صنعتی.</p></article>
         </div>
-        <a className="mw-industrial-general-order" href="https://wa.me/989149458870?text=%D8%B3%D9%84%D8%A7%D9%85%D8%8C%20%D8%A8%D8%B1%D8%A7%DB%8C%20%D8%AE%D8%AF%D9%85%D8%A7%D8%AA%20%D9%86%D9%88%D8%B1%D8%AF%D8%8C%20CNC%20%DB%8C%D8%A7%20%D8%B3%D9%81%D8%A7%D8%B1%D8%B4%20%D8%AA%D9%88%D9%84%DB%8C%D8%AF%20%D8%B9%D9%85%D8%AF%D9%87%20%D8%AF%D8%B1%D8%AE%D9%88%D8%A7%D8%B3%D8%AA%20%D8%B1%D8%A7%D9%87%D9%86%D9%85%D8%A7%DB%8C%DB%8C%20%D8%AF%D8%A7%D8%B1%D9%85." target="_blank" rel="noopener noreferrer">ثبت درخواست خدمات صنعتی</a>
+        <a className="mw-industrial-general-order" href="https://wa.me/989149458870?text=%D8%B3%D9%84%D8%A7%D9%85%D8%8C%20%D8%A8%D8%B1%D8%A7%DB%8C%20%D8%AE%D8%AF%D9%85%D8%A7%D8%AA%20%D9%86%D9%88%D8%B1%D8%AF%D8%8C%20%D8%A8%D8%B1%D8%B4%20%DB%8C%D8%A7%20%D8%AA%D9%88%D9%84%DB%8C%D8%AF%20%D8%B3%D9%81%D8%A7%D8%B1%D8%B4%DB%8C%20%D8%AF%D8%B1%D8%AE%D9%88%D8%A7%D8%B3%D8%AA%20%D8%B1%D8%A7%D9%87%D9%86%D9%85%D8%A7%DB%8C%DB%8C%20%D8%AF%D8%A7%D8%B1%D9%85." target="_blank" rel="noopener noreferrer">ثبت درخواست خدمات صنعتی</a>
       </section>
-      <p className="mw-industrial-note">ابعاد، ضخامت، نوع پوشش و جزئیات نهایی هر محصول پس از بررسی نقشه و نیاز پروژه مشخص می‌شود.</p>
+      <p className="mw-industrial-note">ابعاد، ضخامت، جنس، نوع پوشش و قیمت نهایی پس از دریافت نقشه یا مشخصات قطعه و بررسی امکان ساخت اعلام می‌شود. تصاویر این صفحه نمونه‌های مرجع از محصولات مشابه‌اند و الزاماً تصویر تولیدات کارگاه نیستند.</p>
     </section>
   )
 }
