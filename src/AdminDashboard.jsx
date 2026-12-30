@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { formatFaNumber } from './utils/formatFaNumber.js'
+import AdminPhotos from './AdminPhotos.jsx'
 import './AdminDashboard.css'
 
 function fa(value) {
@@ -402,6 +403,7 @@ export default function AdminDashboard() {
             <article><span>کل فاکتورها</span><strong>{fa(invoices.length || data.stats.totalInvoices || 0)}</strong><small>بایگانی مشترک گوشی، سایت و لپ‌تاپ</small></article>
           </div>
 
+          <AdminPhotos />
           <section className="mw-admin-panel mw-admin-invoice-archive">
             <div className="mw-admin-panel-heading">
               <div>

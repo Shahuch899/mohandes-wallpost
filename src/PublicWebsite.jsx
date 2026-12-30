@@ -1,8 +1,20 @@
+import { useEffect, useState } from 'react'
 import ProductPricing from './ProductPricing.jsx'
 import IndustrialCatalog from './IndustrialCatalog.jsx'
+import TrustSections from './TrustSections.jsx'
+import QuoteForm from './QuoteForm.jsx'
 import './PublicWebsite.css'
+import './Modern.css'
 
 export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
+  const [hash, setHash] = useState(() => window.location.hash)
+  useEffect(() => {
+    const update = () => { setHash(window.location.hash); if (window.location.hash === '#wallpost') window.scrollTo(0, 0) }
+    window.addEventListener('hashchange', update)
+    return () => window.removeEventListener('hashchange', update)
+  }, [])
+  const wallpost = hash === '#wallpost'
+
   function goTo(target) {
     onNavigate(target)
     window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -21,7 +33,15 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
         <a className="mw-brand mw-home-logo" href="#mw-main" aria-label="صفحه نخست مهندس وال‌پست">
           <img src="/images/mohandes-wallpost-logo.svg" alt="مهندس وال‌پست" width="600" height="248" decoding="async" />
         </a>
-        <a className="mw-industrial-nav" href="#mw-industrial">محصولات و خدمات صنعتی</a>
+        <nav className="mw-top-links">
+          <a href="#mw-main">خانه</a>
+          <a href="#mw-industrial">محصولات</a>
+          <a href="#mw-samples">نمونه کارها</a>
+          <a href="#wallpost">وال‌پست و قیمت</a>
+          <a href="#mw-about">درباره من</a>
+          <a href="#mw-quote">استعلام قیمت</a>
+          <a href="#mw-contact">تماس</a>
+        </nav>
         <a
           href="/admin/"
           aria-label="ورود مدیر سامانه"
@@ -32,11 +52,11 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
       </header>
 
       <main id="mw-main" className="mw-home-minimal-main">
+        {wallpost ? <>
         <div className="mw-home-minimal-title">
-          <h1>مهندس وال‌پست</h1>
-          <p>فروش و اجرای تخصصی وال‌پست</p>
+          <h1>وال‌پست</h1>
+          <p>فروش و اجرای تخصصی، محاسبه و استعلام قیمت</p>
         </div>
-
         <section className="mw-home-gallery mw-home-minimal-gallery" aria-labelledby="mw-gallery-title">
           <div className="mw-home-minimal-section-heading">
             <h2 id="mw-gallery-title">نمونه پروژه‌ها</h2>
@@ -61,8 +81,6 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
           </div>
         </section>
 
-        <IndustrialCatalog />
-
         <section className="mw-home-minimal-workspace" aria-label="سفارش محصولات و بررسی نقشه">
           <aside className="mw-home-minimal-tools">
             <h2>بررسی نقشه</h2>
@@ -78,7 +96,30 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
             <ProductPricing />
           </section>
         </section>
+        </> : <>
+        <div className="mw-hero">
+          <h1>مهندس معمار، سازنده سازه‌ها و محصولات فلزی</h1>
+          <p>تولید و تأمین محصولات فلزی برای مهندسان و پیمانکاران، به‌ویژه در عراق: گاردریل، پایه چراغ و دوربین، سازه پنل خورشیدی و گلخانه، مخزن مدولار، سوله و اسکلت فلزی، و خدمات گالوانیزه.</p>
+          <a href="#mw-industrial">مشاهده محصولات</a>
+          <a href="#mw-quote">استعلام هوشمند قیمت</a>
+        </div>
+
+        <IndustrialCatalog />
+
+        <TrustSections />
+
+        <QuoteForm />
+
+        <section className="mw-hero" id="mw-contact">
+          <h2>تماس مستقیم</h2>
+          <p>برای ارسال نقشه و عکس یا مشاوره فنی با ما در ارتباط باشید.</p>
+          <a href="https://wa.me/989149458870" target="_blank" rel="noopener noreferrer">واتساپ</a>
+          <a href="tel:+989149458870">تماس تلفنی</a>
+        </section>
+        </>}
       </main>
+
+      <a className="mw-float-wa" href="https://wa.me/989149458870" target="_blank" rel="noopener noreferrer">واتساپ</a>
 
       <footer className="mw-home-minimal-footer">
         <div className="mw-home-minimal-footer-links" aria-label="راه‌های ارتباطی">

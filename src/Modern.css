@@ -1,0 +1,26 @@
+.mw-public-site { --navy: #102a43; --gold: #f0b429; --line: #d9e2ec; background: #f5f7fa; color: #243b53; }
+.mw-public-site .mw-home-minimal-header { position: sticky; top: 0; z-index: 20; flex-wrap: wrap; gap: 10px; background: #fff; border-bottom: 3px solid var(--gold); }
+.mw-public-site .mw-top-links { order: 3; width: 100%; flex-wrap: nowrap; overflow-x: auto; white-space: nowrap; justify-content: safe center; }
+.mw-public-site .mw-top-links a { padding: 6px 12px; border-radius: 99px; background: #eef2f7; color: var(--navy); }
+.mw-public-site .mw-hero { padding: 48px 20px; background-color: var(--navy); background-image: linear-gradient(#ffffff12 1px, transparent 1px), linear-gradient(90deg, #ffffff12 1px, transparent 1px); background-size: 28px 28px; border-bottom: 6px solid var(--gold); }
+.mw-public-site .mw-hero h1 { font-size: clamp(1.6rem, 6vw, 2.8rem); line-height: 1.6; }
+.mw-public-site .mw-hero p { max-width: 640px; margin: 12px auto 20px; line-height: 2; color: #d9e2ec; }
+.mw-public-site .mw-industrial-product, .mw-public-site .mw-industrial-service-grid article, .mw-public-site .mw-industrial-galvanizing-grid article { background: #fff; border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 8px 24px #102a4314; }
+.mw-public-site h2, .mw-public-site .mw-industrial h3 { color: var(--navy); }
+.mw-public-site .mw-industrial-heading, .mw-public-site .mw-industrial-services-heading { border-inline-start: 6px solid var(--gold); padding-inline-start: 14px; text-align: start; }
+.mw-public-site .mw-slider button { border-color: var(--line); border-bottom: 4px solid var(--gold); }
+.mw-public-site .mw-quote { background: #fff; border-top: 6px solid var(--gold); border-radius: 16px; padding: 24px 16px; margin: 24px 0; box-shadow: 0 8px 24px #102a431f; }
+.mw-quote-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.mw-quote label { display: grid; gap: 6px; font-weight: 700; }
+.mw-quote input, .mw-quote select { width: 100%; box-sizing: border-box; padding: 11px; font: inherit; font-size: 16px; border: 1px solid var(--line, #ccc); border-radius: 8px; background: #fff; color: #243b53; }
+.mw-quote pre { white-space: pre-wrap; font: inherit; background: #eef2f7; border-radius: 10px; padding: 14px; line-height: 2; }
+.mw-quote a { display: block; text-align: center; padding: 14px; border-radius: 10px; background: #128c4a; color: #fff; font-weight: 800; text-decoration: none; }
+[id^="mw-"], .mw-industrial-product { scroll-margin-top: 130px; }
+.mw-public-site .mw-trust { margin: 28px 0; line-height: 2; scroll-margin-top: 130px; }
+.mw-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; padding: 0; list-style: none; counter-reset: s; }
+.mw-steps li { counter-increment: s; display: grid; background: #fff; border-top: 4px solid var(--gold); border-radius: 12px; padding: 14px; }
+.mw-steps li::before { content: counter(s, persian); font-size: 1.8rem; font-weight: 900; color: var(--navy); }
+.mw-trust details { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; margin-bottom: 8px; }
+.mw-trust summary { cursor: pointer; font-weight: 700; }
+.mw-float-wa { position: fixed; z-index: 30; left: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); padding: 12px 18px; border-radius: 99px; background: #128c4a; color: #fff; font-weight: 800; text-decoration: none; box-shadow: 0 6px 18px #0004; }
+.mw-public-site .mw-home-minimal-footer { padding-bottom: 80px; }

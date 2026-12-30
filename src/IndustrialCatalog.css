@@ -74,3 +74,13 @@
   .mw-industrial-service-grid { grid-template-columns: 1fr; }
   .mw-industrial-order, .mw-industrial-general-order { width: 100%; }
 }
+
+.mw-industrial-photos { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; align-content: start; }
+.mw-industrial-photos figure { margin: 0; }
+.mw-industrial-photos img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; }
+.mw-industrial-photos figcaption { font-size: 0.85rem; }
+
+.mw-slider { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 8px; margin-bottom: 20px; }
+.mw-slider button { flex: 0 0 70%; max-width: 260px; scroll-snap-align: start; display: grid; gap: 8px; padding: 10px; border: 1px solid #ddd; border-radius: 12px; background: #fff; color: #1f2933; font: inherit; cursor: pointer; }
+.mw-slider img, .mw-slider .mw-photo-placeholder { width: 100%; aspect-ratio: 4 / 3; min-height: 0; object-fit: cover; border-radius: 8px; }
+.mw-photo-placeholder { display: flex; align-items: center; justify-content: center; min-height: 160px; border: 2px dashed #bbb; border-radius: 10px; color: #777; background: #f4f4f4; }
