@@ -3,7 +3,7 @@ import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { resolve } from 'node:path'
 import { defineConfig } from 'vite'
 
-const siteUrl = (process.env.SITE_URL || process.env.VITE_SITE_URL || 'https://mohandes-wallpost.pages.dev').replace(/\/$/, '')
+const siteUrl = (process.env.SITE_URL || process.env.VITE_SITE_URL || 'https://shahoco.pages.dev').replace(/\/$/, '')
 const staticRoutes = [
   { path: '/admin', title: 'ورود مدیر | مهندس وال‌پست', description: 'ورود امن مدیر سامانه مهندس وال‌پست.', heading: 'ورود مدیر سامانه', body: 'این مسیر فقط برای مدیر مجاز سامانه در دسترس است.', noindex: true },
   { path: '/services', title: 'خدمات وال‌پست | مهندس وال‌پست', description: 'معرفی خدمات محاسبه، دستیار مهندسی، تحلیل نقشه و بررسی تخصصی وال‌پست.', heading: 'خدمات تخصصی وال‌پست', body: 'محاسبهٔ وال‌پست، گفت‌وگو با دستیار مهندسی، تحلیل مقدماتی نقشه و ثبت درخواست بررسی توسط مهندس.' },
@@ -45,6 +45,7 @@ export default defineConfig({
           mkdirSync(routeDir, { recursive: true })
           const body = '<main id="seo-fallback" lang="fa" dir="rtl"><h1>' + route.heading + '</h1><p>' + route.body + '</p><p><a href="/">بازگشت به صفحهٔ اصلی مهندس وال‌پست</a></p></main>'
           const page = rootHtml
+            .replace(/\s*<link rel="alternate" hreflang=[^>]*>/g, '')
             .replace(/<title>[^<]*<\/title>/, '<title>' + route.title + '</title>')
             .replace(/<meta name="description" content="[^"]*"\s*\/>/, '<meta name="description" content="' + route.description + '" />')
             .replace(/<link rel="canonical" href="[^"]*"\s*\/>/, '<link rel="canonical" href="' + siteUrl + route.path + '" />')
@@ -59,7 +60,7 @@ export default defineConfig({
         }
 
         const lastmod = new Date().toISOString().slice(0, 10)
-        const sitemapUrls = ['/', ...staticRoutes.filter((route) => !route.noindex).map((route) => route.path)]
+        const sitemapUrls = ['/', '/ar/', '/ku/', ...staticRoutes.filter((route) => !route.noindex).map((route) => route.path)]
         const sitemap = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
           sitemapUrls.map((path) => '  <url><loc>' + siteUrl + path + '</loc><lastmod>' + lastmod + '</lastmod></url>').join('\n') +
           '\n</urlset>\n'
