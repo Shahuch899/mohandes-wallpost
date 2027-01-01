@@ -252,9 +252,9 @@ function AuthScreen({ mode, setMode, form, setForm, message, busy, onSubmit, onC
     <div dir="rtl" style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: '20px', boxSizing: 'border-box', background: '#f3f5f8', fontFamily: 'Tahoma, Arial, sans-serif' }}>
       <section style={{ width: 'min(440px, 100%)', boxSizing: 'border-box', background: '#fff', border: '1px solid #e1e5eb', borderRadius: '20px', padding: '28px', boxShadow: '0 18px 55px rgba(30,41,59,.09)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '13px', marginBottom: '22px' }}>
-          <img src="/images/mohandes-wallpost-logo.svg" alt="لوگوی مهندس وال‌پست" style={{ width: '92px', height: '52px', objectFit: 'contain', flex: '0 0 auto' }} />
+          <bdi dir="ltr" style={{ fontSize: 24, fontWeight: 900, color: '#102a43' }}>ShahoCo</bdi>
           <div>
-            <h1 style={{ margin: 0, fontSize: '22px', color: '#171b22' }}>مهندس وال‌پست</h1>
+            <h1 style={{ margin: 0, fontSize: '22px', color: '#171b22' }}>ShahoCo</h1>
             <p style={{ margin: '5px 0 0', color: '#697386', fontSize: '13px' }}>{adminMode ? 'دسترسی مدیر سامانه' : 'ورود امن به فضای کاری'}</p>
           </div>
         </div>
@@ -338,7 +338,7 @@ export default function App() {
   useEffect(() => {
     const currentState = window.history.state || {}
     if (!navigationInitialized.current) {
-      window.history.replaceState({ ...currentState, mwAppNavigation: true, selected }, '', adminLoginMode && selected === 'پنل مدیریت' ? '/admin/' : (SECTION_TO_ROUTE[selected] || '/'))
+      window.history.replaceState({ ...currentState, mwAppNavigation: true, selected }, '', adminLoginMode && selected === 'پنل مدیریت' ? '/admin/' : (SECTION_TO_ROUTE[selected] || '/' + (window.location.pathname === '/' ? window.location.hash : '')))
       navigationInitialized.current = true
       return
     }
@@ -348,7 +348,7 @@ export default function App() {
       return
     }
 
-    window.history.pushState({ ...currentState, mwAppNavigation: true, selected }, '', adminLoginMode && selected === 'پنل مدیریت' ? '/admin/' : (SECTION_TO_ROUTE[selected] || '/'))
+    window.history.pushState({ ...currentState, mwAppNavigation: true, selected }, '', adminLoginMode && selected === 'پنل مدیریت' ? '/admin/' : (SECTION_TO_ROUTE[selected] || '/' + (window.location.pathname === '/' ? window.location.hash : '')))
   }, [selected, adminLoginMode])
 
   useEffect(() => {

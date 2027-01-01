@@ -38,7 +38,7 @@ await mkdir(outputRoot, { recursive: true })
 // JPEG versions into the published static asset directory.
 await cp(sourceRoot, outputRoot, {
   recursive: true,
-  filter: (sourcePath) => !sourceImages.includes(basename(sourcePath)),
+  filter: (sourcePath) => !sourceImages.includes(basename(sourcePath)) && !basename(sourcePath).endsWith('.mp4'),
 })
 
 const bytes = {}

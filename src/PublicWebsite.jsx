@@ -3,6 +3,7 @@ import ProductPricing from './ProductPricing.jsx'
 import IndustrialCatalog from './IndustrialCatalog.jsx'
 import TrustSections from './TrustSections.jsx'
 import QuoteForm from './QuoteForm.jsx'
+import { SITE_CONFIG } from './config/site.ts'
 import './PublicWebsite.css'
 import './Modern.css'
 
@@ -14,6 +15,12 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
     return () => window.removeEventListener('hashchange', update)
   }, [])
   const wallpost = hash === '#wallpost'
+
+  // پس از برگشت از صفحهٔ وال‌پست، به بخش انتخاب‌شده در منو برو
+  useEffect(() => {
+    if (wallpost || !hash.startsWith('#mw-')) return
+    document.getElementById(hash.slice(1))?.scrollIntoView()
+  }, [hash, wallpost])
 
   function goTo(target) {
     onNavigate(target)
@@ -30,9 +37,15 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
       <a className="mw-skip-link" href="#mw-main">رفتن به محتوای اصلی</a>
 
       <header className="mw-home-minimal-header">
-        <a className="mw-brand mw-home-logo" href="#mw-main" aria-label="صفحه نخست مهندس وال‌پست">
-          <img src="/images/mohandes-wallpost-logo.svg" alt="مهندس وال‌پست" width="600" height="248" decoding="async" />
+        <a className="mw-brand mw-home-logo" href="#mw-main" aria-label={wallpost ? 'مهندس وال‌پست' : 'صفحه نخست ShahoCo'}>
+          {wallpost
+            ? <img src="/images/mohandes-wallpost-logo.svg" alt="مهندس وال‌پست" width="600" height="248" decoding="async" />
+            : <bdi dir="ltr" style={{ fontSize: 26, fontWeight: 900, color: '#102a43', whiteSpace: 'nowrap' }}>Shaho<span style={{ color: '#b8860b' }}>Co</span></bdi>}
         </a>
+        <nav aria-label="تغییر زبان" style={{ marginInlineStart: 'auto', display: 'flex', gap: 10, fontSize: 13, fontWeight: 700 }}>
+          <a href="/ar/" lang="ar">العربية</a>
+          <a href="/ku/" lang="ckb">کوردی</a>
+        </nav>
         <nav className="mw-top-links">
           <a href="#mw-main">خانه</a>
           <a href="#mw-industrial">محصولات</a>
@@ -114,7 +127,12 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
           <h2>تماس مستقیم</h2>
           <p>برای ارسال نقشه و عکس یا مشاوره فنی با ما در ارتباط باشید.</p>
           <a href="https://wa.me/989149458870" target="_blank" rel="noopener noreferrer">واتساپ</a>
-          <a href="tel:+989149458870">تماس تلفنی</a>
+          <a href="tel:+989149458870">تماس ایران: <bdi dir="ltr">0914-945-8870</bdi></a>
+          <a href="tel:+9647501005844">تماس عراق: <bdi dir="ltr">0750-100-5844</bdi></a>
+          <address style={{ fontStyle: 'normal', marginTop: 16, lineHeight: 2 }}>
+            <p><strong>دفتر، کارگاه و شعبهٔ ۱:</strong> {SITE_CONFIG.contact.workshopAddress}</p>
+            <p><strong>شعبهٔ ۲:</strong> {SITE_CONFIG.contact.branch2Address}</p>
+          </address>
         </section>
         </>}
       </main>
@@ -134,7 +152,7 @@ export default function PublicWebsite({ onNavigate, onAccount, userEmail }) {
           <a href="/admin/" aria-label="ورود مدیر سامانه">ورود مدیر</a>
         </div>
         <div className="mw-home-minimal-footer-bottom">
-          <span>© مهندس وال‌پست</span>
+          <span>© ShahoCo</span>
           <a href="/privacy.html">حریم خصوصی</a>
           <a href="/terms.html">شرایط استفاده</a>
         </div>

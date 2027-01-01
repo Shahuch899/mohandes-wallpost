@@ -5,4 +5,4 @@ Disallow: /admin/
 Disallow: /account
 Disallow: /api
 
-Sitemap: https://mohandes-wallpost.pages.dev/sitemap.xml
+Sitemap: https://shahoco.pages.dev/sitemap.xml

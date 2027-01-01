@@ -27,7 +27,7 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(request, { cache: 'no-store' })
         .then((response) => {
-          if (response.ok) caches.open(CACHE_NAME).then((cache) => cache.put('/', response.clone()));
+          if (response.ok) caches.open(CACHE_NAME).then((cache) => cache.put(request.url, response.clone()));
           return response;
         })
         .catch(async () => (await caches.match('/')) || Response.error())

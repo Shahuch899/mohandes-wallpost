@@ -366,7 +366,7 @@ export default function AdminDashboard() {
       <header className="mw-admin-heading">
         <div>
           <span className="mw-admin-kicker">مدیریت اصلی</span>
-          <h2>پنل مدیریت مهندس وال‌پست</h2>
+          <h2>پنل مدیریت ShahoCo</h2>
           <p>اطلاعات این صفحه مستقیماً از پایگاه داده موجود خوانده می‌شوند.</p>
         </div>
         <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
@@ -402,8 +402,8 @@ export default function AdminDashboard() {
             <article><span>نشست‌های فعال</span><strong>{fa(data.stats.activeSessions)}</strong><small>نشست‌های دارای زمان انقضای معتبر</small></article>
             <article><span>کل فاکتورها</span><strong>{fa(invoices.length || data.stats.totalInvoices || 0)}</strong><small>بایگانی مشترک گوشی، سایت و لپ‌تاپ</small></article>
           </div>
-
-          <AdminPhotos />
+          <div id="admin-wallpost" style={{ border: '2px solid #e2bf43', borderRadius: 14, padding: 10, margin: '18px 0' }}>
+            <h2>بخش وال‌پست: فاکتورها و قیمت‌ها</h2>
           <section className="mw-admin-panel mw-admin-invoice-archive">
             <div className="mw-admin-panel-heading">
               <div>
@@ -454,6 +454,94 @@ export default function AdminDashboard() {
               ) : <div className="mw-admin-state">پس از ثبت اولین فاکتور، حساب مشتریان در این بخش نمایش داده می‌شود.</div>}
             </div>
           </section>
+          <section className="mw-admin-panel mw-admin-pricing-panel">
+            <div className="mw-admin-panel-heading">
+              <div>
+                <h3>مدیریت قیمت‌گذاری</h3>
+                <p>تغییر قیمت پایه، درصد تولید و قیمت اختصاصی محصولات بدون انتشار مجدد سایت.</p>
+              </div>
+              <span>ویژه مدیر</span>
+            </div>
+            {pricingLoading ? <div className="mw-admin-state">در حال دریافت تنظیمات قیمت…</div> : pricing ? (
+              <>
+                <div className="mw-admin-price-mode">
+                  <label className={pricing.mode === 'market' ? 'is-selected' : ''}>
+                    <input type="radio" name="price-mode" checked={pricing.mode === 'market'} onChange={() => changePricing('mode', 'market')} />
+                    <span><strong>قیمت بازار</strong><small>میانگین پنج‌روزه منابع قیمت ورق</small></span>
+                  </label>
+                  <label className={pricing.mode === 'manual' ? 'is-selected' : ''}>
+                    <input type="radio" name="price-mode" checked={pricing.mode === 'manual'} onChange={() => changePricing('mode', 'manual')} />
+                    <span><strong>قیمت دستی مدیر</strong><small>مستقل از بازار، قیمت پایه را خودت تعیین کن</small></span>
+                  </label>
+                </div>
+                <div className="mw-admin-price-fields">
+                  <label><span>قیمت پایه بازار (تومان/کیلو)</span><strong>{fa(marketPrice)}</strong><small>مقدار فعلی بازار؛ خودکار و فقط برای حالت بازار</small></label>
+                  <label><span>قیمت پایه دستی (تومان/کیلو)</span><input type="number" min="1000" step="1000" value={pricing.manualBasePricePerKg} onChange={(e) => changePricing('manualBasePricePerKg', e.target.value)} /></label>
+                  <label><span>درصد افزایش تولید، هزینه و سود</span><input type="number" min="-100" max="500" step="0.5" value={Number(pricing.markupRate || 0) * 100} onChange={(e) => changePricing('markupRate', Number(e.target.value) / 100)} /><small>مثلاً ۳۵٪ یعنی ضرب قیمت مواد در ۱٫۳۵</small></label>
+                  <label><span>درصد پرت ورق</span><input type="number" min="0" max="100" step="0.1" value={Number(pricing.wasteRate || 0) * 100} onChange={(e) => changePricing('wasteRate', Number(e.target.value) / 100)} /></label>
+                  <label><span>هزینه ضدزنگ (تومان/کیلو)</span><input type="number" min="0" max="10000000" step="1000" value={pricing.antiRustPerKg} onChange={(e) => changePricing('antiRustPerKg', e.target.value)} /></label>
+                  <label><span>درصد هزینه جانبی بهای آهن برای محاسبه سود</span><input type="number" min="0" max="100" step="0.5" value={Number(pricing.costOverheadPercent ?? 10)} onChange={(e) => changePricing('costOverheadPercent', Number(e.target.value))} /><small>مثلاً ۱۰٪ به هزینه وزن آهن × نرخ هر کیلو اضافه می‌شود؛ در فاکتورهای جدید ذخیره می‌شود.</small></label>
+                </div>
+                <div className="mw-admin-price-preview">
+                  <span>قیمت پایه مؤثر هر کیلو</span>
+                  <strong>{fa(pricing.mode === 'manual' ? pricing.manualBasePricePerKg : marketPrice)} تومان</strong>
+                  <span>با درصد افزایش و پرت فعلی: حدود {fa(Math.round((Number(pricing.mode === 'manual' ? pricing.manualBasePricePerKg : marketPrice) * (1 + Number(pricing.wasteRate || 0)) * (1 + Number(pricing.markupRate || 0)))/1000)*1000)} تومان/کیلو، بدون ضدزنگ و مالیات</span>
+                </div>
+                <div className="mw-admin-panel-heading mw-admin-product-price-heading">
+                  <div><h3>قیمت اختصاصی محصولات</h3><p>قیمت ثابت یا درصد اضافه/کم روی قیمت عمومی. قیمت ثابت خالی یعنی محاسبه عمومی.</p></div>
+                  <button type="button" className="mw-admin-refresh" onClick={clearProductOverrides}>حذف همه قیمت‌های اختصاصی</button>
+                </div>
+                <div className="mw-admin-table-wrap">
+                  <table className="mw-admin-product-prices">
+                    <thead><tr><th>محصول</th><th>قیمت ثابت (تومان/عدد)</th><th>تغییر درصدی اختصاصی</th></tr></thead>
+                    <tbody>{pricingProducts.map((product) => {
+                      const override = pricing.productOverrides?.[product.id] || {}
+                      return <tr key={product.id}>
+                        <td><strong>{product.name}</strong><small>{product.dimensions}</small></td>
+                        <td><input type="number" min="0" step="1000" placeholder="خالی = عمومی" value={override.fixedPriceToman ?? ''} onChange={(e) => changeProductOverride(product.id, 'fixedPriceToman', e.target.value === '' ? null : Number(e.target.value))} /></td>
+                        <td><input type="number" min="-100" max="500" step="0.5" value={override.markupPercent ?? 0} onChange={(e) => changeProductOverride(product.id, 'markupPercent', Number(e.target.value))} /></td>
+                      </tr>
+                    })}</tbody>
+                  </table>
+                </div>
+                <section className="mw-admin-history-section" aria-label="تاریخچه تغییرات قیمت">
+                  <div className="mw-admin-panel-heading">
+                    <div><h3>تاریخچه تغییرات قیمت</h3><p>۲۰ نسخه آخر نگهداری می‌شود. بازیابی یک نسخه، تنظیمات فعلی را نیز برای بازگشت بعدی ثبت می‌کند.</p></div>
+                    <span>{fa(pricingHistory.length)} نسخه</span>
+                  </div>
+                  {pricingHistory.length === 0 ? (
+                    <div className="mw-admin-state">هنوز تغییری ثبت نشده است. پس از اولین تغییر قیمت، نسخه قبلی اینجا نمایش داده می‌شود.</div>
+                  ) : (
+                    <div className="mw-admin-table-wrap">
+                      <table className="mw-admin-history-table">
+                        <thead><tr><th>تاریخ تغییر</th><th>روش قیمت</th><th>قیمت پایه (تومان/کیلو)</th><th>درصد افزایش</th><th>پرت ورق</th><th>عملیات</th></tr></thead>
+                        <tbody>{pricingHistory.map((entry) => {
+                          const old = entry.settings || {}
+                          return <tr key={entry.id}>
+                            <td>{persianDate(entry.changedAt)}<small>{entry.changedBy || 'مدیر'}</small></td>
+                            <td>{old.mode === 'manual' ? 'قیمت دستی' : 'قیمت بازار'}{entry.action === 'rollback' ? <small>ثبت‌شده هنگام بازگردانی</small> : null}</td>
+                            <td>{fa(entry.basePricePerKg || (old.mode === 'manual' ? old.manualBasePricePerKg : marketPrice))}</td>
+                            <td>{fa(Number(old.markupRate || 0) * 100)}٪</td>
+                            <td>{fa(Number(old.wasteRate || 0) * 100)}٪</td>
+                            <td><button type="button" className="mw-admin-restore-button" onClick={() => restorePricingHistory(entry)} disabled={Boolean(historyRestoring)}>{historyRestoring === entry.id ? 'در حال بازیابی…' : 'بازگردانی این نسخه'}</button></td>
+                          </tr>
+                        })}</tbody>
+                      </table>
+                    </div>
+                  )}
+                </section>
+                <div className="mw-admin-pricing-actions">
+                  <button type="button" className="mw-admin-refresh" onClick={savePricing} disabled={pricingSaving}>{pricingSaving ? 'در حال ذخیره…' : 'ذخیره و اعمال قیمت‌ها'}</button>
+                  <span>مالیات و ضدزنگ در پیش‌فاکتور همچنان گزینه‌های جداگانه هستند.</span>
+                </div>
+              </>
+            ) : <div className="mw-admin-state">تنظیمات قیمت در دسترس نیست.</div>}
+            {pricingError && <div className="mw-admin-error" role="alert">{pricingError}</div>}
+            {pricingSaved && <div className="mw-admin-pricing-success" role="status">{pricingSaved}</div>}
+          </section>
+          </div>
+
+          <AdminPhotos />
 
           <section className="mw-admin-panel">
             <div className="mw-admin-panel-heading">
@@ -674,91 +762,6 @@ export default function AdminDashboard() {
             </div>
           </section>
 
-          <section className="mw-admin-panel mw-admin-pricing-panel">
-            <div className="mw-admin-panel-heading">
-              <div>
-                <h3>مدیریت قیمت‌گذاری</h3>
-                <p>تغییر قیمت پایه، درصد تولید و قیمت اختصاصی محصولات بدون انتشار مجدد سایت.</p>
-              </div>
-              <span>ویژه مدیر</span>
-            </div>
-            {pricingLoading ? <div className="mw-admin-state">در حال دریافت تنظیمات قیمت…</div> : pricing ? (
-              <>
-                <div className="mw-admin-price-mode">
-                  <label className={pricing.mode === 'market' ? 'is-selected' : ''}>
-                    <input type="radio" name="price-mode" checked={pricing.mode === 'market'} onChange={() => changePricing('mode', 'market')} />
-                    <span><strong>قیمت بازار</strong><small>میانگین پنج‌روزه منابع قیمت ورق</small></span>
-                  </label>
-                  <label className={pricing.mode === 'manual' ? 'is-selected' : ''}>
-                    <input type="radio" name="price-mode" checked={pricing.mode === 'manual'} onChange={() => changePricing('mode', 'manual')} />
-                    <span><strong>قیمت دستی مدیر</strong><small>مستقل از بازار، قیمت پایه را خودت تعیین کن</small></span>
-                  </label>
-                </div>
-                <div className="mw-admin-price-fields">
-                  <label><span>قیمت پایه بازار (تومان/کیلو)</span><strong>{fa(marketPrice)}</strong><small>مقدار فعلی بازار؛ خودکار و فقط برای حالت بازار</small></label>
-                  <label><span>قیمت پایه دستی (تومان/کیلو)</span><input type="number" min="1000" step="1000" value={pricing.manualBasePricePerKg} onChange={(e) => changePricing('manualBasePricePerKg', e.target.value)} /></label>
-                  <label><span>درصد افزایش تولید، هزینه و سود</span><input type="number" min="-100" max="500" step="0.5" value={Number(pricing.markupRate || 0) * 100} onChange={(e) => changePricing('markupRate', Number(e.target.value) / 100)} /><small>مثلاً ۳۵٪ یعنی ضرب قیمت مواد در ۱٫۳۵</small></label>
-                  <label><span>درصد پرت ورق</span><input type="number" min="0" max="100" step="0.1" value={Number(pricing.wasteRate || 0) * 100} onChange={(e) => changePricing('wasteRate', Number(e.target.value) / 100)} /></label>
-                  <label><span>هزینه ضدزنگ (تومان/کیلو)</span><input type="number" min="0" max="10000000" step="1000" value={pricing.antiRustPerKg} onChange={(e) => changePricing('antiRustPerKg', e.target.value)} /></label>
-                  <label><span>درصد هزینه جانبی بهای آهن برای محاسبه سود</span><input type="number" min="0" max="100" step="0.5" value={Number(pricing.costOverheadPercent ?? 10)} onChange={(e) => changePricing('costOverheadPercent', Number(e.target.value))} /><small>مثلاً ۱۰٪ به هزینه وزن آهن × نرخ هر کیلو اضافه می‌شود؛ در فاکتورهای جدید ذخیره می‌شود.</small></label>
-                </div>
-                <div className="mw-admin-price-preview">
-                  <span>قیمت پایه مؤثر هر کیلو</span>
-                  <strong>{fa(pricing.mode === 'manual' ? pricing.manualBasePricePerKg : marketPrice)} تومان</strong>
-                  <span>با درصد افزایش و پرت فعلی: حدود {fa(Math.round((Number(pricing.mode === 'manual' ? pricing.manualBasePricePerKg : marketPrice) * (1 + Number(pricing.wasteRate || 0)) * (1 + Number(pricing.markupRate || 0)))/1000)*1000)} تومان/کیلو، بدون ضدزنگ و مالیات</span>
-                </div>
-                <div className="mw-admin-panel-heading mw-admin-product-price-heading">
-                  <div><h3>قیمت اختصاصی محصولات</h3><p>قیمت ثابت یا درصد اضافه/کم روی قیمت عمومی. قیمت ثابت خالی یعنی محاسبه عمومی.</p></div>
-                  <button type="button" className="mw-admin-refresh" onClick={clearProductOverrides}>حذف همه قیمت‌های اختصاصی</button>
-                </div>
-                <div className="mw-admin-table-wrap">
-                  <table className="mw-admin-product-prices">
-                    <thead><tr><th>محصول</th><th>قیمت ثابت (تومان/عدد)</th><th>تغییر درصدی اختصاصی</th></tr></thead>
-                    <tbody>{pricingProducts.map((product) => {
-                      const override = pricing.productOverrides?.[product.id] || {}
-                      return <tr key={product.id}>
-                        <td><strong>{product.name}</strong><small>{product.dimensions}</small></td>
-                        <td><input type="number" min="0" step="1000" placeholder="خالی = عمومی" value={override.fixedPriceToman ?? ''} onChange={(e) => changeProductOverride(product.id, 'fixedPriceToman', e.target.value === '' ? null : Number(e.target.value))} /></td>
-                        <td><input type="number" min="-100" max="500" step="0.5" value={override.markupPercent ?? 0} onChange={(e) => changeProductOverride(product.id, 'markupPercent', Number(e.target.value))} /></td>
-                      </tr>
-                    })}</tbody>
-                  </table>
-                </div>
-                <section className="mw-admin-history-section" aria-label="تاریخچه تغییرات قیمت">
-                  <div className="mw-admin-panel-heading">
-                    <div><h3>تاریخچه تغییرات قیمت</h3><p>۲۰ نسخه آخر نگهداری می‌شود. بازیابی یک نسخه، تنظیمات فعلی را نیز برای بازگشت بعدی ثبت می‌کند.</p></div>
-                    <span>{fa(pricingHistory.length)} نسخه</span>
-                  </div>
-                  {pricingHistory.length === 0 ? (
-                    <div className="mw-admin-state">هنوز تغییری ثبت نشده است. پس از اولین تغییر قیمت، نسخه قبلی اینجا نمایش داده می‌شود.</div>
-                  ) : (
-                    <div className="mw-admin-table-wrap">
-                      <table className="mw-admin-history-table">
-                        <thead><tr><th>تاریخ تغییر</th><th>روش قیمت</th><th>قیمت پایه (تومان/کیلو)</th><th>درصد افزایش</th><th>پرت ورق</th><th>عملیات</th></tr></thead>
-                        <tbody>{pricingHistory.map((entry) => {
-                          const old = entry.settings || {}
-                          return <tr key={entry.id}>
-                            <td>{persianDate(entry.changedAt)}<small>{entry.changedBy || 'مدیر'}</small></td>
-                            <td>{old.mode === 'manual' ? 'قیمت دستی' : 'قیمت بازار'}{entry.action === 'rollback' ? <small>ثبت‌شده هنگام بازگردانی</small> : null}</td>
-                            <td>{fa(entry.basePricePerKg || (old.mode === 'manual' ? old.manualBasePricePerKg : marketPrice))}</td>
-                            <td>{fa(Number(old.markupRate || 0) * 100)}٪</td>
-                            <td>{fa(Number(old.wasteRate || 0) * 100)}٪</td>
-                            <td><button type="button" className="mw-admin-restore-button" onClick={() => restorePricingHistory(entry)} disabled={Boolean(historyRestoring)}>{historyRestoring === entry.id ? 'در حال بازیابی…' : 'بازگردانی این نسخه'}</button></td>
-                          </tr>
-                        })}</tbody>
-                      </table>
-                    </div>
-                  )}
-                </section>
-                <div className="mw-admin-pricing-actions">
-                  <button type="button" className="mw-admin-refresh" onClick={savePricing} disabled={pricingSaving}>{pricingSaving ? 'در حال ذخیره…' : 'ذخیره و اعمال قیمت‌ها'}</button>
-                  <span>مالیات و ضدزنگ در پیش‌فاکتور همچنان گزینه‌های جداگانه هستند.</span>
-                </div>
-              </>
-            ) : <div className="mw-admin-state">تنظیمات قیمت در دسترس نیست.</div>}
-            {pricingError && <div className="mw-admin-error" role="alert">{pricingError}</div>}
-            {pricingSaved && <div className="mw-admin-pricing-success" role="status">{pricingSaved}</div>}
-          </section>
 
           <p className="mw-admin-notice">{data.notice}</p>
           <small className="mw-admin-updated">آخرین دریافت: {persianDate(data.generatedAt)}</small>
